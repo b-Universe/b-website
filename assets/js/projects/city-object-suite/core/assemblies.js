@@ -46,6 +46,14 @@ import { registerHolidayChristmasFamilies } from '../generators/holiday-christma
 import { registerHolidayThanksgivingFamilies } from '../generators/holiday-thanksgiving.js';
 import { registerHolidayHanukkahFamilies } from '../generators/holiday-hanukkah.js';
 import { registerConcessionsAndVendingExpansionFamilies } from '../generators/concessions-vending-expansion.js';
+import { registerWallTrophiesDecorFamilies } from '../generators/wall-trophies-decor.js';
+import { registerAppliancesMajorSmallFamilies } from '../generators/appliances-major-small.js';
+import { registerCabinetryTablesSurfacesFamilies } from '../generators/cabinetry-tables-surfaces.js';
+import { registerEntertainmentMusicCollectiblesFamilies } from '../generators/entertainment-music-collectibles.js';
+import { registerSportsRecreationClutterFamilies } from '../generators/sports-recreation-clutter.js';
+import { registerArchitectureStairsPlatformsRailingsFamilies } from '../generators/architecture-stairs-platforms-railings.js';
+import { registerArchitectureCatwalksElevatorsEscalatorsFamilies } from '../generators/architecture-catwalks-elevators-escalators.js';
+import { registerArchitectureModularWallPanesFamilies } from '../generators/architecture-modular-wall-panes.js';
 import { registerCompositeAssemblies } from '../generators/composite-assemblies.js';
 
 export { registerCompositeAssemblies, registerGeneratorModule, runRegisteredGeneratorModules };
@@ -89,6 +97,14 @@ export function ensureCityObjectRegistry() {
   registerHolidayThanksgivingFamilies();
   registerHolidayHanukkahFamilies();
   registerConcessionsAndVendingExpansionFamilies();
+  registerWallTrophiesDecorFamilies();
+  registerAppliancesMajorSmallFamilies();
+  registerCabinetryTablesSurfacesFamilies();
+  registerEntertainmentMusicCollectiblesFamilies();
+  registerSportsRecreationClutterFamilies();
+  registerArchitectureStairsPlatformsRailingsFamilies();
+  registerArchitectureCatwalksElevatorsEscalatorsFamilies();
+  registerArchitectureModularWallPanesFamilies();
   registerCompositeAssemblies();
   runRegisteredGeneratorModules();
   asmRegistryInitialized = true;

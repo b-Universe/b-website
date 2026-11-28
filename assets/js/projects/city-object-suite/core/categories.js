@@ -334,6 +334,7 @@ export const OBJECT_CATEGORIES = [
       'Hobbies, Music & Arts',
       'Game Room & Breakroom Fun',
       'Gym, Fitness & Locker Room',
+      'Sports, Camping & Recreation',
       'Lobbies, Decor & Collectibles'
     ]
   },
@@ -382,9 +383,12 @@ export const OBJECT_CATEGORIES = [
       'Dining, Coffee & Side Tables',
       'Beds, Dressers & Home Storage',
       'Kitchen Appliances & Counters',
+      'Small & Utility Appliances',
       'Bathroom & Laundry Fixtures',
       'Patio & Outdoor Living',
-      'Home Lighting, Decor & Clutter'
+      'Wall Trophies, Plaques & Art',
+      'Home Lighting, Decor & Clutter',
+      'Pets, Kids & Workshop Clutter'
     ]
   },
   {
@@ -404,6 +408,25 @@ export const OBJECT_CATEGORIES = [
       'Outdoor Lawn & Porch Displays',
       'Indoor Mantle, Gifts & Tabletop',
       'Holiday Assemblies'
+    ]
+  },
+  {
+    id: '31_architecture_structural',
+    code: '31',
+    spaceGroup: 'interior',
+    label: 'Architecture, Stairs, Catwalks & Wall Panes',
+    shortLabel: 'Architecture',
+    icon: 'fa-stairs',
+    description: 'Modular staircases, platforms, safety railings, steel & hanging catwalks, escalators, glass & freight elevators, and snap-ready wall panes in multiple sizes.',
+    subcategories: [
+      'Staircases & Landings',
+      'Platforms & Mezzanines',
+      'Railings & Guardrails',
+      'Catwalks & Hanging Walkways',
+      'Escalators & Moving Walkways',
+      'Elevators & Lift Shafts',
+      'Modular Wall Panes & Partitions',
+      'Architectural Assemblies'
     ]
   },
   {
@@ -637,5 +660,17 @@ export const ENVIRONMENT_TAGS = [
   'winter',
   'thanksgiving',
   'autumn',
-  'hanukkah'
+  'hanukkah',
+  'game_room',
+  'music_room',
+  'garage',
+  'sports_field',
+  'campground',
+  'playroom',
+  'pet_friendly',
+  'atrium',
+  'mezzanine',
+  'warehouse',
+  'subway_station',
+  'rooftop'
 ];

@@ -338,6 +338,18 @@ export function renderObjectControlsPanel(state, view, locks, activeTab, bluepri
 
     const dim = blueprint?.dimensions || { widthMeters: 0, heightMeters: 0, depthMeters: 0 };
     const col = blueprint?.placement?.collisionProxy;
+    const anchors = blueprint?.placement?.anchors || [];
+    const anchorListHtml = anchors.length > 0
+      ? `<div class="ctrl-group-title">Snap Anchors (${anchors.length})</div>
+         <div class="bp-comp-list">
+           ${anchors.slice(0, 12).map((a) => `
+             <div class="bp-comp-row">
+               <strong>${ctrlEscapeHtml(a.id)}${a.socketType ? ` (${ctrlEscapeHtml(a.socketType)})` : ''}</strong>
+               <span>(${(a.positionMeters || [0, 0, 0]).map((v) => roundNum(v, 2)).join(', ')})m · N[${(a.normal || [0, 1, 0]).join(', ')}]</span>
+             </div>
+           `).join('')}
+         </div>`
+      : '';
     const compListHtml = Array.isArray(blueprint?.components)
       ? `<div class="ctrl-group-title">Assembly Children (${blueprint.components.length})</div>
          <div class="bp-comp-list">
@@ -379,12 +391,13 @@ export function renderObjectControlsPanel(state, view, locks, activeTab, bluepri
         <div><span>Meters (W×H×D)</span><strong>${roundNum(dim.widthMeters, 2)} × ${roundNum(dim.heightMeters, 2)} × ${roundNum(dim.depthMeters, 2)} m</strong></div>
         <div><span>B Units</span><strong>${roundNum(dim.bGameUnits?.width || 0, 1)} × ${roundNum(dim.bGameUnits?.height || 0, 1)} × ${roundNum(dim.bGameUnits?.depth || 0, 1)}</strong></div>
         <div><span>Location Context</span><strong>${ctrlEscapeHtml(blueprint?.identity?.locationContext || 'exterior')}</strong></div>
-        <div><span>Snap Anchors</span><strong>${blueprint?.placement?.anchors?.length || 0}</strong></div>
+        <div><span>Snap Anchors</span><strong>${anchors.length}</strong></div>
         <div><span>Collision</span><strong>${col?.passable ? 'Passable' : 'Solid Proxy'}</strong></div>
         <div><span>Interaction</span><strong>${ctrlEscapeHtml(blueprint?.interaction?.actionType || 'none')}</strong></div>
         <div><span>Light Emitters</span><strong>${blueprint?.lighting?.lightCount || 0}</strong></div>
         <div><span>Revision Hash</span><code>${ctrlEscapeHtml(blueprint?.identity?.revisionHash || '')}</code></div>
       </div>
+      ${anchorListHtml}
       ${compListHtml}
     `;
   } else if (activeTab === 'export') {

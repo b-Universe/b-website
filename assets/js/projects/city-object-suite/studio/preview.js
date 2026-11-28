@@ -414,6 +414,27 @@ export function rebuildObjectDebugOverlay(debugGroup, objectGroup, view = {}) {
     );
     debugGroup.add(cm);
   }
+
+  // Snap anchor sockets & alignment direction arrows
+  for (const anchor of bp.placement?.anchors || []) {
+    const pos = anchor.positionMeters || [0, 0, 0];
+    const norm = anchor.normal || [0, 1, 0];
+    const sm = prevMakeOwnedMesh(new THREE.SphereGeometry(0.055, 10, 8), '#38f2ff', { roughness: 0.25 });
+    sm.position.set(pos[0] || 0, pos[1] || 0, pos[2] || 0);
+    debugGroup.add(sm);
+    const dirVec = new THREE.Vector3(norm[0] || 0, norm[1] || 0, norm[2] || 0);
+    if (dirVec.lengthSq() < 1e-6) dirVec.set(0, 1, 0);
+    dirVec.normalize();
+    const anchorArrow = new THREE.ArrowHelper(
+      dirVec,
+      new THREE.Vector3(pos[0] || 0, pos[1] || 0, pos[2] || 0),
+      0.32,
+      0x38f2ff,
+      0.1,
+      0.07
+    );
+    debugGroup.add(anchorArrow);
+  }
 }
 
 export function resetObjectCameraForFocus(camera, controls, blueprint, objectGroup) {

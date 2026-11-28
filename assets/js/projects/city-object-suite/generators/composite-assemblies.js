@@ -2417,5 +2417,321 @@ export function registerCompositeAssemblies() {
       { id: 'asm_concession_vending_wall', label: 'Cinema Concession & Vending Alcove', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
     ]
   });
+
+  registerObjectFamily({
+    id: 'trophy_den_game_lounge',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '29_residential_household', '27_sims_everyday_misc'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Wall Trophies, Plaques & Art', 'Game Room & Breakroom Fun', 'Hobbies, Music & Arts'],
+    label: 'Trophy Den, Home Bar & Game Lounge',
+    description: 'Illuminated home dry bar, brass bar cart, octagonal felt poker table with chess board, acoustic guitar stand, lava lamp & plasma globe, neon bar sign, moose mount, and cabinet dartboard.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['residential_interior', 'game_room', 'living_room', 'recreation_room', 'music_room'],
+    architecturalStyle: 'residential',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'game_room', 'bar', 'poker', 'trophy', 'neon', 'guitar', 'dartboard'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'dry_bar', familyId: 'cabinetry_bars_storage', presetId: 'illuminated_home_dry_bar', pos: [-1.45, 0, -1.25], rotDeg: [0, 0, 0] },
+        { componentId: 'bar_cart', familyId: 'cabinetry_bars_storage', presetId: 'rolling_brass_bar_cart', pos: [-2.55, 0, -0.55], rotDeg: [0, 26, 0] },
+        { componentId: 'poker_table', familyId: 'tabletop_parlor_games', presetId: 'octagonal_poker_table_chips', pos: [0.65, 0, 0.25], rotDeg: [0, 0, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'neon_sign', familyId: 'wall_signs_clocks_art', presetId: 'neon_open_bar_sign', pos: [-1.45, 2.35, -1.65], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'wall_mounted' } },
+          { componentId: 'moose_trophy', familyId: 'wall_novelty_taxidermy', presetId: 'mounted_moose_head_trophy', pos: [0.65, 2.05, -1.65], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'wall_mounted' } },
+          { componentId: 'dart_cabinet', familyId: 'wall_signs_clocks_art', presetId: 'wood_cabinet_dartboard_set', pos: [2.15, 1.68, -1.65], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'wall_mounted' } },
+          { componentId: 'acoustic_guitar', familyId: 'music_instruments_audio', presetId: 'acoustic_guitar_floor_stand', pos: [2.35, 0, -0.85], rotDeg: [0, -32, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'chess_board', familyId: 'tabletop_parlor_games', presetId: 'chess_checkers_board_pieces', pos: [0.65, 0.78, 0.25], rotDeg: [0, 12, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'lava_lamp', familyId: 'curiosities_desk_collectibles', presetId: 'lava_lamp_plasma_globe', pos: [-1.45, 1.01, -0.98], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_trophy_den_game_lounge', label: 'Trophy Den, Home Bar & Game Lounge', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'gourmet_appliances_utility_suite',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '29_residential_household', '09_commercial'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Kitchen Appliances & Counters', 'Small & Utility Appliances', 'Bathroom & Laundry Fixtures'],
+    label: 'Gourmet Kitchen & Laundry Utility Suite',
+    description: 'Pro double-oven gas range, stainless prep island under a ceiling range hood, wine cubby hutch, pedestal washer & dryer, laundry sink, robotic vacuum, and countertop coffee bar.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['residential_interior', 'kitchen', 'laundry_room', 'utility_room'],
+    architecturalStyle: 'residential',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'kitchen', 'laundry', 'appliances', 'range', 'hood', 'washer', 'coffee_bar'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'gas_range', familyId: 'kitchen_major_appliances', presetId: 'pro_double_oven_gas_range', pos: [-0.85, 0, -1.25], rotDeg: [0, 0, 0] },
+        { componentId: 'prep_table', familyId: 'display_entry_craft_tables', presetId: 'commercial_stainless_prep_table', pos: [-0.85, 0, 0.45], rotDeg: [0, 0, 0] },
+        { componentId: 'wine_hutch', familyId: 'cabinetry_bars_storage', presetId: 'wine_cubby_microwave_hutch', pos: [0.75, 0, -1.25], rotDeg: [0, 0, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'island_hood', familyId: 'kitchen_major_appliances', presetId: 'island_ceiling_range_hood', pos: [-0.85, 2.55, 0.45], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'ceiling_mounted' } },
+          { componentId: 'washer_dryer', familyId: 'laundry_utility_appliances', presetId: 'pedestal_washer_dryer_pair', pos: [2.35, 0, -1.2], rotDeg: [0, 0, 0] },
+          { componentId: 'utility_sink', familyId: 'laundry_utility_appliances', presetId: 'deep_utility_laundry_sink', pos: [2.25, 0, 0.35], rotDeg: [0, -90, 0] },
+          { componentId: 'robot_vac', familyId: 'household_care_appliances', presetId: 'robotic_vacuum_charging_dock', pos: [-2.15, 0, -1.05], rotDeg: [0, 20, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'small_bar', familyId: 'small_kitchen_appliances', presetId: 'coffee_grinder_kettle_carbonator', pos: [-0.85, 0.9, 0.45], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'cake_lazy_susan', familyId: 'dining_furniture_tabletop', presetId: 'lazy_susan_tiered_cake_stand', pos: [-1.45, 0.9, 0.45], rotDeg: [0, 15, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_gourmet_appliances_utility_suite', label: 'Gourmet Kitchen & Laundry Utility Suite', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'sports_rec_garage_camp_bay',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '27_sims_everyday_misc', '29_residential_household'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Sports, Camping & Recreation', 'Pets, Kids & Workshop Clutter'],
+    label: 'Garage Workshop, Sports & Outdoor Bay',
+    description: 'Steel garage workbench & pegboard topped with red toolbox and drills, rolling multi-sport ball rack, touring kayak, golf clubs, skateboard rack, floor jack & spare tire, and wall basketball hoop.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['garage', 'residential_interior', 'sports_field', 'campground'],
+    architecturalStyle: 'residential',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'garage', 'sports', 'workbench', 'kayak', 'toolbox', 'basketball', 'golf'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'workbench', familyId: 'accent_utility_tables', presetId: 'garage_steel_workbench_pegboard', pos: [-1.25, 0, -1.25], rotDeg: [0, 0, 0] },
+        { componentId: 'ball_rack', familyId: 'sports_balls_racks_goals', presetId: 'rolling_sports_ball_cage_rack', pos: [0.65, 0, -1.15], rotDeg: [0, 0, 0] },
+        { componentId: 'kayak_rig', familyId: 'action_outdoor_camping_sports', presetId: 'recreation_kayak_canoe_paddle', pos: [0.25, 0, 0.85], rotDeg: [0, 8, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'wall_hoop', familyId: 'sports_balls_racks_goals', presetId: 'wall_mounted_basketball_hoop', pos: [1.95, 2.25, -1.6], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'wall_mounted' } },
+          { componentId: 'golf_bag', familyId: 'sports_balls_racks_goals', presetId: 'pro_golf_bag_full_clubs', pos: [2.15, 0, -0.45], rotDeg: [0, -25, 0] },
+          { componentId: 'skate_rack', familyId: 'action_outdoor_camping_sports', presetId: 'skateboard_longboard_scooter_rack', pos: [-2.25, 0, 0.25], rotDeg: [0, 35, 0] },
+          { componentId: 'car_jack_tire', familyId: 'sideline_gear_tools_clutter', presetId: 'garage_car_jack_spare_tire', pos: [-2.15, 0, -1.05], rotDeg: [0, 15, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'red_toolbox', familyId: 'sideline_gear_tools_clutter', presetId: 'red_toolbox_power_tools_set', pos: [-1.25, 0.94, -1.2], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_sports_rec_garage_camp_bay', label: 'Garage Workshop, Sports & Outdoor Bay', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'family_pet_playroom_corner',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '29_residential_household', '27_sims_everyday_misc'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Pets, Kids & Workshop Clutter', 'Home Lighting, Decor & Clutter'],
+    label: 'Family Living, Pet & Playroom Corner',
+    description: 'Live-edge wood coffee table topped with a wooden toy train set and terrarium fishbowl, flanked by a multi-tier cat tree, wire dog crate & bed, toy chest with teddy, rocking horse, and tiered plant stand.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['residential_interior', 'living_room', 'playroom', 'pet_friendly'],
+    architecturalStyle: 'residential',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'pet', 'playroom', 'cat_tree', 'dog_crate', 'toy_chest', 'train', 'rocking_horse'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'cat_tree', familyId: 'pet_and_kid_items', presetId: 'multi_tier_cat_tree_condo', pos: [-1.65, 0, -1.05], rotDeg: [0, 18, 0] },
+        { componentId: 'live_edge_table', familyId: 'accent_utility_tables', presetId: 'live_edge_wood_coffee_table', pos: [0.05, 0, 0.15], rotDeg: [0, 0, 0] },
+        { componentId: 'toy_chest', familyId: 'pet_and_kid_items', presetId: 'toy_chest_blocks_teddy_bear', pos: [1.55, 0, -0.95], rotDeg: [0, -16, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'dog_crate', familyId: 'pet_and_kid_items', presetId: 'wire_dog_crate_plush_bed', pos: [-1.55, 0, 0.75], rotDeg: [0, 25, 0] },
+          { componentId: 'rocking_horse', familyId: 'pet_and_kid_items', presetId: 'carved_wooden_rocking_horse', pos: [1.45, 0, 0.65], rotDeg: [0, -32, 0] },
+          { componentId: 'plant_stand', familyId: 'display_entry_craft_tables', presetId: 'tiered_indoor_plant_stand', pos: [0.05, 0, -1.25], rotDeg: [0, 0, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'train_set', familyId: 'pet_and_kid_items', presetId: 'wooden_toy_train_oval_set', pos: [0.05, 0.44, 0.15], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'terrarium_bowl', familyId: 'curiosities_desk_collectibles', presetId: 'glass_terrarium_fishbowl', pos: [-0.35, 0.44, 0.08], rotDeg: [0, 12, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_family_pet_playroom_corner', label: 'Family Living, Pet & Playroom Corner', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'industrial_catwalk_mezzanine_system',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '31_architecture_structural', '11_industrial'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Alley & Service', 'Architectural Assemblies', 'Platforms & Mezzanines', 'Catwalks & Hanging Walkways', 'Staircases & Landings'],
+    label: 'Industrial Catwalk, Mezzanine & Freight Lift System',
+    description: 'Steel I-beam mezzanine platform linked to straight industrial steel stairs, elevated catwalk span, overhead rod-suspended hanging catwalk, freight elevator, and yellow safety gates.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    environmentTags: ['warehouse', 'mezzanine', 'industrial_interior', 'commercial'],
+    architecturalStyle: 'industrial',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'catwalk', 'mezzanine', 'stairs', 'freight_elevator', 'hanging_catwalk', 'snap'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'mezzanine_deck', familyId: 'modular_platforms_mezzanines', presetId: 'steel_mezzanine_deck', pos: [0, 0, -1.6], rotDeg: [0, 0, 0] },
+        { componentId: 'access_stairs', familyId: 'modular_staircases', presetId: 'straight_steel_industrial', pos: [-1.1, 0, 1.9], rotDeg: [0, 0, 0] },
+        { componentId: 'catwalk_span', familyId: 'catwalks_and_hanging_walkways', presetId: 'steel_grate_straight_catwalk', pos: [3.9, 0, -1.6], rotDeg: [0, 90, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'hanging_catwalk', familyId: 'catwalks_and_hanging_walkways', presetId: 'hanging_rod_suspended_catwalk', pos: [0, 5.4, -5.4], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'ceiling_mounted' } },
+          { componentId: 'freight_lift', familyId: 'elevators_and_lift_shafts', presetId: 'heavy_industrial_freight_elevator', pos: [-3.4, 0, -1.6], rotDeg: [0, 0, 0] },
+          { componentId: 'front_guardrail', familyId: 'architectural_railings_guards', presetId: 'industrial_safety_yellow_rail', pos: [0.8, 3.0, -0.05], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'safety_gate', familyId: 'architectural_railings_guards', presetId: 'safety_swing_access_gate', pos: [-1.1, 3.0, -0.05], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'corner_guard', familyId: 'architectural_railings_guards', presetId: 'corner_90_return_guardrail', pos: [1.75, 3.0, -3.15], rotDeg: [0, 180, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_industrial_catwalk_mezzanine_system', label: 'Industrial Catwalk, Mezzanine & Lift System', condition: 'clean', paletteFamily: 'industrial_alley', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'mall_atrium_escalator_elevator_hub',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '31_architecture_structural', '25_malls_libraries'],
+    subcategory: 'Sidewalk & Commerce',
+    subcategories: ['Sidewalk & Commerce', 'Architectural Assemblies', 'Escalators & Moving Walkways', 'Elevators & Lift Shafts', 'Catwalks & Hanging Walkways'],
+    label: 'Mall Atrium Escalator, Glass Lift & Skybridge Hub',
+    description: 'Dual glass mall escalators ascending to a glass atrium mezzanine flanked by a panoramic glass elevator, ceiling-suspended glass skybridge, and tall curtain glass walls.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['mall', 'atrium', 'mezzanine', 'lobby', 'commercial'],
+    architecturalStyle: 'modern',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'escalator', 'glass_elevator', 'skybridge', 'atrium', 'curtain_wall', 'snap'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'atrium_escalator', familyId: 'escalators_moving_walkways', presetId: 'dual_parallel_up_down_escalator', pos: [-1.15, 0, 1.4], rotDeg: [0, 0, 0] },
+        { componentId: 'panoramic_lift', familyId: 'elevators_and_lift_shafts', presetId: 'panoramic_glass_atrium_elevator', pos: [2.45, 0, -2.4], rotDeg: [0, 0, 0] },
+        { componentId: 'atrium_balcony', familyId: 'modular_platforms_mezzanines', presetId: 'glass_atrium_mezzanine', pos: [-0.85, 0, -3.4], rotDeg: [0, 0, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'glass_skybridge', familyId: 'catwalks_and_hanging_walkways', presetId: 'hanging_glass_skybridge', pos: [-0.85, 5.5, -7.4], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'ceiling_mounted' } },
+          { componentId: 'curtain_wall_left', familyId: 'modular_glass_window_wall_panes', presetId: 'tall_atrium_curtain_glass_wall', pos: [-3.9, 0, -3.4], rotDeg: [0, 90, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'glass_balustrade', familyId: 'architectural_railings_guards', presetId: 'frameless_glass_balustrade', pos: [0.1, 3.0, -2.05], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'top_machine_cap', familyId: 'elevators_and_lift_shafts', presetId: 'rooftop_elevator_machine_penthouse', pos: [2.45, 3.8, -2.4], rotDeg: [0, 0, 0] }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_mall_atrium_escalator_elevator_hub', label: 'Mall Atrium Escalator & Glass Lift Hub', condition: 'clean', paletteFamily: 'clean_medical_office', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'modular_interior_loft_wall_stair_bay',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '31_architecture_structural', '29_residential_household', 'office_public_interiors'],
+    subcategory: 'Office & Public Interiors',
+    subcategories: ['Office & Public Interiors', 'Residential & Rooftop', 'Architectural Assemblies', 'Modular Wall Panes & Partitions', 'Staircases & Landings'],
+    label: 'Modular Loft Wall, Doorway & Floating Stair Bay',
+    description: 'Snapped modular enclosure combining exposed brick wall pane, hollow doorway wall, 90-degree corner pane, factory & office curtain glass bays, floating staircase, and sloped cable rails.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['office', 'residential_interior', 'atrium', 'lobby', 'commercial'],
+    architecturalStyle: 'modern',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'wall_pane', 'doorway', 'curtain_wall', 'floating_stairs', 'loft', 'snap'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'brick_wall', familyId: 'modular_solid_architectural_walls', presetId: 'wide_4m_brick_loft_wall_pane', pos: [0, 0, -2.2], rotDeg: [0, 0, 0] },
+        { componentId: 'doorway_wall', familyId: 'modular_solid_architectural_walls', presetId: 'single_doorway_wall_pane', pos: [-3.2, 0, -2.2], rotDeg: [0, 0, 0] },
+        { componentId: 'loft_stairs', familyId: 'modular_staircases', presetId: 'floating_modern_cantilever', pos: [0.65, 0, 0.2], rotDeg: [0, 0, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'corner_wall', familyId: 'modular_solid_architectural_walls', presetId: 'corner_90_l_wall_pane', pos: [3.0, 0, -2.2], rotDeg: [0, 180, 0] },
+          { componentId: 'window_wall', familyId: 'modular_glass_window_wall_panes', presetId: 'factory_grid_loft_window_wall', pos: [3.9, 0, 0.25], rotDeg: [0, 90, 0] },
+          { componentId: 'office_glass', familyId: 'modular_glass_window_wall_panes', presetId: 'standard_2m_office_curtain_glass', pos: [-3.2, 0, 0.25], rotDeg: [0, 90, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'stair_railing', familyId: 'architectural_railings_guards', presetId: 'sloped_stair_handrail_run', pos: [-0.95, 0, 0.1], rotDeg: [0, 90, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'cable_railing', familyId: 'architectural_railings_guards', presetId: 'horizontal_cable_modern_rail', pos: [0.65, 3.1, -1.7], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_modular_interior_loft_wall_stair_bay', label: 'Modular Loft Wall & Floating Stair Bay', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
 }
 

@@ -417,6 +417,7 @@ const OBJECT_CATEGORIES = [
       'Hobbies, Music & Arts',
       'Game Room & Breakroom Fun',
       'Gym, Fitness & Locker Room',
+      'Sports, Camping & Recreation',
       'Lobbies, Decor & Collectibles'
     ]
   },
@@ -465,9 +466,12 @@ const OBJECT_CATEGORIES = [
       'Dining, Coffee & Side Tables',
       'Beds, Dressers & Home Storage',
       'Kitchen Appliances & Counters',
+      'Small & Utility Appliances',
       'Bathroom & Laundry Fixtures',
       'Patio & Outdoor Living',
-      'Home Lighting, Decor & Clutter'
+      'Wall Trophies, Plaques & Art',
+      'Home Lighting, Decor & Clutter',
+      'Pets, Kids & Workshop Clutter'
     ]
   },
   {
@@ -487,6 +491,25 @@ const OBJECT_CATEGORIES = [
       'Outdoor Lawn & Porch Displays',
       'Indoor Mantle, Gifts & Tabletop',
       'Holiday Assemblies'
+    ]
+  },
+  {
+    id: '31_architecture_structural',
+    code: '31',
+    spaceGroup: 'interior',
+    label: 'Architecture, Stairs, Catwalks & Wall Panes',
+    shortLabel: 'Architecture',
+    icon: 'fa-stairs',
+    description: 'Modular staircases, platforms, safety railings, steel & hanging catwalks, escalators, glass & freight elevators, and snap-ready wall panes in multiple sizes.',
+    subcategories: [
+      'Staircases & Landings',
+      'Platforms & Mezzanines',
+      'Railings & Guardrails',
+      'Catwalks & Hanging Walkways',
+      'Escalators & Moving Walkways',
+      'Elevators & Lift Shafts',
+      'Modular Wall Panes & Partitions',
+      'Architectural Assemblies'
     ]
   },
   {
@@ -720,7 +743,19 @@ const ENVIRONMENT_TAGS = [
   'winter',
   'thanksgiving',
   'autumn',
-  'hanukkah'
+  'hanukkah',
+  'game_room',
+  'music_room',
+  'garage',
+  'sports_field',
+  'campground',
+  'playroom',
+  'pet_friendly',
+  'atrium',
+  'mezzanine',
+  'warehouse',
+  'subway_station',
+  'rooftop'
 ];
 
   // --- Module: materials/palettes.js ---
@@ -28760,6 +28795,4535 @@ function registerConcessionsAndVendingExpansionFamilies() {
   });
 }
 
+  // --- Module: generators/wall-trophies-decor.js ---
+function wtdAddShieldPlaque(b, cx, cy, cz, w, h, d, woodRole = 'wood', trimRole = 'brass') {
+  b.addChamferBox(cx, cy + h * 0.08, cz + d * 0.5, w, h * 0.72, d, 0.02, { materialRole: woodRole, layer: 'body' });
+  b.addTrapezoidBox(cx, cy - h * 0.34, cz + d * 0.5, w * 0.16, d, w * 0.92, d, h * 0.24, { materialRole: woodRole, layer: 'body' });
+  b.addChamferBox(cx, cy + h * 0.08, cz + d * 0.22, w + 0.032, h * 0.74, d * 0.45, 0.022, { materialRole: trimRole, layer: 'detail' });
+  b.addBox(cx, cy - h * 0.28, cz + d + 0.008, w * 0.44, 0.045, 0.012, { materialRole: trimRole, layer: 'detail' });
+}
+
+function wtdAddAntlerBranch(b, side, ox, oy, oz, scale = 1.0, role = 'whiteTrim') {
+  const s = scale;
+  const dir = side >= 0 ? 1 : -1;
+  const p0 = [ox, oy, oz];
+  const p1 = [ox + dir * 0.14 * s, oy + 0.1 * s, oz + 0.08 * s];
+  const p2 = [ox + dir * 0.26 * s, oy + 0.22 * s, oz + 0.09 * s];
+  const p3 = [ox + dir * 0.22 * s, oy + 0.34 * s, oz + 0.03 * s];
+
+  b.addPipeSegment(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], 0.022 * s, 7, role, 'detail');
+  b.addPipeSegment(p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], 0.018 * s, 7, role, 'detail');
+  b.addPipeSegment(p2[0], p2[1], p2[2], p3[0], p3[1], p3[2], 0.013 * s, 7, role, 'detail');
+
+  // Brow tine & upper tines
+  b.addPipeSegment(p0[0] + dir * 0.05 * s, p0[1] + 0.03 * s, p0[2] + 0.03 * s, ox + dir * 0.08 * s, oy + 0.14 * s, oz + 0.15 * s, 0.011 * s, 6, role, 'detail');
+  b.addPipeSegment(p1[0], p1[1], p1[2], p1[0] - dir * 0.02 * s, p1[1] + 0.14 * s, p1[2] + 0.08 * s, 0.012 * s, 6, role, 'detail');
+  b.addPipeSegment(p2[0], p2[1], p2[2], p2[0] + dir * 0.07 * s, p2[1] + 0.12 * s, p2[2] + 0.05 * s, 0.01 * s, 6, role, 'detail');
+}
+
+function wtdAddButterfly(b, cx, cy, cz, wingSpan, rolePrimary = 'accent', roleTrim = 'primary') {
+  const s = wingSpan;
+  b.addBox(cx, cy, cz + 0.008, 0.01, s * 0.56, 0.012, { materialRole: 'darkMetal', layer: 'detail' });
+  b.addBox(cx - s * 0.22, cy + s * 0.12, cz + 0.006, s * 0.38, s * 0.28, 0.006, { materialRole: rolePrimary, layer: 'detail', rotZDeg: 14 });
+  b.addBox(cx + s * 0.22, cy + s * 0.12, cz + 0.006, s * 0.38, s * 0.28, 0.006, { materialRole: rolePrimary, layer: 'detail', rotZDeg: -14 });
+  b.addBox(cx - s * 0.16, cy - s * 0.12, cz + 0.006, s * 0.26, s * 0.22, 0.006, { materialRole: roleTrim, layer: 'detail', rotZDeg: -18 });
+  b.addBox(cx + s * 0.16, cy - s * 0.12, cz + 0.006, s * 0.26, s * 0.22, 0.006, { materialRole: roleTrim, layer: 'detail', rotZDeg: 18 });
+}
+
+function wtdAddLovingCup(b, cx, baseY, cz, h, cupRole = 'brass', plinthRole = 'wood') {
+  const plinthH = h * 0.22;
+  const stemH = h * 0.24;
+  const bowlH = h * 0.42;
+  const r = h * 0.22;
+  b.addChamferBox(cx, baseY + plinthH * 0.5, cz, r * 1.6, plinthH, r * 1.6, 0.01, { materialRole: plinthRole, layer: 'body' });
+  b.addBox(cx, baseY + plinthH * 0.5, cz + r * 0.81, r * 0.95, plinthH * 0.48, 0.008, { materialRole: 'brass', layer: 'detail' });
+  b.addCylinder(cx, baseY + plinthH + stemH * 0.5, cz, r * 0.24, r * 0.42, stemH, 10, 'y', cupRole, 'body');
+  b.addCylinder(cx, baseY + plinthH + stemH + bowlH * 0.5, cz, r * 0.92, r * 0.38, bowlH, 12, 'y', cupRole, 'body');
+  b.addPrismRing(cx, baseY + plinthH + stemH + bowlH, cz, r * 0.96, r * 0.72, 0.018, 12, 'y', cupRole, 'detail');
+
+  // Twin sweeping trophy handles
+  for (const side of [-1, 1]) {
+    const xIn = cx + side * r * 0.56;
+    const xOut = cx + side * r * 1.24;
+    const yBot = baseY + plinthH + stemH + bowlH * 0.26;
+    const yTop = baseY + plinthH + stemH + bowlH * 0.88;
+    b.addPipeSegment(xIn, yBot, cz, xOut, yBot + bowlH * 0.2, cz, 0.011, 6, cupRole, 'detail');
+    b.addPipeSegment(xOut, yBot + bowlH * 0.2, cz, xOut, yTop - bowlH * 0.08, cz, 0.011, 6, cupRole, 'detail');
+    b.addPipeSegment(xOut, yTop - bowlH * 0.08, cz, cx + side * r * 0.88, yTop, cz, 0.011, 6, cupRole, 'detail');
+  }
+}
+
+function wtdBuildWallNoveltyTaxidermy(group, cfg, b, mats, meta) {
+  const mode = cfg.mountStyle || 'singing_bass_plaque';
+  const w = clamp(cfg.width || 0.58, 0.32, 1.35);
+  const h = clamp(cfg.height || 0.48, 0.28, 1.15);
+  const s = clamp((w + h) * 0.9, 0.55, 1.85);
+  meta.interaction = { interactable: true, actionType: 'inspect_wall_trophy' };
+
+  if (mode === 'singing_bass_plaque') {
+    b.addChamferBox(0, 0, 0.016, w, h, 0.032, 0.04, { materialRole: 'wood', layer: 'body' });
+    b.addChamferBox(0, 0, 0.028, w * 0.9, h * 0.86, 0.016, 0.032, { materialRole: 'secondary', layer: 'body' });
+    b.addBox(0, -h * 0.34, 0.04, w * 0.42, 0.055, 0.012, { materialRole: 'brass', layer: 'detail' });
+    b.addCylinder(w * 0.32, -h * 0.34, 0.042, 0.018, 0.018, 0.016, 8, 'z', 'safetyRed', 'detail');
+
+    // Arched mounted largemouth bass silhouette
+    b.addCylinder(-0.01, 0.03, 0.08, 0.058, 0.068, w * 0.54, 10, 'x', 'signalGreen', 'body');
+    b.addCylinder(w * 0.16, 0.02, 0.095, 0.045, 0.062, 0.12, 9, 'x', 'signalGreen', 'body');
+    b.addCylinder(-0.01, -0.004, 0.088, 0.038, 0.044, w * 0.42, 8, 'x', 'whiteTrim', 'detail');
+    b.addBox(-w * 0.28, 0.035, 0.09, 0.11, 0.16, 0.016, { materialRole: 'foliage', layer: 'detail', rotZDeg: 18 });
+    b.addBox(0.0, 0.1, 0.075, 0.16, 0.055, 0.014, { materialRole: 'foliage', layer: 'detail', rotZDeg: -8 });
+    b.addBox(w * 0.23, 0.01, 0.115, 0.055, 0.045, 0.045, { materialRole: 'darkMetal', layer: 'detail', rotZDeg: -14 });
+    b.addCylinder(w * 0.18, 0.055, 0.132, 0.014, 0.014, 0.012, 8, 'z', 'warningYellow', 'detail');
+    objCreateSignPlane(group, 'Big Bass', w * 0.38, 0.042, '#c89b3c', '#201509', { x: 0, y: -h * 0.34, z: 0.048 });
+    return;
+  }
+
+  if (mode === 'mounted_deer_antlers') {
+    wtdAddShieldPlaque(b, 0, -0.04, 0, w * 0.68, h * 0.78, 0.036, 'wood', 'brass');
+    b.addCylinder(0, -0.04, 0.095, 0.078 * s, 0.095 * s, 0.16 * s, 9, 'z', 'secondary', 'body');
+    b.addTrapezoidBox(0, -0.05, 0.2 * s, 0.068 * s, 0.14 * s, 0.11 * s, 0.18 * s, 0.12 * s, { materialRole: 'secondary', layer: 'body', rotXDeg: 78 });
+    b.addBox(0, -0.065, 0.265 * s, 0.045 * s, 0.035 * s, 0.032 * s, { materialRole: 'darkMetal', layer: 'detail' });
+    for (const side of [-1, 1]) {
+      b.addBox(side * 0.11 * s, 0.04 * s, 0.14 * s, 0.095 * s, 0.038 * s, 0.025 * s, { materialRole: 'secondary', layer: 'detail', rotZDeg: side * -26, rotYDeg: side * 24 });
+      wtdAddAntlerBranch(b, side, side * 0.055 * s, 0.075 * s, 0.14 * s, s * 0.92, 'whiteTrim');
+    }
+    return;
+  }
+
+  if (mode === 'mounted_moose_head') {
+    wtdAddShieldPlaque(b, 0, -0.06, 0, w * 0.64, h * 0.72, 0.04, 'wood', 'copper');
+    b.addCylinder(0, -0.08, 0.11, 0.11 * s, 0.13 * s, 0.2 * s, 10, 'z', 'frame', 'body');
+    b.addTrapezoidBox(0, -0.1, 0.24 * s, 0.1 * s, 0.16 * s, 0.13 * s, 0.2 * s, 0.16 * s, { materialRole: 'frame', layer: 'body', rotXDeg: 75 });
+    b.addCylinder(0, -0.22 * s, 0.16 * s, 0.022 * s, 0.045 * s, 0.12 * s, 8, 'y', 'darkMetal', 'detail');
+    // Broad palmate antlers + perimeter tines
+    for (const side of [-1, 1]) {
+      b.addPipeSegment(side * 0.06 * s, 0.02 * s, 0.15 * s, side * 0.17 * s, 0.09 * s, 0.16 * s, 0.025 * s, 7, 'whiteTrim', 'detail');
+      b.addChamferBox(side * 0.27 * s, 0.17 * s, 0.14 * s, 0.22 * s, 0.14 * s, 0.028 * s, 0.015, { materialRole: 'whiteTrim', layer: 'body', rotZDeg: side * -22, rotYDeg: side * 18 });
+      for (let t = 0; t < 4; t++) {
+        const tx = side * (0.2 + t * 0.055) * s;
+        const ty = (0.24 + (t % 2) * 0.04) * s;
+        b.addCone(tx, ty, 0.15 * s, 0.015 * s, 0.075 * s, 6, 'whiteTrim', 'detail');
+      }
+    }
+    return;
+  }
+
+  if (mode === 'mounted_blue_marlin') {
+    b.addChamferBox(0, 0, 0.018, w * 0.92, h * 0.48, 0.036, 0.02, { materialRole: 'wood', layer: 'body' });
+    b.addCylinder(-0.04 * w, 0.02, 0.085, 0.052, 0.068, w * 0.56, 10, 'x', 'accent', 'body');
+    b.addCylinder(-0.04 * w, -0.01, 0.09, 0.032, 0.046, w * 0.46, 8, 'x', 'whiteTrim', 'detail');
+    b.addPipeSegment(w * 0.23, 0.03, 0.092, w * 0.5, 0.035, 0.1, 0.012, 7, 'darkMetal', 'detail');
+    // Tall dorsal sail & crescent tail
+    b.addTrapezoidBox(0.04, 0.13, 0.085, 0.16, 0.014, 0.05, 0.012, 0.14, { materialRole: 'primary', layer: 'detail' });
+    b.addBox(-w * 0.36, 0.11, 0.085, 0.045, 0.19, 0.014, { materialRole: 'primary', layer: 'detail', rotZDeg: 28 });
+    b.addBox(-w * 0.36, -0.07, 0.085, 0.045, 0.17, 0.014, { materialRole: 'primary', layer: 'detail', rotZDeg: -28 });
+    return;
+  }
+
+  if (mode === 'framed_butterfly_insect_case') {
+    b.addBox(0, 0, 0.025, w, h, 0.05, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0, 0.018, w - 0.06, h - 0.06, 0.016, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(0, 0, 0.054, w - 0.055, h - 0.055, 0.01, { materialRole: 'glass', layer: 'detail' });
+    wtdAddButterfly(b, -w * 0.22, h * 0.18, 0.026, 0.16, 'accent', 'primary');
+    wtdAddButterfly(b, w * 0.22, h * 0.18, 0.026, 0.16, 'warningYellow', 'brass');
+    wtdAddButterfly(b, -w * 0.2, -h * 0.18, 0.026, 0.15, 'safetyRed', 'copper');
+    // Iridescent scarab beetle bottom right
+    b.addCylinder(w * 0.22, -h * 0.18, 0.032, 0.032, 0.038, 0.085, 8, 'y', 'signalGreen', 'detail');
+    return;
+  }
+
+  if (mode === 'wall_antique_ship_wheel') {
+    const wheelR = Math.min(w, h) * 0.36;
+    b.addPrismRing(0, 0, 0.045, wheelR, wheelR - 0.048, 0.038, 16, 'z', 'wood', 'body');
+    b.addPrismRing(0, 0, 0.056, wheelR - 0.01, wheelR - 0.038, 0.022, 16, 'z', 'brass', 'detail');
+    b.addCylinder(0, 0, 0.045, 0.072, 0.072, 0.055, 12, 'z', 'brass', 'detail');
+    b.addCylinder(0, 0, 0.078, 0.038, 0.045, 0.025, 10, 'z', 'copper', 'detail');
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const dx = Math.cos(a);
+      const dy = Math.sin(a);
+      b.addPipeSegment(dx * 0.055, dy * 0.055, 0.045, dx * (wheelR + 0.11), dy * (wheelR + 0.11), 0.045, 0.015, 7, 'wood', 'detail');
+      b.addCylinder(dx * (wheelR + 0.115), dy * (wheelR + 0.115), 0.045, 0.021, 0.016, 0.038, 7, 'z', 'brass', 'detail');
+    }
+    return;
+  }
+
+  if (mode === 'crossed_swords_shield') {
+    for (const rot of [-38, 38]) {
+      const rad = (rot * Math.PI) / 180;
+      const dx = Math.sin(rad);
+      const dy = Math.cos(rad);
+      const len = Math.max(w, h) * 0.94;
+      b.addBox(0, 0.02, 0.025, 0.028, len, 0.012, { materialRole: 'chrome', layer: 'detail', rotZDeg: rot });
+      b.addBox(-dx * len * 0.34, -dy * len * 0.34 + 0.02, 0.032, 0.14, 0.02, 0.024, { materialRole: 'brass', layer: 'detail', rotZDeg: rot });
+      b.addBox(-dx * len * 0.44, -dy * len * 0.44 + 0.02, 0.032, 0.026, 0.12, 0.024, { materialRole: 'wood', layer: 'detail', rotZDeg: rot });
+      b.addCylinder(-dx * len * 0.51, -dy * len * 0.51 + 0.02, 0.032, 0.02, 0.02, 0.024, 8, 'z', 'brass', 'detail');
+    }
+    wtdAddShieldPlaque(b, 0, -0.02, 0.038, w * 0.52, h * 0.62, 0.035, 'primary', 'brass');
+    b.addCylinder(0, 0.02, 0.082, 0.048, 0.062, 0.028, 10, 'z', 'brass', 'detail');
+    return;
+  }
+
+  // antler_coat_key_rack
+  b.addChamferBox(0, 0, 0.018, w, h * 0.38, 0.036, 0.015, { materialRole: 'wood', layer: 'body' });
+  const hooks = 4;
+  for (let i = 0; i < hooks; i++) {
+    const hx = -w * 0.36 + (i / (hooks - 1)) * (w * 0.72);
+    b.addCylinder(hx, 0, 0.048, 0.016, 0.018, 0.036, 8, 'z', 'brass', 'detail');
+    b.addPipeSegment(hx, 0, 0.056, hx, 0.045, 0.11, 0.011, 6, i % 2 === 0 ? 'whiteTrim' : 'brass', 'detail');
+    if (i === 1) {
+      b.addPrismRing(hx, -0.035, 0.1, 0.02, 0.013, 0.008, 8, 'z', 'chrome', 'detail');
+      b.addBox(hx, -0.075, 0.1, 0.014, 0.045, 0.006, { materialRole: 'brass', layer: 'detail' });
+    }
+  }
+}
+
+function wtdBuildTrophiesAwardsPlaques(group, cfg, b, mats, meta) {
+  const mode = cfg.awardStyle || 'loving_cup_trio';
+  const w = clamp(cfg.width || 0.62, 0.24, 1.35);
+  const h = clamp(cfg.height || 0.48, 0.22, 1.2);
+  meta.interaction = { interactable: true, actionType: 'inspect_trophy_award' };
+
+  if (mode === 'loving_cup_trio') {
+    wtdAddLovingCup(b, -w * 0.31, 0, 0, h * 0.78, 'copper', 'wood');
+    wtdAddLovingCup(b, 0, 0, 0, h, 'brass', 'wood');
+    wtdAddLovingCup(b, w * 0.31, 0, 0, h * 0.86, 'chrome', 'wood');
+    return;
+  }
+
+  if (mode === 'bowling_sports_trophies') {
+    // Left: Bowling pin trophy on black marble plinth
+    b.addBox(-w * 0.28, 0.035, 0, 0.15, 0.07, 0.15, { materialRole: 'stone', layer: 'body' });
+    b.addCylinder(-w * 0.28, 0.18, 0, 0.046, 0.036, 0.22, 10, 'y', 'whiteTrim', 'body');
+    b.addCylinder(-w * 0.28, 0.24, 0, 0.04, 0.045, 0.025, 10, 'y', 'safetyRed', 'detail');
+    b.addCylinder(-w * 0.28, 0.31, 0, 0.026, 0.032, 0.06, 10, 'y', 'whiteTrim', 'body');
+
+    // Center: Tall column soccer trophy
+    b.addChamferBox(0, 0.04, 0, 0.16, 0.08, 0.16, 0.01, { materialRole: 'wood', layer: 'body' });
+    b.addCylinder(0, 0.21, 0, 0.028, 0.034, 0.26, 8, 'y', 'safetyRed', 'body');
+    b.addBox(0, 0.35, 0, 0.11, 0.024, 0.11, { materialRole: 'brass', layer: 'detail' });
+    b.addCylinder(0, 0.42, 0, 0.045, 0.045, 0.085, 10, 'x', 'brass', 'detail');
+
+    // Right: Baseball slugger award
+    b.addBox(w * 0.28, 0.035, 0, 0.15, 0.07, 0.15, { materialRole: 'stone', layer: 'body' });
+    b.addCylinder(w * 0.28, 0.17, 0, 0.022, 0.026, 0.2, 8, 'y', 'brass', 'detail');
+    b.addPipeSegment(w * 0.28, 0.22, 0.02, w * 0.34, 0.36, 0.05, 0.012, 7, 'brass', 'detail');
+    return;
+  }
+
+  if (mode === 'championship_belt_rack') {
+    b.addChamferBox(0, 0, 0.018, w, h * 0.56, 0.036, 0.015, { materialRole: 'wood', layer: 'body' });
+    // Wide stitched leather strap + sculpted brass plates
+    b.addBox(0, 0, 0.052, w * 0.9, h * 0.36, 0.028, { materialRole: 'darkMetal', layer: 'body' });
+    b.addCylinder(0, 0, 0.074, h * 0.21, h * 0.21, 0.022, 8, 'z', 'brass', 'detail');
+    b.addCylinder(0, 0, 0.088, 0.032, 0.032, 0.016, 8, 'z', 'safetyRed', 'detail');
+    for (const sx of [-w * 0.22, w * 0.22, -w * 0.36, w * 0.36]) {
+      b.addChamferBox(sx, 0, 0.072, w * 0.1, h * 0.24, 0.016, 0.01, { materialRole: 'brass', layer: 'detail' });
+      b.addBox(sx, 0, 0.082, 0.018, 0.018, 0.01, { materialRole: 'chrome', layer: 'detail' });
+    }
+    return;
+  }
+
+  if (mode === 'framed_gold_record') {
+    b.addBox(0, 0, 0.022, w, h, 0.044, { materialRole: 'frame', layer: 'body' });
+    b.addBox(0, 0, 0.026, w - 0.05, h - 0.05, 0.014, { materialRole: 'darkMetal', layer: 'body' });
+    b.addCylinder(0, h * 0.11, 0.038, w * 0.32, w * 0.32, 0.014, 16, 'z', 'brass', 'detail');
+    b.addCylinder(0, h * 0.11, 0.046, w * 0.1, w * 0.1, 0.012, 12, 'z', 'safetyRed', 'detail');
+    b.addBox(0, -h * 0.29, 0.042, w * 0.56, 0.072, 0.012, { materialRole: 'brass', layer: 'detail' });
+    b.addBox(0, 0, 0.054, w - 0.045, h - 0.045, 0.008, { materialRole: 'glass', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'employee_month_plaque') {
+    b.addChamferBox(0, 0, 0.02, w, h, 0.04, 0.018, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, h * 0.22, 0.044, w * 0.68, h * 0.3, 0.01, { materialRole: 'brass', layer: 'detail' });
+    objCreateSignPlane(group, 'Employee Month', w * 0.62, h * 0.24, '#d9b44a', '#261a08', { x: 0, y: h * 0.22, z: 0.051 });
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        b.addBox((c - 1) * (w * 0.26), -h * 0.12 - r * (h * 0.16), 0.044, w * 0.21, h * 0.11, 0.01, { materialRole: 'brass', layer: 'detail' });
+      }
+    }
+    return;
+  }
+
+  if (mode === 'medal_ribbon_shadow_box') {
+    b.addBox(0, 0, 0.028, w, h, 0.056, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0, 0.02, w - 0.055, h - 0.055, 0.016, { materialRole: 'secondary', layer: 'body' });
+    // Triangular folded pennant left, 3 medals right
+    b.addTrapezoidBox(-w * 0.2, h * 0.12, 0.036, w * 0.36, 0.026, 0.02, 0.026, h * 0.32, { materialRole: 'accent', layer: 'detail' });
+    const roles = ['brass', 'chrome', 'copper'];
+    const ribbons = ['safetyRed', 'accent', 'signalGreen'];
+    for (let i = 0; i < 3; i++) {
+      const mx = w * 0.06 + i * (w * 0.14);
+      b.addBox(mx, h * 0.14, 0.035, 0.045, 0.14, 0.012, { materialRole: ribbons[i], layer: 'detail' });
+      b.addCylinder(mx, 0.02, 0.04, 0.038, 0.038, 0.016, 10, 'z', roles[i], 'detail');
+    }
+    b.addBox(0, -h * 0.25, 0.036, w * 0.65, 0.055, 0.014, { materialRole: 'brass', layer: 'detail' });
+    b.addBox(0, 0, 0.058, w - 0.05, h - 0.05, 0.008, { materialRole: 'glass', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'crystal_award_novelty_check') {
+    // Faceted crystal obelisk left
+    b.addBox(-w * 0.28, 0.035, 0.04, 0.13, 0.07, 0.13, { materialRole: 'stone', layer: 'body' });
+    b.addTrapezoidBox(-w * 0.28, 0.22, 0.04, 0.1, 0.075, 0.048, 0.042, 0.3, { materialRole: 'glass', layer: 'detail' });
+    // Oversized charity prize check on small A-frame easel right
+    b.addBox(w * 0.12, h * 0.45, -0.02, w * 0.62, h * 0.56, 0.024, { materialRole: 'whiteTrim', layer: 'body', rotXDeg: -10 });
+    objCreateSignPlane(group, 'Grand Prize', w * 0.56, h * 0.48, '#eef5ea', '#1a5a3a', { x: w * 0.12, y: h * 0.45, z: -0.004, rotX: -0.174 });
+    b.addPipeSegment(w * 0.12, h * 0.58, -0.04, w * 0.12, 0.01, -0.14, 0.012, 6, 'wood', 'body');
+    return;
+  }
+
+  // framed_sports_jersey
+  b.addBox(0, 0, 0.03, w, h, 0.06, { materialRole: 'frame', layer: 'body' });
+  b.addBox(0, 0, 0.022, w - 0.06, h - 0.06, 0.016, { materialRole: 'darkMetal', layer: 'body' });
+  b.addBox(0, -0.04, 0.036, w * 0.54, h * 0.68, 0.022, { materialRole: 'primary', layer: 'detail' });
+  b.addBox(-w * 0.3, h * 0.17, 0.036, w * 0.18, h * 0.22, 0.022, { materialRole: 'primary', layer: 'detail', rotZDeg: 25 });
+  b.addBox(w * 0.3, h * 0.17, 0.036, w * 0.18, h * 0.22, 0.022, { materialRole: 'primary', layer: 'detail', rotZDeg: -25 });
+  b.addBox(0, h * 0.02, 0.05, w * 0.26, h * 0.24, 0.008, { materialRole: 'whiteTrim', layer: 'detail' });
+  objCreateSignPlane(group, '24', w * 0.22, h * 0.22, '#f5f7fa', '#1e2736', { x: 0, y: h * 0.02, z: 0.056 });
+  b.addBox(0, 0, 0.064, w - 0.05, h - 0.05, 0.008, { materialRole: 'glass', layer: 'detail' });
+}
+
+function wtdBuildWallSignsClocksArt(group, cfg, b, mats, meta) {
+  const mode = cfg.wallArtStyle || 'neon_open_sign';
+  const w = clamp(cfg.width || 0.88, 0.34, 1.55);
+  const h = clamp(cfg.height || 0.64, 0.28, 1.3);
+  const lit = cfg.lampLit !== false;
+  const label = cfg.signText || 'Open Bar';
+  meta.interaction = { interactable: true, actionType: 'inspect_wall_decor' };
+
+  if (mode === 'neon_open_sign') {
+    b.addBox(0, 0, 0.016, w, h, 0.028, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, h * 0.44, 0.044, w * 0.9, 0.024, 0.022, { materialRole: lit ? 'neonGlow' : 'glass', layer: 'detail' });
+    b.addBox(0, -h * 0.44, 0.044, w * 0.9, 0.024, 0.022, { materialRole: lit ? 'neonGlow' : 'glass', layer: 'detail' });
+    b.addBox(-w * 0.45, 0, 0.044, 0.024, h * 0.9, 0.022, { materialRole: lit ? 'safetyRed' : 'glass', layer: 'detail' });
+    b.addBox(w * 0.45, 0, 0.044, 0.024, h * 0.9, 0.022, { materialRole: lit ? 'safetyRed' : 'glass', layer: 'detail' });
+    objCreateSignPlane(group, label, w * 0.78, h * 0.62, '#101420', '#ff64d8', { x: 0, y: 0, z: 0.036, lit });
+    if (lit) {
+      meta.lightSources.push({ id: 'neon_wall_glow', type: 'point', positionMeters: [0, 0, 0.32], color: cfg.emissiveColor || '#ff5ed6', intensity: 1.4, rangeMeters: 4.0, enabled: true });
+    }
+    return;
+  }
+
+  if (mode === 'vintage_tin_signs') {
+    // Route 66 style shield left + circular soda tin right
+    wtdAddShieldPlaque(b, -w * 0.26, 0.04, 0, w * 0.38, h * 0.76, 0.018, 'whiteTrim', 'darkMetal');
+    objCreateSignPlane(group, 'Route 66', w * 0.32, h * 0.52, '#f0ece1', '#1c232e', { x: -w * 0.26, y: 0.06, z: 0.02 });
+    b.addCylinder(w * 0.24, 0, 0.015, h * 0.38, h * 0.38, 0.022, 16, 'z', 'safetyRed', 'body');
+    b.addPrismRing(w * 0.24, 0, 0.022, h * 0.39, h * 0.34, 0.016, 16, 'z', 'whiteTrim', 'detail');
+    objCreateSignPlane(group, 'Cola', h * 0.48, h * 0.28, '#c72626', '#ffffff', { x: w * 0.24, y: 0, z: 0.028 });
+    return;
+  }
+
+  if (mode === 'cafe_menu_chalkboard') {
+    b.addChamferBox(0, 0, 0.02, w, h, 0.04, 0.016, { materialRole: 'wood', layer: 'body' });
+    objCreateSignPlane(group, label || 'Cafe Menu', w - 0.1, h - 0.12, '#1e2b24', '#eef2e6', { x: 0, y: 0.02, z: 0.042 });
+    b.addBox(0, -h * 0.44, 0.068, w * 0.88, 0.036, 0.07, { materialRole: 'wood', layer: 'detail' });
+    b.addBox(-0.14, -h * 0.405, 0.072, 0.08, 0.026, 0.036, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addCylinder(0.12, -h * 0.415, 0.072, 0.008, 0.008, 0.065, 6, 'x', 'whiteTrim', 'detail');
+    return;
+  }
+
+  if (mode === 'pegboard_tool_organizer') {
+    b.addBox(0, 0, 0.016, w, h, 0.032, { materialRole: 'frame', layer: 'body' });
+    b.addBox(0, 0, 0.028, w - 0.05, h - 0.05, 0.012, { materialRole: 'secondary', layer: 'body' });
+    // Mounted wrenches left
+    for (let i = 0; i < 4; i++) {
+      const wx = -w * 0.34 + i * 0.07;
+      b.addBox(wx, 0.08 - i * 0.025, 0.045, 0.022, 0.22 - i * 0.025, 0.014, { materialRole: 'chrome', layer: 'detail' });
+    }
+    // Red-handled hammer & handsaw
+    b.addBox(0.08, 0.04, 0.048, 0.026, 0.28, 0.02, { materialRole: 'wood', layer: 'detail' });
+    b.addBox(0.08, 0.17, 0.048, 0.11, 0.036, 0.03, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addBox(0.28, 0.02, 0.046, 0.08, 0.34, 0.01, { materialRole: 'chrome', layer: 'detail' });
+    b.addBox(0.28, 0.22, 0.048, 0.11, 0.085, 0.026, { materialRole: 'safetyRed', layer: 'detail' });
+    // Plastic parts bins bottom
+    b.addBox(-0.2, -h * 0.32, 0.085, 0.16, 0.09, 0.11, { materialRole: 'accent', layer: 'detail' });
+    b.addBox(0.02, -h * 0.32, 0.085, 0.16, 0.09, 0.11, { materialRole: 'safetyRed', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'cabinet_dartboard_set') {
+    const cabW = w * 0.52;
+    b.addBox(0, 0, 0.04, cabW, h, 0.08, { materialRole: 'wood', layer: 'body' });
+    b.addBox(-cabW * 0.96, 0, 0.04, cabW * 0.92, h * 0.96, 0.024, { materialRole: 'wood', layer: 'body' });
+    b.addBox(cabW * 0.96, 0, 0.04, cabW * 0.92, h * 0.96, 0.024, { materialRole: 'wood', layer: 'body' });
+    b.addBox(-cabW * 0.96, 0, 0.056, cabW * 0.78, h * 0.82, 0.008, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addBox(cabW * 0.96, 0, 0.056, cabW * 0.78, h * 0.82, 0.008, { materialRole: 'darkMetal', layer: 'detail' });
+
+    const r = Math.min(cabW, h) * 0.36;
+    b.addCylinder(0, 0, 0.09, r, r, 0.036, 16, 'z', 'darkMetal', 'detail');
+    b.addCylinder(0, 0, 0.096, r * 0.76, r * 0.76, 0.032, 16, 'z', 'whiteTrim', 'detail');
+    b.addCylinder(0, 0, 0.102, r * 0.48, r * 0.48, 0.028, 16, 'z', 'signalGreen', 'detail');
+    b.addCylinder(0, 0, 0.108, r * 0.16, r * 0.16, 0.024, 12, 'z', 'safetyRed', 'detail');
+    b.addPipeSegment(0.06, 0.04, 0.11, 0.09, 0.06, 0.21, 0.008, 6, 'safetyRed', 'detail');
+    b.addPipeSegment(-0.07, -0.03, 0.11, -0.09, -0.01, 0.21, 0.008, 6, 'signalGreen', 'detail');
+    return;
+  }
+
+  if (mode === 'cuckoo_wall_clock') {
+    b.addBox(0, 0.04, 0.075, w * 0.76, h * 0.54, 0.15, { materialRole: 'wood', layer: 'body' });
+    b.addBox(-w * 0.22, h * 0.34, 0.085, w * 0.56, 0.035, 0.19, { materialRole: 'wood', layer: 'body', rotZDeg: 32 });
+    b.addBox(w * 0.22, h * 0.34, 0.085, w * 0.56, 0.035, 0.19, { materialRole: 'wood', layer: 'body', rotZDeg: -32 });
+    b.addCylinder(0, 0.02, 0.154, w * 0.22, w * 0.22, 0.024, 12, 'z', 'darkMetal', 'detail');
+    b.addCylinder(0, 0.02, 0.16, w * 0.19, w * 0.19, 0.014, 12, 'z', 'whiteTrim', 'detail');
+    b.addBox(0, 0.22, 0.165, 0.065, 0.045, 0.05, { materialRole: 'accent', layer: 'detail' });
+    for (const px of [-0.07, 0.07]) {
+      b.addPipeSegment(px, -h * 0.22, 0.065, px, -h * 0.56, 0.065, 0.006, 6, 'brass', 'detail');
+      b.addCone(px, -h * 0.62, 0.065, 0.026, -0.09, 7, 'copper', 'detail');
+    }
+    b.addPipeSegment(0, -h * 0.22, 0.095, 0, -h * 0.46, 0.095, 0.008, 6, 'wood', 'detail');
+    b.addCylinder(0, -h * 0.49, 0.095, 0.046, 0.046, 0.018, 10, 'z', 'brass', 'detail');
+    return;
+  }
+
+  if (mode === 'sunburst_mirror_macrame') {
+    const r = Math.min(w * 0.48, h) * 0.26;
+    const mx = -w * 0.24;
+    b.addCylinder(mx, 0.04, 0.024, r, r, 0.028, 16, 'z', 'brass', 'body');
+    b.addCylinder(mx, 0.04, 0.038, r * 0.86, r * 0.86, 0.014, 16, 'z', 'glass', 'detail');
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const len = i % 2 === 0 ? r * 1.9 : r * 1.45;
+      b.addPipeSegment(mx + Math.cos(a) * r, 0.04 + Math.sin(a) * r, 0.022, mx + Math.cos(a) * len, 0.04 + Math.sin(a) * len, 0.022, 0.008, 6, 'brass', 'detail');
+    }
+    // Macrame tapestry on oak dowel right
+    const tx = w * 0.25;
+    b.addCylinder(tx, h * 0.34, 0.024, 0.014, 0.014, w * 0.42, 8, 'x', 'wood', 'body');
+    b.addBox(tx, 0.02, 0.024, w * 0.34, h * 0.56, 0.022, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(tx, 0.06, 0.036, w * 0.2, w * 0.2, 0.014, { materialRole: 'fabric', layer: 'detail', rotZDeg: 45 });
+    for (let k = -3; k <= 3; k++) {
+      b.addCylinder(tx + k * 0.036, -h * 0.32, 0.024, 0.008, 0.005, 0.14, 6, 'y', 'whiteTrim', 'detail');
+    }
+    return;
+  }
+
+  // pushpin_world_map
+  b.addChamferBox(0, 0, 0.018, w, h, 0.036, 0.016, { materialRole: 'wood', layer: 'body' });
+  b.addBox(0, 0, 0.028, w - 0.07, h - 0.07, 0.014, { materialRole: 'secondary', layer: 'body' });
+  // Simplified stylized landmasses + pushpin heads
+  b.addBox(-w * 0.25, h * 0.1, 0.036, w * 0.18, h * 0.26, 0.008, { materialRole: 'foliage', layer: 'detail' });
+  b.addBox(-w * 0.18, -h * 0.14, 0.036, w * 0.1, h * 0.2, 0.008, { materialRole: 'foliage', layer: 'detail' });
+  b.addBox(w * 0.14, h * 0.08, 0.036, w * 0.32, h * 0.32, 0.008, { materialRole: 'foliage', layer: 'detail' });
+  b.addBox(w * 0.28, -h * 0.18, 0.036, w * 0.12, h * 0.14, 0.008, { materialRole: 'foliage', layer: 'detail' });
+  const pinCoords = [[-0.28, 0.14, 'safetyRed'], [-0.18, -0.08, 'warningYellow'], [0.06, 0.18, 'accent'], [0.24, 0.06, 'safetyRed'], [0.3, -0.16, 'signalGreen']];
+  for (const [px, py, role] of pinCoords) {
+    b.addCylinder(px * w, py * h, 0.048, 0.012, 0.012, 0.02, 7, 'z', role, 'detail');
+  }
+}
+
+function registerWallTrophiesDecorFamilies() {
+  registerObjectFamily({
+    id: 'wall_novelty_taxidermy',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', '27_sims_everyday_misc'],
+    subcategory: 'Wall Trophies, Plaques & Art',
+    subcategories: ['Wall Trophies, Plaques & Art', 'Lobbies, Decor & Collectibles'],
+    label: 'Wall Novelty & Taxidermy Mounts',
+    description: 'Singing mounted bass plaques, deer antlers, moose head mounts, blue marlin fish, butterfly specimen cases, nautical ship wheels, crossed swords shields, and antler key racks.',
+    attachmentProfile: 'wall_mounted',
+    supportedAttachments: ['wall_mounted'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'small',
+    functionalRole: 'decorative',
+    environmentTags: ['residential_interior', 'living_room', 'game_room', 'recreation_room', 'commercial', 'entertainment_venue'],
+    tags: ['wall_mounted', 'taxidermy', 'trophy', 'bass', 'antlers', 'moose', 'marlin', 'ship_wheel'],
+    materialSlots: ['primary', 'secondary', 'accent', 'frame', 'wood', 'glass', 'chrome', 'brass', 'copper', 'whiteTrim', 'darkMetal', 'foliage', 'signalGreen', 'safetyRed'],
+    schema: [
+      { group: 'Wall Mount Type', tab: 'structure' },
+      {
+        key: 'mountStyle',
+        label: 'Mount Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'singing_bass_plaque',
+        options: [
+          ['singing_bass_plaque', 'Singing Mounted Bass Plaque'],
+          ['mounted_deer_antlers', 'Mounted Deer Antlers Plaque'],
+          ['mounted_moose_head', 'Mounted Moose Head Trophy'],
+          ['mounted_blue_marlin', 'Mounted Blue Marlin Trophy'],
+          ['framed_butterfly_insect_case', 'Framed Butterfly & Insect Case'],
+          ['wall_antique_ship_wheel', 'Antique Nautical Ship Wheel'],
+          ['crossed_swords_shield', 'Crossed Swords Heraldic Shield'],
+          ['antler_coat_key_rack', 'Wall Antler Coat & Key Rack']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.32, max: 1.35, step: 0.04, unit: 'm', default: 0.58 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.28, max: 1.15, step: 0.04, unit: 'm', default: 0.48 }
+    ],
+    presets: [
+      { id: 'singing_mounted_bass_plaque', label: 'Singing Mounted Bass Plaque', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7a4f2b', params: { mountStyle: 'singing_bass_plaque', width: 0.56, height: 0.38 } },
+      { id: 'mounted_deer_antlers_plaque', label: 'Mounted Deer Head & Antlers', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#694022', secondaryColor: '#9c7856', params: { mountStyle: 'mounted_deer_antlers', width: 0.64, height: 0.68 } },
+      { id: 'mounted_moose_head_trophy', label: 'Mounted Moose Head Trophy', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#54331b', frameColor: '#4f3a2a', params: { mountStyle: 'mounted_moose_head', width: 0.92, height: 0.78 } },
+      { id: 'mounted_blue_marlin_plaque', label: 'Mounted Blue Marlin Trophy', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#6d4729', primaryColor: '#1b4b7a', accentColor: '#3687c9', params: { mountStyle: 'mounted_blue_marlin', width: 1.24, height: 0.52 } },
+      { id: 'framed_butterfly_insect_case', label: 'Framed Butterfly & Insect Case', locationContext: 'interior', paletteFamily: 'clean_medical_office', woodColor: '#5c3c22', accentColor: '#2898d8', params: { mountStyle: 'framed_butterfly_insect_case', width: 0.58, height: 0.46 } },
+      { id: 'wall_antique_ship_wheel', label: 'Antique Nautical Ship Wheel', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#6b4423', params: { mountStyle: 'wall_antique_ship_wheel', width: 0.78, height: 0.78 } },
+      { id: 'crossed_swords_heraldic_shield', label: 'Crossed Swords & Heraldic Shield', locationContext: 'interior', paletteFamily: 'modern_corporate', primaryColor: '#8c2224', params: { mountStyle: 'crossed_swords_shield', width: 0.76, height: 0.82 } },
+      { id: 'antler_coat_key_rack', label: 'Wall Antler Coat & Key Rack', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7a5230', params: { mountStyle: 'antler_coat_key_rack', width: 0.68, height: 0.34 } }
+    ],
+    buildGeometry: wtdBuildWallNoveltyTaxidermy
+  });
+
+  registerObjectFamily({
+    id: 'trophies_awards_plaques',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', '27_sims_everyday_misc', 'office_public_interiors'],
+    subcategory: 'Wall Trophies, Plaques & Art',
+    subcategories: ['Wall Trophies, Plaques & Art', 'Lobbies, Decor & Collectibles'],
+    label: 'Trophies, Awards & Framed Plaques',
+    description: 'Loving cup trophy trios, bowling & sports figurine trophies, championship belt racks, gold records, Employee of the Month plaques, medal shadow boxes, crystal awards, and framed jerseys.',
+    attachmentProfile: 'surface_placed',
+    supportedAttachments: ['surface_placed', 'wall_mounted'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'small',
+    functionalRole: 'decorative',
+    environmentTags: ['residential_interior', 'office', 'lobby', 'game_room', 'recreation_room', 'gym'],
+    tags: ['trophy', 'award', 'plaque', 'record', 'jersey', 'medal', 'championship', 'check'],
+    materialSlots: ['primary', 'secondary', 'accent', 'frame', 'wood', 'glass', 'chrome', 'brass', 'copper', 'stone', 'darkMetal', 'whiteTrim', 'safetyRed', 'signalGreen'],
+    schema: [
+      { group: 'Trophy & Award Model', tab: 'structure' },
+      {
+        key: 'awardStyle',
+        label: 'Award Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'loving_cup_trio',
+        options: [
+          ['loving_cup_trio', 'Gold, Silver & Bronze Loving Cups'],
+          ['bowling_sports_trophies', 'Bowling & Sports Figurine Trophies'],
+          ['championship_belt_rack', 'Championship Belt Wall Rack'],
+          ['framed_gold_record', 'Framed Gold Record Plaque'],
+          ['employee_month_plaque', 'Employee of the Month Plaque'],
+          ['medal_ribbon_shadow_box', 'Medal & Ribbon Shadow Box'],
+          ['crystal_award_novelty_check', 'Crystal Award & Novelty Check'],
+          ['framed_sports_jersey', 'Framed Sports Jersey Display']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.24, max: 1.35, step: 0.04, unit: 'm', default: 0.62 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.22, max: 1.2, step: 0.04, unit: 'm', default: 0.48 }
+    ],
+    presets: [
+      { id: 'loving_cup_trophy_trio', label: 'Gold, Silver & Bronze Loving Cups', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#4f3018', params: { awardStyle: 'loving_cup_trio', width: 0.64, height: 0.34 } },
+      { id: 'bowling_sports_figurine_trophies', label: 'Bowling Pin & Sports Trophies', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#5c3b20', params: { awardStyle: 'bowling_sports_trophies', width: 0.62, height: 0.44 } },
+      { id: 'championship_belt_wall_rack', label: 'Championship Belt Wall Rack', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#694022', params: { awardStyle: 'championship_belt_rack', width: 1.08, height: 0.42 } },
+      { id: 'framed_gold_platinum_record', label: 'Framed Gold & Platinum Record', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'modern_corporate', frameColor: '#22262e', params: { awardStyle: 'framed_gold_record', width: 0.56, height: 0.72 } },
+      { id: 'employee_of_the_month_plaque', label: 'Employee of the Month Plaque', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#6e4524', params: { awardStyle: 'employee_month_plaque', width: 0.52, height: 0.64 } },
+      { id: 'medal_ribbon_shadow_box', label: 'Medal & Ribbon Shadow Box', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#57331a', secondaryColor: '#24354d', accentColor: '#2972b8', params: { awardStyle: 'medal_ribbon_shadow_box', width: 0.68, height: 0.54 } },
+      { id: 'crystal_award_novelty_check', label: 'Crystal Award & Novelty Check', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#cceeff', woodColor: '#754c29', params: { awardStyle: 'crystal_award_novelty_check', width: 0.96, height: 0.48 } },
+      { id: 'framed_sports_jersey_case', label: 'Framed Sports Jersey Display', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'modern_corporate', frameColor: '#22262e', primaryColor: '#1e50a2', params: { awardStyle: 'framed_sports_jersey', width: 0.84, height: 1.05 } }
+    ],
+    buildGeometry: wtdBuildTrophiesAwardsPlaques
+  });
+
+  registerObjectFamily({
+    id: 'wall_signs_clocks_art',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', '27_sims_everyday_misc', '09_commercial'],
+    subcategory: 'Wall Trophies, Plaques & Art',
+    subcategories: ['Wall Trophies, Plaques & Art', 'Hobbies, Music & Arts', 'Game Room & Breakroom Fun'],
+    label: 'Wall Signs, Clocks & Decor Art',
+    description: 'Neon bar open signs, vintage tin route & soda signs, cafe menu chalkboards, garage tool pegboards, cabinet dartboards, alpine cuckoo clocks, sunburst mirrors with macrame, and pushpin world maps.',
+    attachmentProfile: 'wall_mounted',
+    supportedAttachments: ['wall_mounted'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'decorative',
+    environmentTags: ['residential_interior', 'game_room', 'garage', 'commercial', 'living_room', 'dining_room'],
+    tags: ['wall_mounted', 'neon', 'tin_sign', 'chalkboard', 'pegboard', 'dartboard', 'cuckoo_clock', 'sunburst', 'map'],
+    materialSlots: ['primary', 'secondary', 'accent', 'frame', 'wood', 'glass', 'chrome', 'brass', 'copper', 'fabric', 'foliage', 'whiteTrim', 'darkMetal', 'neonGlow', 'safetyRed', 'warningYellow', 'signalGreen'],
+    schema: [
+      { group: 'Wall Art Style', tab: 'structure' },
+      {
+        key: 'wallArtStyle',
+        label: 'Wall Art Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'neon_open_sign',
+        options: [
+          ['neon_open_sign', 'Neon Open & Beverage Sign'],
+          ['vintage_tin_signs', 'Vintage Route 66 & Soda Tin Signs'],
+          ['cafe_menu_chalkboard', 'Cafe Menu Chalkboard Frame'],
+          ['pegboard_tool_organizer', 'Wall Pegboard Tool Organizer'],
+          ['cabinet_dartboard_set', 'Wooden Cabinet Dartboard Set'],
+          ['cuckoo_wall_clock', 'Alpine Chalet Cuckoo Clock'],
+          ['sunburst_mirror_macrame', 'Sunburst Mirror & Macrame Art'],
+          ['pushpin_world_map', 'Framed World Map With Pushpins']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.34, max: 1.55, step: 0.04, unit: 'm', default: 0.88 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.28, max: 1.3, step: 0.04, unit: 'm', default: 0.64 },
+      { key: 'signText', label: 'Sign Text', type: 'text', tab: 'details', default: 'Open Bar', maxLength: 18 },
+      { key: 'lampLit', label: 'Neon Illuminated', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'neon_open_bar_sign', label: 'Neon Open & Beverage Sign', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', emissiveColor: '#ff5ed6', params: { wallArtStyle: 'neon_open_sign', width: 0.78, height: 0.44, signText: 'Open Bar', lampLit: true } },
+      { id: 'vintage_route66_tin_signs', label: 'Vintage Route 66 & Soda Tin Signs', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', params: { wallArtStyle: 'vintage_tin_signs', width: 0.98, height: 0.54 } },
+      { id: 'cafe_menu_chalkboard_frame', label: 'Cafe Menu Chalkboard Frame', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7a4e2a', params: { wallArtStyle: 'cafe_menu_chalkboard', width: 0.96, height: 0.68, signText: 'Cafe Menu' } },
+      { id: 'garage_tool_pegboard_rack', label: 'Wall Pegboard Tool Organizer', locationContext: 'interior', paletteFamily: 'modern_corporate', secondaryColor: '#b58d58', accentColor: '#2b6cb0', params: { wallArtStyle: 'pegboard_tool_organizer', width: 1.05, height: 0.66 } },
+      { id: 'wood_cabinet_dartboard_set', label: 'Wooden Cabinet Dartboard Set', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#693f1f', params: { wallArtStyle: 'cabinet_dartboard_set', width: 1.12, height: 0.72 } },
+      { id: 'alpine_cuckoo_wall_clock', label: 'Alpine Chalet Cuckoo Clock', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#663c1e', accentColor: '#2d7a47', params: { wallArtStyle: 'cuckoo_wall_clock', width: 0.44, height: 0.72 } },
+      { id: 'sunburst_mirror_macrame_art', label: 'Sunburst Mirror & Macrame Art', locationContext: 'interior', paletteFamily: 'modern_corporate', fabricColor: '#d9ccb8', woodColor: '#825732', params: { wallArtStyle: 'sunburst_mirror_macrame', width: 1.18, height: 0.74 } },
+      { id: 'framed_pushpin_travel_map', label: 'Framed World Map With Pushpins', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#784f2b', secondaryColor: '#d8cfb8', accentColor: '#2974b8', params: { wallArtStyle: 'pushpin_world_map', width: 1.14, height: 0.72 } }
+    ],
+    buildGeometry: wtdBuildWallSignsClocksArt
+  });
+}
+
+  // --- Module: generators/appliances-major-small.js ---
+function amsAddGlassDoor(b, cx, cy, cz, w, h, frameRole = 'chrome', handleAtTop = true) {
+  b.addBox(cx, cy, cz, w, h, 0.026, { materialRole: frameRole, layer: 'body' });
+  b.addBox(cx, cy, cz + 0.008, w * 0.76, h * 0.64, 0.014, { materialRole: 'glass', layer: 'detail' });
+  const hy = handleAtTop ? cy + h * 0.41 : cy - h * 0.41;
+  b.addCylinder(cx, hy, cz + 0.036, 0.011, 0.011, w * 0.72, 8, 'x', 'chrome', 'detail');
+  b.addBox(cx - w * 0.3, hy, cz + 0.022, 0.018, 0.018, 0.026, { materialRole: 'darkMetal', layer: 'detail' });
+  b.addBox(cx + w * 0.3, hy, cz + 0.022, 0.018, 0.018, 0.026, { materialRole: 'darkMetal', layer: 'detail' });
+}
+
+function amsBuildKitchenMajorAppliances(group, cfg, b, mats, meta) {
+  const mode = cfg.majorKitchenStyle || 'pro_double_oven_gas_range';
+  const w = clamp(cfg.width || 1.18, 0.48, 1.9);
+  const h = clamp(cfg.height || 0.96, 0.68, 2.2);
+  const d = clamp(cfg.depth || 0.74, 0.48, 1.35);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'operate_appliance' };
+
+  if (mode === 'pro_double_oven_gas_range') {
+    b.addBox(0, 0.04, 0, w * 0.96, 0.08, d * 0.92, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, 0.48, -0.01, w, 0.8, d * 0.96, { materialRole: 'chrome', layer: 'body' });
+    // Twin oven doors side by side
+    amsAddGlassDoor(b, -w * 0.24, 0.42, d * 0.49, w * 0.45, 0.56, 'chrome', true);
+    amsAddGlassDoor(b, w * 0.24, 0.42, d * 0.49, w * 0.45, 0.56, 'chrome', true);
+    // Bullnose dial panel + pro red knobs
+    b.addBox(0, 0.81, d * 0.49, w, 0.13, 0.055, { materialRole: 'darkMetal', layer: 'detail' });
+    for (let i = 0; i < 6; i++) {
+      const kx = -w * 0.38 + i * (w * 0.152);
+      b.addCylinder(kx, 0.81, d * 0.53, 0.022, 0.022, 0.025, 10, 'z', i % 3 === 0 ? 'safetyRed' : 'chrome', 'detail');
+    }
+    // 6 gas burners + cast-iron grates on top deck
+    b.addBox(0, 0.9, 0, w, 0.036, d * 0.94, { materialRole: 'darkMetal', layer: 'body' });
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        const bx = (c - 1) * (w * 0.3);
+        const bz = (r === 0 ? -1 : 1) * (d * 0.22);
+        b.addCylinder(bx, 0.928, bz, 0.055, 0.062, 0.018, 10, 'y', 'darkMetal', 'detail');
+        b.addBox(bx, 0.938, bz, w * 0.26, 0.014, d * 0.38, { materialRole: 'frame', layer: 'detail' });
+      }
+    }
+    // High stainless backsplash shelf
+    b.addBox(0, 1.12, -d * 0.45, w, 0.42, 0.055, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, 1.32, -d * 0.36, w, 0.024, 0.22, { materialRole: 'chrome', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'built_in_wall_double_oven') {
+    // Wall mounted flush at z = 0 extending into +z
+    b.addBox(0, 0, d * 0.48, w, h, d * 0.96, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, h * 0.43, d * 0.97, w * 0.94, h * 0.1, 0.03, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addBox(0, h * 0.43, d * 0.99, w * 0.34, h * 0.045, 0.01, { materialRole: lit ? 'neonGlow' : 'darkMetal', layer: 'detail' });
+    amsAddGlassDoor(b, 0, h * 0.18, d * 0.97, w * 0.9, h * 0.34, 'chrome', true);
+    amsAddGlassDoor(b, 0, -h * 0.23, d * 0.97, w * 0.9, h * 0.34, 'chrome', true);
+    b.addLouverGrille(0, -h * 0.44, d * 0.96, w * 0.86, 0.06, 3, 'z', 'darkMetal', 'detail');
+    return;
+  }
+
+  if (mode === 'island_ceiling_range_hood') {
+    // Ceiling mounted at y = 0 hanging down into -y
+    b.addBox(0, -0.02, 0, w * 0.48, 0.04, d * 0.44, { materialRole: 'chrome', layer: 'body' });
+    const flueH = Math.max(0.45, h * 0.72);
+    b.addBox(0, -0.04 - flueH * 0.5, 0, w * 0.26, flueH, d * 0.28, { materialRole: 'chrome', layer: 'body' });
+    const canopyY = -0.04 - flueH - 0.08;
+    b.addTrapezoidBox(0, canopyY, 0, w, d, w * 0.28, d * 0.3, 0.16, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, canopyY - 0.095, 0, w, 0.045, d, { materialRole: 'chrome', layer: 'detail' });
+    b.addBox(0, canopyY - 0.095, d * 0.51, 0.22, 0.025, 0.012, { materialRole: 'darkMetal', layer: 'detail' });
+    for (const bx of [-w * 0.28, 0, w * 0.28]) {
+      b.addBox(bx, canopyY - 0.11, 0, w * 0.24, 0.018, d * 0.68, { materialRole: 'darkMetal', layer: 'detail' });
+    }
+    b.addBox(-w * 0.34, canopyY - 0.115, -d * 0.32, 0.08, 0.012, 0.08, { materialRole: lit ? 'lampGlow' : 'glass', layer: 'detail' });
+    b.addBox(w * 0.34, canopyY - 0.115, -d * 0.32, 0.08, 0.012, 0.08, { materialRole: lit ? 'lampGlow' : 'glass', layer: 'detail' });
+    if (lit) {
+      meta.lightSources.push({ id: 'hood_task_light', type: 'point', positionMeters: [0, canopyY - 0.25, 0], color: '#fff2d0', intensity: 1.25, rangeMeters: 3.4, enabled: true });
+    }
+    return;
+  }
+
+  if (mode === 'undercounter_nugget_ice_maker') {
+    b.addBox(0, 0.04, 0, w * 0.94, 0.08, d * 0.9, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, h * 0.5 + 0.04, 0, w, h - 0.08, d, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, h * 0.54, d * 0.51, w * 0.92, h * 0.74, 0.026, { materialRole: 'chrome', layer: 'detail' });
+    b.addCylinder(0, h * 0.82, d * 0.545, 0.011, 0.011, w * 0.72, 8, 'x', 'chrome', 'detail');
+    b.addLouverGrille(0, 0.1, d * 0.51, w * 0.88, 0.12, 4, 'z', 'darkMetal', 'detail');
+    b.addBox(w * 0.32, h * 0.92, d * 0.51, 0.035, 0.018, 0.012, { materialRole: lit ? 'holoEnergy' : 'darkMetal', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'deep_garage_chest_freezer') {
+    b.addBox(0, 0.03, 0, w * 0.95, 0.06, d * 0.92, { materialRole: 'darkMetal', layer: 'body' });
+    b.addChamferBox(0, h * 0.44 + 0.03, 0, w, h * 0.84, d, 0.018, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addChamferBox(0, h - 0.04, 0, w + 0.015, 0.08, d + 0.015, 0.015, { materialRole: 'whiteTrim', layer: 'detail' });
+    b.addBox(0, h - 0.04, d * 0.515, 0.24, 0.036, 0.024, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addCylinder(0.18, h * 0.84, d * 0.505, 0.014, 0.014, 0.016, 8, 'z', 'chrome', 'detail');
+    b.addBox(-w * 0.36, 0.14, d * 0.505, 0.04, 0.02, 0.01, { materialRole: lit ? 'signalGreen' : 'darkMetal', layer: 'detail' });
+    b.addLouverGrille(w * 0.505, 0.22, 0, d * 0.48, 0.24, 5, 'x', 'darkMetal', 'detail');
+    return;
+  }
+
+  if (mode === 'upright_frost_free_freezer') {
+    b.addBox(0, 0.04, 0, w * 0.94, 0.08, d * 0.9, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, h * 0.5 + 0.04, 0, w, h - 0.08, d, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addChamferBox(0, h * 0.54, d * 0.51, w * 0.96, h * 0.86, 0.045, 0.014, { materialRole: 'whiteTrim', layer: 'detail' });
+    b.addCylinder(w * 0.38, h * 0.54, d * 0.56, 0.014, 0.014, h * 0.58, 8, 'y', 'chrome', 'detail');
+    b.addBox(0, h * 0.78, d * 0.535, 0.18, 0.075, 0.012, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addLouverGrille(0, 0.08, d * 0.5, w * 0.9, 0.09, 3, 'z', 'darkMetal', 'detail');
+    return;
+  }
+
+  if (mode === 'commercial_twin_deep_fryer') {
+    b.addSupportLegs(0, 0, 0.16, w * 0.84, d * 0.82, 0.04, 'chrome', 0);
+    b.addBox(0, 0.55, 0, w, 0.78, d, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, 1.08, -d * 0.45, w, 0.34, 0.06, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, 0.94, 0, w * 0.86, 0.04, d * 0.76, { materialRole: 'warningYellow', layer: 'detail' });
+    // Dual wire fry baskets with colored grip handles
+    for (const bx of [-w * 0.24, w * 0.24]) {
+      b.addBox(bx, 0.99, d * 0.04, w * 0.36, 0.12, d * 0.44, { materialRole: 'darkMetal', layer: 'detail' });
+      b.addPipeSegment(bx, 1.02, d * 0.26, bx, 1.07, d * 0.56, 0.014, 6, 'chrome', 'detail');
+      b.addCylinder(bx, 1.08, d * 0.58, 0.02, 0.018, 0.14, 8, 'z', bx < 0 ? 'safetyRed' : 'accent', 'detail');
+    }
+    b.addBox(0, 0.5, d * 0.51, w * 0.9, 0.56, 0.024, { materialRole: 'chrome', layer: 'detail' });
+    return;
+  }
+
+  // brick_deck_pizza_oven
+  b.addBox(0, 0.42, 0, w, 0.84, d, { materialRole: 'stone', layer: 'body' });
+  b.addBox(0, 0.32, d * 0.1, w * 0.62, 0.48, d * 0.68, { materialRole: 'darkMetal', layer: 'body' });
+  // Stacked split logs in base niche
+  for (let i = 0; i < 4; i++) {
+    b.addCylinder(-w * 0.18 + i * 0.11, 0.14, d * 0.24, 0.042, 0.045, 0.32, 7, 'z', 'wood', 'detail');
+  }
+  b.addBox(0, 0.87, d * 0.04, w + 0.06, 0.06, d + 0.08, { materialRole: 'stone', layer: 'detail' });
+  // Dome oven chamber in brick
+  b.addCylinder(0, 1.15, -0.02, w * 0.44, w * 0.48, 0.52, 12, 'y', 'brick', 'body');
+  b.addBox(0, 1.1, d * 0.36, w * 0.46, 0.32, 0.24, { materialRole: 'brick', layer: 'body' });
+  b.addBox(0, 1.04, d * 0.48, w * 0.32, 0.2, 0.04, { materialRole: lit ? 'signalAmber' : 'darkMetal', layer: 'detail' });
+  b.addCylinder(0, 1.66, -0.06, 0.11, 0.12, 0.54, 10, 'y', 'darkMetal', 'body');
+  b.addCylinder(0, 1.94, -0.06, 0.15, 0.15, 0.03, 10, 'y', 'copper', 'detail');
+  if (lit) {
+    meta.lightSources.push({ id: 'oven_hearth_glow', type: 'point', positionMeters: [0, 1.05, d * 0.52], color: '#ff8a24', intensity: 1.5, rangeMeters: 3.6, enabled: true });
+  }
+}
+
+function amsBuildLaundryUtilityAppliances(group, cfg, b, mats, meta) {
+  const mode = cfg.laundryUtilityStyle || 'pedestal_washer_dryer_pair';
+  const w = clamp(cfg.width || 1.48, 0.5, 2.0);
+  const h = clamp(cfg.height || 1.32, 0.36, 2.15);
+  const d = clamp(cfg.depth || 0.76, 0.24, 1.05);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'operate_utility' };
+
+  if (mode === 'pedestal_washer_dryer_pair') {
+    const unitW = w * 0.47;
+    for (const side of [-1, 1]) {
+      const ux = side * (w * 0.255);
+      // Storage pedestal + front load unit
+      b.addDrawerStack(ux, 0, 0, unitW, 0.36, d, 1, { bodyRole: 'primary', frontRole: 'secondary', handleRole: 'chrome' });
+      b.addBox(ux, 0.82, 0, unitW, 0.9, d, { materialRole: 'primary', layer: 'body' });
+      b.addPrismRing(ux, 0.8, d * 0.515, 0.24, 0.19, 0.045, 16, 'z', 'chrome', 'detail');
+      b.addCylinder(ux, 0.8, d * 0.52, 0.185, 0.185, 0.03, 16, 'z', 'glass', 'detail');
+      b.addBox(ux, 1.18, d * 0.51, unitW * 0.92, 0.12, 0.025, { materialRole: 'darkMetal', layer: 'detail' });
+      b.addCylinder(ux, 1.18, d * 0.535, 0.028, 0.028, 0.024, 10, 'z', 'chrome', 'detail');
+      b.addBox(ux - unitW * 0.3, 1.18, d * 0.528, 0.08, 0.025, 0.01, { materialRole: lit ? 'holoEnergy' : 'darkMetal', layer: 'detail' });
+    }
+    return;
+  }
+
+  if (mode === 'top_load_agitator_washer') {
+    b.addBox(0, 0.45, 0, w, 0.9, d, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(0, 0.915, 0.04, w * 0.84, 0.03, d * 0.72, { materialRole: 'chrome', layer: 'detail' });
+    b.addCylinder(0, 0.92, 0.04, w * 0.28, w * 0.28, 0.02, 14, 'y', 'glass', 'detail');
+    b.addTrapezoidBox(0, 1.0, -d * 0.39, w, 0.18, w, 0.08, 0.18, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addCylinder(0, 1.01, -d * 0.34, 0.032, 0.032, 0.03, 10, 'z', 'chrome', 'detail');
+    b.addCylinder(-w * 0.28, 1.01, -d * 0.34, 0.02, 0.02, 0.024, 8, 'z', 'darkMetal', 'detail');
+    b.addCylinder(w * 0.28, 1.01, -d * 0.34, 0.02, 0.02, 0.024, 8, 'z', 'darkMetal', 'detail');
+    return;
+  }
+
+  if (mode === 'utility_laundry_sink') {
+    b.addSupportLegs(0, 0, 0.48, w * 0.86, d * 0.78, 0.034, 'frame', 0);
+    b.addBox(0, 0.68, 0, w, 0.4, d, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(0, 0.72, 0.03, w * 0.86, 0.34, d * 0.78, { materialRole: 'secondary', layer: 'detail' });
+    b.addCylinder(0, 0.96, -d * 0.38, 0.024, 0.028, 0.16, 10, 'y', 'chrome', 'detail');
+    b.addPipeSegment(0, 1.04, -d * 0.38, 0, 1.18, -d * 0.22, 0.015, 8, 'chrome', 'detail');
+    b.addPipeSegment(0, 1.18, -d * 0.22, 0, 1.04, -d * 0.06, 0.015, 8, 'chrome', 'detail');
+    b.addCylinder(0, 0.34, 0, 0.026, 0.026, 0.26, 8, 'y', 'darkMetal', 'detail');
+    return;
+  }
+
+  if (mode === 'tankless_wall_water_heater') {
+    b.addChamferBox(0, 0, d * 0.5, w, h, d, 0.018, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(0, 0.08, d + 0.008, w * 0.38, 0.09, 0.014, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addBox(0, 0.08, d + 0.014, w * 0.24, 0.045, 0.008, { materialRole: lit ? 'signalAmber' : 'darkMetal', layer: 'detail' });
+    b.addCylinder(0, h * 0.5 + 0.08, d * 0.45, 0.065, 0.065, 0.16, 10, 'y', 'chrome', 'detail');
+    for (let i = -1; i <= 1; i++) {
+      b.addPipeSegment(i * 0.09, -h * 0.5, d * 0.45, i * 0.09, -h * 0.5 - 0.16, d * 0.45, 0.016, 8, i === 0 ? 'warningYellow' : 'copper', 'detail');
+    }
+    return;
+  }
+
+  if (mode === 'central_vacuum_wall_unit') {
+    b.addBox(0, 0, 0.02, w * 0.65, h * 0.65, 0.035, { materialRole: 'frame', layer: 'body' });
+    b.addCylinder(0, h * 0.16, d * 0.56, w * 0.4, w * 0.4, h * 0.46, 12, 'y', 'chrome', 'body');
+    b.addCylinder(0, -h * 0.18, d * 0.56, w * 0.41, w * 0.38, h * 0.42, 12, 'y', 'accent', 'body');
+    b.addCylinder(0, 0.04, d * 0.96, 0.042, 0.042, 0.06, 10, 'z', 'darkMetal', 'detail');
+    b.addPipeSegment(0, 0.04, d * 0.98, w * 0.46, -0.18, d * 0.72, 0.022, 8, 'darkMetal', 'detail');
+    return;
+  }
+
+  if (mode === 'retro_garage_beer_fridge') {
+    b.addSupportLegs(0, 0, 0.07, w * 0.8, d * 0.74, 0.042, 'chrome', 0);
+    b.addChamferBox(0, h * 0.5 + 0.035, 0, w, h - 0.07, d, 0.055, { materialRole: 'safetyRed', layer: 'body' });
+    b.addChamferBox(0, h * 0.52, d * 0.5, w * 0.94, h * 0.84, 0.055, 0.038, { materialRole: 'safetyRed', layer: 'detail' });
+    b.addBox(0, h * 0.82, d * 0.535, w * 0.32, 0.032, 0.014, { materialRole: 'chrome', layer: 'detail' });
+    b.addBox(w * 0.34, h * 0.56, d * 0.545, 0.036, 0.22, 0.048, { materialRole: 'chrome', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'home_furnace_water_softener') {
+    // Furnace left + Water Softener resin tank right
+    b.addBox(-w * 0.22, h * 0.44, 0, w * 0.48, h * 0.88, d, { materialRole: 'frame', layer: 'body' });
+    b.addLouverGrille(-w * 0.22, h * 0.68, d * 0.51, w * 0.36, 0.2, 5, 'z', 'darkMetal', 'detail');
+    b.addCylinder(-w * 0.22, h * 0.98, 0, 0.08, 0.08, 0.22, 10, 'y', 'chrome', 'body');
+    b.addCylinder(w * 0.28, h * 0.38, 0, 0.16, 0.16, h * 0.76, 12, 'y', 'accent', 'body');
+    b.addBox(w * 0.28, h * 0.82, 0, 0.16, 0.14, 0.18, { materialRole: 'darkMetal', layer: 'detail' });
+    return;
+  }
+
+  // indoor_mini_split_ac_head (wall_mounted at z >= 0)
+  b.addChamferBox(0, 0, d * 0.48, w, h, d, 0.028, { materialRole: 'whiteTrim', layer: 'body' });
+  b.addBox(0, -h * 0.28, d * 0.92, w * 0.88, 0.036, 0.048, { materialRole: 'secondary', layer: 'detail', rotXDeg: 24 });
+  b.addBox(w * 0.32, 0.02, d * 0.98, 0.085, 0.028, 0.01, { materialRole: lit ? 'holoEnergy' : 'darkMetal', layer: 'detail' });
+}
+
+function amsBuildSmallKitchenAppliances(group, cfg, b, mats, meta) {
+  const mode = cfg.smallApplianceStyle || 'food_processor_immersion_blender';
+  const w = clamp(cfg.width || 0.48, 0.24, 1.05);
+  const h = clamp(cfg.height || 0.36, 0.18, 0.58);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'use_small_appliance' };
+
+  if (mode === 'food_processor_immersion_blender') {
+    b.addBox(-w * 0.22, 0.065, 0, 0.18, 0.13, 0.2, { materialRole: 'chrome', layer: 'body' });
+    b.addCylinder(-w * 0.22, 0.21, 0, 0.082, 0.08, 0.16, 12, 'y', 'glass', 'detail');
+    b.addCylinder(-w * 0.22, 0.31, 0, 0.084, 0.084, 0.025, 12, 'y', 'darkMetal', 'detail');
+    b.addCylinder(-w * 0.22, 0.36, 0, 0.024, 0.026, 0.08, 8, 'y', 'glass', 'detail');
+    // Immersion wand stand right
+    b.addCylinder(w * 0.24, 0.015, 0, 0.065, 0.07, 0.03, 10, 'y', 'darkMetal', 'body');
+    b.addCylinder(w * 0.24, 0.18, 0, 0.022, 0.022, 0.32, 8, 'y', 'chrome', 'detail');
+    b.addCylinder(w * 0.24, 0.28, 0, 0.028, 0.028, 0.14, 8, 'y', 'primary', 'body');
+    return;
+  }
+
+  if (mode === 'countertop_convection_fryer') {
+    b.addBox(-w * 0.2, h * 0.44, 0, w * 0.56, h * 0.88, 0.32, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(-w * 0.25, h * 0.42, 0.165, w * 0.38, h * 0.56, 0.015, { materialRole: 'glass', layer: 'detail' });
+    b.addBox(-w * 0.25, h * 0.42, 0.15, w * 0.34, 0.01, 0.18, { materialRole: lit ? 'signalAmber' : 'darkMetal', layer: 'detail' });
+    b.addCylinder(w * 0.28, h * 0.46, 0, 0.13, 0.11, h * 0.86, 12, 'y', 'darkMetal', 'body');
+    b.addBox(w * 0.28, 0.16, 0.13, 0.032, 0.11, 0.035, { materialRole: 'chrome', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'panini_press_indoor_grill') {
+    b.addChamferBox(0, 0.045, 0, w * 0.82, 0.075, 0.32, 0.014, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, 0.088, 0, w * 0.72, 0.022, 0.25, { materialRole: 'frame', layer: 'detail' });
+    b.addChamferBox(0, 0.16, -0.02, w * 0.82, 0.055, 0.3, 0.014, { materialRole: 'chrome', layer: 'body', rotXDeg: -16 });
+    b.addCylinder(0, 0.13, 0.2, 0.014, 0.014, w * 0.64, 8, 'x', 'safetyRed', 'detail');
+    return;
+  }
+
+  if (mode === 'electric_griddle_waffle_maker') {
+    b.addBox(-w * 0.18, 0.04, 0, w * 0.58, 0.055, 0.32, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(-w * 0.18, 0.07, 0, w * 0.5, 0.018, 0.26, { materialRole: 'frame', layer: 'detail' });
+    b.addCylinder(w * 0.28, 0.07, 0, 0.11, 0.11, 0.095, 12, 'y', 'chrome', 'body');
+    b.addBox(w * 0.28, 0.125, 0.13, 0.06, 0.025, 0.07, { materialRole: 'darkMetal', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'bread_maker_ice_cream_maker') {
+    b.addChamferBox(-w * 0.22, 0.17, 0, 0.24, 0.34, 0.28, 0.018, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(-w * 0.22, 0.34, -0.01, 0.18, 0.025, 0.18, { materialRole: 'glass', layer: 'detail' });
+    b.addCylinder(w * 0.22, 0.14, 0, 0.12, 0.11, 0.28, 14, 'y', 'whiteTrim', 'body');
+    b.addCylinder(w * 0.22, 0.295, 0, 0.115, 0.115, 0.03, 14, 'y', 'glass', 'detail');
+    return;
+  }
+
+  if (mode === 'fondue_pot_electric_wok') {
+    b.addCylinder(-w * 0.24, 0.05, 0, 0.09, 0.1, 0.08, 10, 'y', 'darkMetal', 'body');
+    b.addCylinder(-w * 0.24, 0.14, 0, 0.11, 0.09, 0.11, 12, 'y', 'copper', 'body');
+    b.addPipeSegment(-w * 0.28, 0.18, 0, -w * 0.38, 0.29, 0.04, 0.006, 5, 'safetyRed', 'detail');
+    b.addCylinder(w * 0.22, 0.09, 0, 0.16, 0.09, 0.11, 12, 'y', 'darkMetal', 'body');
+    b.addCylinder(w * 0.22, 0.17, 0, 0.05, 0.155, 0.055, 12, 'y', 'glass', 'detail');
+    return;
+  }
+
+  if (mode === 'sous_vide_water_bath_dehydrator') {
+    b.addBox(-w * 0.22, 0.11, 0, 0.24, 0.22, 0.2, { materialRole: 'glass', layer: 'detail' });
+    b.addCylinder(-w * 0.14, 0.18, 0.04, 0.028, 0.028, 0.32, 10, 'y', 'chrome', 'body');
+    b.addCylinder(w * 0.24, 0.16, 0, 0.14, 0.14, 0.3, 12, 'y', 'whiteTrim', 'body');
+    for (let t = 0; t < 4; t++) {
+      b.addPrismRing(w * 0.24, 0.08 + t * 0.055, 0, 0.144, 0.135, 0.016, 12, 'y', 'glass', 'detail');
+    }
+    return;
+  }
+
+  // coffee_grinder_kettle_carbonator
+  b.addBox(-w * 0.34, 0.16, 0, 0.12, 0.32, 0.16, { materialRole: 'darkMetal', layer: 'body' });
+  b.addCone(-w * 0.34, 0.36, 0, 0.06, -0.09, 10, 'glass', 'detail');
+  b.addCylinder(-w * 0.12, 0.09, 0, 0.07, 0.085, 0.18, 12, 'y', 'darkMetal', 'body');
+  b.addPipeSegment(-w * 0.06, 0.05, 0, 0.0, 0.18, 0, 0.008, 6, 'darkMetal', 'detail');
+  b.addCylinder(0.08, 0.1, 0, 0.052, 0.052, 0.2, 12, 'y', 'glass', 'detail');
+  b.addBox(0.24, 0.18, 0, 0.11, 0.36, 0.15, { materialRole: 'chrome', layer: 'body' });
+  b.addChamferBox(w * 0.38, 0.14, 0, 0.16, 0.28, 0.2, 0.015, { materialRole: 'accent', layer: 'body' });
+}
+
+function amsBuildHouseholdCareAppliances(group, cfg, b, mats, meta) {
+  const mode = cfg.careApplianceStyle || 'robotic_vacuum_dock';
+  const w = clamp(cfg.width || 0.62, 0.24, 1.15);
+  const h = clamp(cfg.height || 0.88, 0.26, 1.75);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'operate_home_care' };
+
+  if (mode === 'robotic_vacuum_dock') {
+    b.addBox(0, 0.11, -0.18, 0.26, 0.22, 0.11, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, 0.012, -0.08, 0.24, 0.024, 0.18, { materialRole: 'frame', layer: 'body' });
+    b.addCylinder(0, 0.045, 0.05, 0.17, 0.17, 0.075, 16, 'y', 'primary', 'body');
+    b.addCylinder(0, 0.092, 0.03, 0.042, 0.042, 0.025, 10, 'y', 'chrome', 'detail');
+    b.addCylinder(0, 0.096, 0.03, 0.03, 0.03, 0.01, 10, 'y', lit ? 'holoEnergy' : 'darkMetal', 'detail');
+    return;
+  }
+
+  if (mode === 'cordless_stick_vacuum_stand') {
+    b.addCylinder(0, 0.015, 0, 0.15, 0.16, 0.03, 12, 'y', 'darkMetal', 'body');
+    b.addCylinder(0, 0.62, -0.05, 0.016, 0.018, 1.22, 8, 'y', 'frame', 'body');
+    b.addBox(0, 0.04, 0.08, 0.26, 0.055, 0.14, { materialRole: 'darkMetal', layer: 'body' });
+    b.addCylinder(0, 0.46, 0.06, 0.02, 0.02, 0.78, 8, 'y', 'accent', 'detail');
+    b.addCylinder(0, 0.94, 0.05, 0.06, 0.06, 0.2, 10, 'y', 'glass', 'detail');
+    b.addBox(0, 1.08, 0.03, 0.09, 0.18, 0.14, { materialRole: 'chrome', layer: 'body' });
+    return;
+  }
+
+  if (mode === 'upright_carpet_shampooer') {
+    b.addBox(0, 0.06, 0.06, 0.34, 0.1, 0.24, { materialRole: 'darkMetal', layer: 'body' });
+    b.addCylinder(0, 0.34, 0.01, 0.1, 0.11, 0.48, 12, 'y', 'glass', 'detail');
+    b.addCylinder(0, 0.46, 0.02, 0.075, 0.075, 0.22, 10, 'y', 'safetyRed', 'body');
+    b.addPipeSegment(0, 0.54, -0.04, 0, 1.08, -0.14, 0.02, 8, 'chrome', 'body');
+    b.addBox(0, 1.08, -0.14, 0.16, 0.035, 0.04, { materialRole: 'darkMetal', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'standing_garment_steamer') {
+    b.addBox(0, 0.12, 0, 0.34, 0.2, 0.26, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addCylinder(0.08, 0.26, 0, 0.07, 0.07, 0.18, 10, 'y', 'glass', 'detail');
+    b.addCylinder(-0.08, 0.76, -0.04, 0.016, 0.02, 1.38, 8, 'y', 'chrome', 'body');
+    b.addBox(-0.08, 1.44, -0.04, 0.38, 0.03, 0.04, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addPipeSegment(0.08, 0.34, 0.02, 0.12, 1.12, 0.08, 0.016, 7, 'darkMetal', 'detail');
+    return;
+  }
+
+  if (mode === 'oil_radiator_tower_heater') {
+    b.addBox(-w * 0.24, 0.025, 0, 0.26, 0.03, 0.42, { materialRole: 'darkMetal', layer: 'body' });
+    b.addSlattedArray(-w * 0.24, 0.34, 0, 0.38, 7, 0.14, 0.54, 0.022, 'z', 'whiteTrim', 'body', 0);
+    b.addCylinder(w * 0.26, 0.42, 0, 0.095, 0.11, 0.84, 10, 'y', 'darkMetal', 'body');
+    b.addLouverGrille(w * 0.26, 0.46, 0.095, 0.12, 0.56, 8, 'z', 'chrome', 'detail');
+    return;
+  }
+
+  if (mode === 'ultrasonic_humidifier_purifier') {
+    b.addCylinder(-w * 0.22, 0.34, 0, 0.14, 0.15, 0.68, 14, 'y', 'whiteTrim', 'body');
+    b.addCylinder(-w * 0.22, 0.22, 0, 0.143, 0.143, 0.34, 14, 'y', 'darkMetal', 'detail');
+    b.addCylinder(w * 0.24, 0.2, 0, 0.11, 0.12, 0.36, 12, 'y', 'glass', 'detail');
+    b.addCone(w * 0.24, 0.44, 0, 0.11, 0.14, 12, 'whiteTrim', 'body');
+    b.addCylinder(w * 0.24, 0.54, 0, 0.035, 0.015, 0.08, 8, 'y', lit ? 'holoEnergy' : 'glass', 'detail');
+    return;
+  }
+
+  if (mode === 'hanging_uv_bug_zapper') {
+    // Hanging down from y = 0 ceiling hook
+    b.addPrismRing(0, -0.02, 0, 0.024, 0.014, 0.016, 8, 'z', 'chrome', 'detail');
+    b.addPipeSegment(0, -0.03, 0, 0, -0.14, 0, 0.008, 6, 'chrome', 'detail');
+    b.addCone(0, -0.19, 0, 0.15, 0.1, 10, 'darkMetal', 'body');
+    b.addCylinder(0, -0.34, 0, 0.06, 0.06, 0.22, 10, 'y', lit ? 'neonGlow' : 'glass', 'detail');
+    b.addPrismRing(0, -0.25, 0, 0.135, 0.12, 0.02, 12, 'y', 'chrome', 'detail');
+    b.addPrismRing(0, -0.42, 0, 0.135, 0.12, 0.02, 12, 'y', 'chrome', 'detail');
+    b.addCylinder(0, -0.45, 0, 0.13, 0.1, 0.04, 10, 'y', 'darkMetal', 'body');
+    if (lit) {
+      meta.lightSources.push({ id: 'uv_zapper_glow', type: 'point', positionMeters: [0, -0.34, 0], color: '#8f6cff', intensity: 1.3, rangeMeters: 3.2, enabled: true });
+    }
+    return;
+  }
+
+  // vintage_tabletop_sewing_machine
+  b.addChamferBox(0, 0.03, 0, w * 0.92, 0.06, 0.24, 0.012, { materialRole: 'whiteTrim', layer: 'body' });
+  b.addBox(w * 0.24, 0.16, 0, 0.1, 0.2, 0.12, { materialRole: 'whiteTrim', layer: 'body' });
+  b.addChamferBox(0.02, 0.24, 0, w * 0.62, 0.095, 0.1, 0.016, { materialRole: 'whiteTrim', layer: 'body' });
+  b.addBox(-w * 0.24, 0.15, 0, 0.065, 0.14, 0.07, { materialRole: 'chrome', layer: 'detail' });
+  b.addCylinder(-w * 0.24, 0.08, 0, 0.008, 0.008, 0.07, 6, 'y', 'chrome', 'detail');
+  b.addCylinder(w * 0.34, 0.22, 0, 0.048, 0.048, 0.028, 12, 'x', 'chrome', 'detail');
+  b.addCylinder(0.08, 0.32, 0, 0.014, 0.014, 0.048, 8, 'y', 'safetyRed', 'detail');
+  b.addBox(-w * 0.24, 0.064, 0.01, 0.14, 0.008, 0.12, { materialRole: 'fabric', layer: 'detail' });
+}
+
+function registerAppliancesMajorSmallFamilies() {
+  registerObjectFamily({
+    id: 'kitchen_major_appliances',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', '09_commercial'],
+    subcategory: 'Kitchen Appliances & Counters',
+    subcategories: ['Kitchen Appliances & Counters', 'Small & Utility Appliances'],
+    label: 'Pro Kitchen Ranges, Ovens & Freezers',
+    description: 'Double-oven gas ranges, built-in wall double ovens, island ceiling range hoods, under-counter ice makers, chest & upright freezers, commercial deep fryers, and brick pizza ovens.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'wall_mounted', 'ceiling_mounted'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'utility',
+    environmentTags: ['residential_interior', 'kitchen', 'commercial', 'dining_room'],
+    tags: ['appliance', 'oven', 'gas_range', 'range_hood', 'freezer', 'ice_maker', 'deep_fryer', 'pizza_oven'],
+    materialSlots: ['primary', 'secondary', 'accent', 'frame', 'wood', 'glass', 'chrome', 'brass', 'copper', 'stone', 'brick', 'darkMetal', 'whiteTrim', 'safetyRed', 'warningYellow', 'signalGreen', 'signalAmber', 'holoEnergy', 'neonGlow', 'lampGlow'],
+    schema: [
+      { group: 'Major Kitchen Appliance', tab: 'structure' },
+      {
+        key: 'majorKitchenStyle',
+        label: 'Appliance Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'pro_double_oven_gas_range',
+        options: [
+          ['pro_double_oven_gas_range', 'Pro Double-Oven Gas Range'],
+          ['built_in_wall_double_oven', 'Built-In Wall Double Oven'],
+          ['island_ceiling_range_hood', 'Island Ceiling Range Hood'],
+          ['undercounter_nugget_ice_maker', 'Under-Counter Stainless Ice Maker'],
+          ['deep_garage_chest_freezer', 'Deep Garage Chest Freezer'],
+          ['upright_frost_free_freezer', 'Upright Frost-Free Freezer'],
+          ['commercial_twin_deep_fryer', 'Commercial Twin Deep Fryer'],
+          ['brick_deck_pizza_oven', 'Brick & Copper Deck Pizza Oven']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.48, max: 1.9, step: 0.04, unit: 'm', default: 1.18 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.68, max: 2.2, step: 0.04, unit: 'm', default: 0.96 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.48, max: 1.35, step: 0.04, unit: 'm', default: 0.74 },
+      { key: 'lampLit', label: 'Indicators Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'pro_double_oven_gas_range', label: 'Pro Double-Oven Gas Range', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { majorKitchenStyle: 'pro_double_oven_gas_range', width: 1.24, height: 0.96, depth: 0.74 } },
+      { id: 'built_in_wall_double_oven', label: 'Built-In Wall Double Oven', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { majorKitchenStyle: 'built_in_wall_double_oven', width: 0.78, height: 1.32, depth: 0.64, lampLit: true } },
+      { id: 'island_ceiling_range_hood', label: 'Island Ceiling Range Hood', attachmentProfile: 'ceiling_mounted', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { majorKitchenStyle: 'island_ceiling_range_hood', width: 1.12, height: 0.88, depth: 0.68, lampLit: true } },
+      { id: 'undercounter_nugget_ice_maker', label: 'Under-Counter Stainless Ice Maker', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { majorKitchenStyle: 'undercounter_nugget_ice_maker', width: 0.5, height: 0.86, depth: 0.62, lampLit: true } },
+      { id: 'deep_garage_chest_freezer', label: 'Deep Garage Chest Freezer', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { majorKitchenStyle: 'deep_garage_chest_freezer', width: 1.38, height: 0.88, depth: 0.72, lampLit: true } },
+      { id: 'upright_frost_free_freezer', label: 'Upright Frost-Free Freezer', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { majorKitchenStyle: 'upright_frost_free_freezer', width: 0.84, height: 1.78, depth: 0.76 } },
+      { id: 'commercial_twin_deep_fryer', label: 'Commercial Twin Deep Fryer', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { majorKitchenStyle: 'commercial_twin_deep_fryer', width: 0.56, height: 1.12, depth: 0.78 } },
+      { id: 'brick_deck_pizza_oven', label: 'Brick & Copper Deck Pizza Oven', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'modern_corporate', brickColor: '#9c432e', stoneColor: '#666b72', params: { majorKitchenStyle: 'brick_deck_pizza_oven', width: 1.48, height: 1.98, depth: 1.24, lampLit: true } }
+    ],
+    buildGeometry: amsBuildKitchenMajorAppliances
+  });
+
+  registerObjectFamily({
+    id: 'laundry_utility_appliances',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', 'building_mechanical'],
+    subcategory: 'Bathroom & Laundry Fixtures',
+    subcategories: ['Bathroom & Laundry Fixtures', 'Small & Utility Appliances'],
+    label: 'Laundry, Hvac & Utility Appliances',
+    description: 'Pedestal washer/dryer pairs, top-load agitator washers, utility scrub sinks, tankless wall water heaters, central vacuums, retro beer fridges, furnaces, and mini-split Ac heads.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'wall_mounted'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'utility',
+    environmentTags: ['residential_interior', 'laundry_room', 'utility_room', 'garage', 'plumbing_mechanical'],
+    tags: ['laundry', 'washer', 'dryer', 'water_heater', 'central_vacuum', 'beer_fridge', 'furnace', 'mini_split'],
+    materialSlots: ['primary', 'secondary', 'accent', 'frame', 'chrome', 'copper', 'glass', 'darkMetal', 'whiteTrim', 'safetyRed', 'warningYellow', 'signalAmber', 'holoEnergy'],
+    schema: [
+      { group: 'Laundry & Utility Unit', tab: 'structure' },
+      {
+        key: 'laundryUtilityStyle',
+        label: 'Appliance Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'pedestal_washer_dryer_pair',
+        options: [
+          ['pedestal_washer_dryer_pair', 'Pedestal Washer & Dryer Pair'],
+          ['top_load_agitator_washer', 'Top-Load Agitator Washer'],
+          ['utility_laundry_sink', 'Deep Utility Laundry Tub & Faucet'],
+          ['tankless_wall_water_heater', 'Tankless Wall Water Heater'],
+          ['central_vacuum_wall_unit', 'Central Vacuum Wall Power Unit'],
+          ['retro_garage_beer_fridge', 'Retro Rounded Garage Beer Fridge'],
+          ['home_furnace_water_softener', 'Garage Furnace & Water Softener'],
+          ['indoor_mini_split_ac_head', 'Indoor Mini-Split Ac Wall Unit']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.5, max: 2.0, step: 0.04, unit: 'm', default: 1.48 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.36, max: 2.15, step: 0.04, unit: 'm', default: 1.32 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.24, max: 1.05, step: 0.04, unit: 'm', default: 0.76 },
+      { key: 'lampLit', label: 'Digital Display Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'pedestal_washer_dryer_pair', label: 'Pedestal Washer & Dryer Pair', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', primaryColor: '#485666', secondaryColor: '#67788a', params: { laundryUtilityStyle: 'pedestal_washer_dryer_pair', width: 1.48, height: 1.28, depth: 0.78, lampLit: true } },
+      { id: 'top_load_agitator_washer', label: 'Top-Load Agitator Washer', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { laundryUtilityStyle: 'top_load_agitator_washer', width: 0.72, height: 1.08, depth: 0.72 } },
+      { id: 'deep_utility_laundry_sink', label: 'Deep Utility Laundry Tub & Faucet', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { laundryUtilityStyle: 'utility_laundry_sink', width: 0.68, height: 1.18, depth: 0.64 } },
+      { id: 'tankless_wall_water_heater', label: 'Tankless Wall Water Heater', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { laundryUtilityStyle: 'tankless_wall_water_heater', width: 0.5, height: 0.72, depth: 0.28, lampLit: true } },
+      { id: 'central_vacuum_wall_unit', label: 'Central Vacuum Wall Power Unit', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'modern_corporate', accentColor: '#2563a8', params: { laundryUtilityStyle: 'central_vacuum_wall_unit', width: 0.52, height: 0.96, depth: 0.36 } },
+      { id: 'retro_garage_beer_fridge', label: 'Retro Rounded Garage Beer Fridge', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', params: { laundryUtilityStyle: 'retro_garage_beer_fridge', width: 0.72, height: 1.48, depth: 0.68 } },
+      { id: 'home_furnace_water_softener', label: 'Garage Furnace & Water Softener', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', accentColor: '#26619c', params: { laundryUtilityStyle: 'home_furnace_water_softener', width: 1.26, height: 1.56, depth: 0.66 } },
+      { id: 'indoor_mini_split_ac_head', label: 'Indoor Mini-Split Ac Wall Unit', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { laundryUtilityStyle: 'indoor_mini_split_ac_head', width: 1.06, height: 0.36, depth: 0.25, lampLit: true } }
+    ],
+    buildGeometry: amsBuildLaundryUtilityAppliances
+  });
+
+  registerObjectFamily({
+    id: 'small_kitchen_appliances',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', '09_commercial'],
+    subcategory: 'Small & Utility Appliances',
+    subcategories: ['Small & Utility Appliances', 'Kitchen Appliances & Counters'],
+    label: 'Countertop Small Kitchen Appliances',
+    description: 'Food processors, air fryers, panini presses, electric griddles & waffle irons, bread & ice cream makers, fondue pots, sous-vide baths, kettles, French presses, and mini fridges.',
+    attachmentProfile: 'surface_placed',
+    supportedAttachments: ['surface_placed'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'small',
+    functionalRole: 'utility',
+    environmentTags: ['residential_interior', 'kitchen', 'breakroom', 'dining_room'],
+    tags: ['small_appliance', 'countertop', 'blender', 'air_fryer', 'panini', 'waffle', 'kettle', 'mini_fridge'],
+    materialSlots: ['primary', 'accent', 'frame', 'chrome', 'copper', 'glass', 'darkMetal', 'whiteTrim', 'safetyRed', 'signalAmber'],
+    schema: [
+      { group: 'Small Appliance Set', tab: 'structure' },
+      {
+        key: 'smallApplianceStyle',
+        label: 'Appliance Set',
+        type: 'select',
+        tab: 'structure',
+        default: 'food_processor_immersion_blender',
+        options: [
+          ['food_processor_immersion_blender', 'Food Processor & Immersion Blender'],
+          ['countertop_convection_fryer', 'Countertop Convection & Air Fryer'],
+          ['panini_press_indoor_grill', 'Panini Press & Contact Grill'],
+          ['electric_griddle_waffle_maker', 'Electric Griddle & Waffle Maker'],
+          ['bread_maker_ice_cream_maker', 'Bread Maker & Ice Cream Maker'],
+          ['fondue_pot_electric_wok', 'Cast Fondue Pot & Electric Wok'],
+          ['sous_vide_water_bath_dehydrator', 'Sous-Vide Water Tub & Dehydrator'],
+          ['coffee_grinder_kettle_carbonator', 'Kettle, French Press & Carbonator Bar']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.24, max: 1.05, step: 0.04, unit: 'm', default: 0.48 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.18, max: 0.58, step: 0.02, unit: 'm', default: 0.36 },
+      { key: 'lampLit', label: 'Power Indicator Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'food_processor_immersion_blender', label: 'Food Processor & Immersion Blender', locationContext: 'interior', paletteFamily: 'modern_corporate', primaryColor: '#a62626', params: { smallApplianceStyle: 'food_processor_immersion_blender', width: 0.46, height: 0.38 } },
+      { id: 'countertop_convection_fryer', label: 'Countertop Convection & Air Fryer', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { smallApplianceStyle: 'countertop_convection_fryer', width: 0.72, height: 0.36, lampLit: true } },
+      { id: 'panini_press_indoor_grill', label: 'Panini Press & Contact Grill', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { smallApplianceStyle: 'panini_press_indoor_grill', width: 0.42, height: 0.22 } },
+      { id: 'electric_griddle_waffle_maker', label: 'Electric Griddle & Waffle Maker', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { smallApplianceStyle: 'electric_griddle_waffle_maker', width: 0.78, height: 0.22 } },
+      { id: 'bread_maker_ice_cream_maker', label: 'Bread Maker & Ice Cream Maker', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { smallApplianceStyle: 'bread_maker_ice_cream_maker', width: 0.62, height: 0.36 } },
+      { id: 'fondue_pot_electric_wok', label: 'Cast Fondue Pot & Electric Wok', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { smallApplianceStyle: 'fondue_pot_electric_wok', width: 0.66, height: 0.3 } },
+      { id: 'sous_vide_water_bath_dehydrator', label: 'Sous-Vide Water Tub & Dehydrator', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { smallApplianceStyle: 'sous_vide_water_bath_dehydrator', width: 0.64, height: 0.34 } },
+      { id: 'coffee_grinder_kettle_carbonator', label: 'Kettle, French Press & Carbonator Bar', locationContext: 'interior', paletteFamily: 'modern_corporate', accentColor: '#25699e', params: { smallApplianceStyle: 'coffee_grinder_kettle_carbonator', width: 0.96, height: 0.42 } }
+    ],
+    buildGeometry: amsBuildSmallKitchenAppliances
+  });
+
+  registerObjectFamily({
+    id: 'household_care_appliances',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', 'office_public_interiors'],
+    subcategory: 'Small & Utility Appliances',
+    subcategories: ['Small & Utility Appliances', 'Home Lighting, Decor & Clutter'],
+    label: 'Household Care, Vacuums & Comfort',
+    description: 'Robotic vacuums with charging docks, cordless stick vacuums, carpet shampooers, garment steamers, oil radiators & tower heaters, Hepa purifiers, Uv bug zappers, and sewing machines.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'surface_placed', 'hanging'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'small',
+    functionalRole: 'utility',
+    environmentTags: ['residential_interior', 'living_room', 'bedroom', 'laundry_room', 'garage'],
+    tags: ['vacuum', 'shampooer', 'steamer', 'heater', 'humidifier', 'air_purifier', 'bug_zapper', 'sewing_machine'],
+    materialSlots: ['primary', 'accent', 'frame', 'chrome', 'fabric', 'glass', 'darkMetal', 'whiteTrim', 'safetyRed', 'holoEnergy', 'neonGlow'],
+    schema: [
+      { group: 'Household Care Type', tab: 'structure' },
+      {
+        key: 'careApplianceStyle',
+        label: 'Device Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'robotic_vacuum_dock',
+        options: [
+          ['robotic_vacuum_dock', 'Robotic Vacuum & Charging Dock'],
+          ['cordless_stick_vacuum_stand', 'Cordless Stick Vacuum & Floor Stand'],
+          ['upright_carpet_shampooer', 'Upright Deep Carpet Shampooer'],
+          ['standing_garment_steamer', 'Standing Boutique Garment Steamer'],
+          ['oil_radiator_tower_heater', 'Oil-Filled Radiator & Tower Heater'],
+          ['ultrasonic_humidifier_purifier', 'Ultrasonic Humidifier & Hepa Purifier'],
+          ['hanging_uv_bug_zapper', 'Hanging Uv Bug Zapper Lantern'],
+          ['vintage_tabletop_sewing_machine', 'Classic Tabletop Sewing Machine']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.24, max: 1.15, step: 0.04, unit: 'm', default: 0.62 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.26, max: 1.75, step: 0.04, unit: 'm', default: 0.88 },
+      { key: 'lampLit', label: 'Active Light On', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'robotic_vacuum_charging_dock', label: 'Robotic Vacuum & Charging Dock', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', primaryColor: '#252930', params: { careApplianceStyle: 'robotic_vacuum_dock', width: 0.44, height: 0.24, lampLit: true } },
+      { id: 'cordless_stick_vacuum_stand', label: 'Cordless Stick Vacuum & Floor Stand', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', accentColor: '#6b3fa0', params: { careApplianceStyle: 'cordless_stick_vacuum_stand', width: 0.34, height: 1.24 } },
+      { id: 'upright_carpet_shampooer', label: 'Upright Deep Carpet Shampooer', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { careApplianceStyle: 'upright_carpet_shampooer', width: 0.38, height: 1.12 } },
+      { id: 'standing_garment_steamer', label: 'Standing Boutique Garment Steamer', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { careApplianceStyle: 'standing_garment_steamer', width: 0.44, height: 1.52 } },
+      { id: 'oil_radiator_tower_heater', label: 'Oil-Filled Radiator & Tower Heater', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { careApplianceStyle: 'oil_radiator_tower_heater', width: 0.72, height: 0.86 } },
+      { id: 'ultrasonic_humidifier_air_purifier', label: 'Ultrasonic Humidifier & Hepa Purifier', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { careApplianceStyle: 'ultrasonic_humidifier_purifier', width: 0.68, height: 0.72, lampLit: true } },
+      { id: 'hanging_uv_bug_zapper', label: 'Hanging Uv Bug Zapper Lantern', attachmentProfile: 'hanging', locationContext: 'both', paletteFamily: 'modern_corporate', emissiveColor: '#8f6cff', params: { careApplianceStyle: 'hanging_uv_bug_zapper', width: 0.3, height: 0.52, lampLit: true } },
+      { id: 'vintage_tabletop_sewing_machine', label: 'Classic Tabletop Sewing Machine', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'clean_medical_office', fabricColor: '#3a7a9e', params: { careApplianceStyle: 'vintage_tabletop_sewing_machine', width: 0.48, height: 0.36 } }
+    ],
+    buildGeometry: amsBuildHouseholdCareAppliances
+  });
+}
+
+  // --- Module: generators/cabinetry-tables-surfaces.js ---
+function ctsAddDiningChair(b, cx, cz, rotYDeg, roleWood = 'wood', roleSeat = 'upholstery', isArmchair = false) {
+  const rad = (rotYDeg * Math.PI) / 180;
+  const rot = (lx, lz) => [
+    cx + lx * Math.cos(rad) + lz * Math.sin(rad),
+    cz - lx * Math.sin(rad) + lz * Math.cos(rad)
+  ];
+  for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) {
+    const [wx, wz] = rot(lx, lz);
+    b.addCylinder(wx, 0.22, wz, 0.018, 0.014, 0.44, 7, 'y', roleWood, 'body');
+  }
+  b.addChamferBox(cx, 0.455, cz, 0.44, 0.04, 0.44, 0.012, { materialRole: roleSeat, layer: 'body', rotYDeg });
+  for (let i = -2; i <= 2; i++) {
+    const [bx, bz] = rot(i * 0.072, -0.19);
+    b.addCylinder(bx, 0.68, bz, 0.012, 0.012, 0.43, 6, 'y', roleWood, 'detail');
+  }
+  const [crx, crz] = rot(0, -0.19);
+  b.addBox(crx, 0.9, crz, 0.44, 0.055, 0.04, { materialRole: roleWood, layer: 'body', rotYDeg });
+  if (isArmchair) {
+    for (const side of [-1, 1]) {
+      const [ax, az] = rot(side * 0.21, 0.02);
+      b.addBox(ax, 0.64, az, 0.036, 0.03, 0.38, { materialRole: roleWood, layer: 'detail', rotYDeg });
+      const [px, pz] = rot(side * 0.21, 0.17);
+      b.addCylinder(px, 0.54, pz, 0.014, 0.014, 0.18, 7, 'y', roleWood, 'detail');
+    }
+  }
+}
+
+function ctsBuildCabinetryBarsStorage(group, cfg, b, mats, meta) {
+  const mode = cfg.cabinetStyle || 'corner_diagonal_cabinet';
+  const w = clamp(cfg.width || 1.12, 0.55, 2.2);
+  const h = clamp(cfg.height || 1.98, 0.78, 2.45);
+  const d = clamp(cfg.depth || 0.68, 0.36, 1.05);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'open_cabinetry' };
+
+  if (mode === 'corner_diagonal_cabinet') {
+    b.addBox(0, 0.05, 0, w * 0.88, 0.1, d * 0.88, { materialRole: 'darkMetal', layer: 'body', rotYDeg: 45 });
+    b.addChamferBox(0, 0.47, 0, w, 0.76, d * 0.95, 0.18, { materialRole: 'wood', layer: 'body' });
+    b.addChamferBox(0, 0.87, 0.02, w + 0.05, 0.048, d + 0.04, 0.19, { materialRole: 'stone', layer: 'detail' });
+    b.addBox(0, 0.47, d * 0.48, w * 0.46, 0.64, 0.025, { materialRole: 'primary', layer: 'detail' });
+    b.addCylinder(w * 0.16, 0.64, d * 0.505, 0.012, 0.012, 0.024, 8, 'z', 'brass', 'detail');
+    // Upper corner vitrine cabinet
+    b.addChamferBox(0, 1.62, -d * 0.16, w * 0.82, 0.82, d * 0.62, 0.15, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 1.62, d * 0.155, w * 0.44, 0.68, 0.016, { materialRole: 'glass', layer: 'detail' });
+    b.addBox(0, 2.04, -d * 0.16, w * 0.86, 0.055, d * 0.66, { materialRole: 'wood', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'tall_pull_out_pantry') {
+    b.addBox(0, h * 0.5, -0.04, w, h, d * 0.92, { materialRole: 'wood', layer: 'body' });
+    b.addBox(-w * 0.25, h * 0.5, d * 0.43, w * 0.46, h - 0.1, 0.028, { materialRole: 'primary', layer: 'detail' });
+    // Pulled-out pantry rack frame right side
+    const px = w * 0.24;
+    b.addBox(px, h * 0.5, d * 0.76, w * 0.44, h - 0.1, 0.028, { materialRole: 'primary', layer: 'detail' });
+    b.addBox(px, h * 0.48, d * 0.44, 0.025, h - 0.22, d * 0.6, { materialRole: 'chrome', layer: 'detail' });
+    for (let s = 0; s < 4; s++) {
+      const sy = 0.28 + s * 0.42;
+      b.addBox(px, sy, d * 0.46, w * 0.34, 0.022, d * 0.54, { materialRole: 'wood', layer: 'detail' });
+      b.addCylinder(px - 0.06, sy + 0.08, d * 0.42, 0.036, 0.036, 0.12, 8, 'y', 'glass', 'detail');
+      b.addCylinder(px + 0.05, sy + 0.08, d * 0.54, 0.032, 0.032, 0.11, 8, 'y', 'safetyRed', 'detail');
+    }
+    return;
+  }
+
+  if (mode === 'wine_cubby_microwave_hutch') {
+    b.addBox(0, 0.44, 0, w, 0.88, d, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0.9, 0.02, w + 0.04, 0.045, d + 0.04, { materialRole: 'stone', layer: 'detail' });
+    // Grid of wine cubbies bottom center
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        const bx = -w * 0.34 + c * (w * 0.225);
+        const by = 0.24 + r * 0.18;
+        b.addBox(bx, by, d * 0.48, w * 0.17, 0.12, 0.04, { materialRole: 'darkMetal', layer: 'detail' });
+        if ((r + c) % 2 === 0) {
+          b.addCylinder(bx, by, d * 0.44, 0.026, 0.036, 0.26, 8, 'z', 'signalGreen', 'detail');
+        }
+      }
+    }
+    // Upper hutch microwave alcove
+    b.addBox(0, 1.54, -d * 0.1, w, 0.92, d * 0.64, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 1.24, 0.02, w * 0.56, 0.34, 0.36, { materialRole: 'chrome', layer: 'detail' });
+    b.addBox(-0.06, 1.24, 0.205, w * 0.34, 0.22, 0.015, { materialRole: 'glass', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'wrought_iron_bakers_rack') {
+    b.addSupportLegs(0, 0, h, w * 0.92, d * 0.86, 0.026, 'darkMetal', 0);
+    b.addBox(0, 0.86, 0, w, 0.048, d, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0.26, 0, w * 0.92, 0.028, d * 0.86, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addBox(0, 1.38, -d * 0.16, w * 0.92, 0.032, d * 0.5, { materialRole: 'wood', layer: 'detail' });
+    b.addBox(0, 1.72, -d * 0.18, w * 0.92, 0.028, d * 0.42, { materialRole: 'darkMetal', layer: 'detail' });
+    // Decorative top scroll arc + pots
+    b.addPrismRing(0, h, -d * 0.42, w * 0.38, w * 0.34, 0.022, 12, 'z', 'darkMetal', 'detail');
+    b.addCylinder(-w * 0.25, 0.96, 0, 0.095, 0.095, 0.14, 12, 'y', 'copper', 'detail');
+    b.addCylinder(w * 0.22, 1.46, -d * 0.16, 0.05, 0.06, 0.14, 10, 'y', 'whiteTrim', 'detail');
+    return;
+  }
+
+  if (mode === 'midcentury_buffet_sideboard') {
+    b.addSupportLegs(0, 0, 0.24, w * 0.88, d * 0.78, 0.038, 'wood', 0);
+    b.addChamferBox(0, 0.56, 0, w, 0.64, d, 0.015, { materialRole: 'wood', layer: 'body' });
+    b.addSlattedArray(-w * 0.3, 0.56, d * 0.505, w * 0.32, 6, 0.026, 0.54, 0.018, 'x', 'secondary', 'detail', 0);
+    b.addDrawerStack(w * 0.24, 0.28, 0.01, w * 0.42, 0.56, d * 0.96, 3, { bodyRole: 'wood', frontRole: 'primary', handleRole: 'brass', handleStyle: 'knob' });
+    b.addCylinder(-w * 0.24, 0.93, 0, 0.16, 0.09, 0.09, 12, 'y', 'whiteTrim', 'detail');
+    return;
+  }
+
+  if (mode === 'illuminated_home_dry_bar') {
+    b.addBox(0, 0.48, 0, w, 0.96, d, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0.98, 0.06, w + 0.06, 0.055, d + 0.12, { materialRole: 'stone', layer: 'detail' });
+    b.addPipeSegment(-w * 0.48, 0.16, d * 0.62, w * 0.48, 0.16, d * 0.62, 0.018, 8, 'brass', 'detail');
+    b.addBox(0, 1.54, -d * 0.26, w, 1.12, d * 0.46, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 1.52, -d * 0.02, w * 0.88, 0.82, 0.016, { materialRole: 'glass', layer: 'detail' });
+    b.addBox(0, 1.98, -d * 0.02, w * 0.82, 0.025, 0.06, { materialRole: lit ? 'lampGlow' : 'darkMetal', layer: 'detail' });
+    // Bottles on lit bar shelf
+    for (let i = -2; i <= 2; i++) {
+      b.addCylinder(i * 0.14, 1.48, -d * 0.12, 0.016, 0.038, 0.22, 8, 'y', i % 2 === 0 ? 'signalAmber' : 'signalGreen', 'detail');
+    }
+    if (lit) {
+      meta.lightSources.push({ id: 'dry_bar_sconce', type: 'point', positionMeters: [0, 1.88, 0.15], color: '#ffe3a8', intensity: 1.2, rangeMeters: 3.2, enabled: true });
+    }
+    return;
+  }
+
+  if (mode === 'rolling_brass_bar_cart') {
+    b.addCasterWheels(0, 0, w * 0.82, d * 0.78, 0.042, 'rubber', 'brass', 0);
+    b.addSupportLegs(0, 0.08, 0.82, w * 0.82, d * 0.78, 0.024, 'brass', 0);
+    b.addBox(0, 0.24, 0, w * 0.88, 0.018, d * 0.82, { materialRole: 'glass', layer: 'detail' });
+    b.addBox(0, 0.78, 0, w * 0.88, 0.018, d * 0.82, { materialRole: 'glass', layer: 'detail' });
+    b.addPrismRing(0, 0.84, 0, 0.18, 0.17, 0.05, 4, 'y', 'brass', 'detail');
+    b.addCylinder(-w * 0.2, 0.91, 0, 0.048, 0.055, 0.22, 10, 'y', 'glass', 'detail');
+    b.addCylinder(w * 0.2, 0.88, 0, 0.035, 0.028, 0.16, 10, 'y', 'chrome', 'detail');
+    return;
+  }
+
+  // glass_front_curio_cabinet
+  b.addBox(0, 0.12, 0, w * 0.96, 0.24, d * 0.96, { materialRole: 'wood', layer: 'body' });
+  b.addBox(0, 1.12, -d * 0.44, w * 0.94, 1.78, 0.04, { materialRole: 'wood', layer: 'body' });
+  b.addSupportLegs(0, 0.24, 2.0, w * 0.88, d * 0.88, 0.045, 'wood', 0);
+  b.addBox(0, 1.12, d * 0.44, w * 0.86, 1.72, 0.016, { materialRole: 'glass', layer: 'detail' });
+  b.addBox(-w * 0.44, 1.12, 0, 0.016, 1.72, d * 0.84, { materialRole: 'glass', layer: 'detail' });
+  b.addBox(w * 0.44, 1.12, 0, 0.016, 1.72, d * 0.84, { materialRole: 'glass', layer: 'detail' });
+  for (const sy of [0.68, 1.12, 1.56]) {
+    b.addBox(0, sy, 0, w * 0.84, 0.014, d * 0.8, { materialRole: 'glass', layer: 'detail' });
+    b.addCylinder(-w * 0.16, sy + 0.08, 0, 0.06, 0.04, 0.14, 10, 'y', sy > 1.2 ? 'brass' : 'accent', 'detail');
+  }
+  b.addBox(0, 2.04, 0, w + 0.06, 0.08, d + 0.06, { materialRole: 'wood', layer: 'detail' });
+}
+
+function ctsBuildDiningFurnitureTabletop(group, cfg, b, mats, meta) {
+  const mode = cfg.diningStyle || 'round_pedestal_dining_table';
+  const w = clamp(cfg.width || 1.38, 0.42, 2.5);
+  const h = clamp(cfg.height || 0.76, 0.24, 1.12);
+  const d = clamp(cfg.depth || 1.18, 0.36, 1.85);
+  meta.interaction = { interactable: true, actionType: 'sit_or_serve_dining' };
+
+  if (mode === 'round_pedestal_dining_table') {
+    const r = Math.min(w, d) * 0.5;
+    b.addBox(0, 0.045, 0, r * 1.15, 0.09, 0.12, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0.045, 0, 0.12, 0.09, r * 1.15, { materialRole: 'wood', layer: 'body' });
+    b.addCylinder(0, h * 0.48, 0, 0.11, 0.17, h - 0.1, 12, 'y', 'wood', 'body');
+    b.addCylinder(0, h - 0.025, 0, r, r, 0.05, 16, 'y', 'wood', 'body');
+    b.addBox(0, h + 0.006, 0, r * 1.65, 0.008, 0.26, { materialRole: 'fabric', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'farmhouse_trestle_dining_table') {
+    for (const sx of [-w * 0.34, w * 0.34]) {
+      b.addBox(sx, 0.04, 0, 0.1, 0.08, d * 0.78, { materialRole: 'wood', layer: 'body' });
+      b.addBox(sx, h * 0.48, -d * 0.14, 0.08, h * 0.86, 0.08, { materialRole: 'wood', layer: 'body', rotXDeg: 18 });
+      b.addBox(sx, h * 0.48, d * 0.14, 0.08, h * 0.86, 0.08, { materialRole: 'wood', layer: 'body', rotXDeg: -18 });
+    }
+    b.addBox(0, 0.24, 0, w * 0.74, 0.075, 0.075, { materialRole: 'wood', layer: 'detail' });
+    b.addChamferBox(0, h - 0.032, 0, w, 0.064, d, 0.015, { materialRole: 'wood', layer: 'body' });
+    return;
+  }
+
+  if (mode === 'retro_diner_booth_seating') {
+    // Center chrome pedestal Formica diner table + dual facing padded booths
+    b.addCylinder(0, 0.02, 0, 0.24, 0.26, 0.04, 12, 'y', 'chrome', 'body');
+    b.addCylinder(0, 0.38, 0, 0.045, 0.045, 0.7, 10, 'y', 'chrome', 'body');
+    b.addChamferBox(0, 0.74, 0, w * 0.72, 0.045, d * 0.48, 0.016, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(0, 0.74, 0, w * 0.735, 0.025, d * 0.495, { materialRole: 'chrome', layer: 'detail' });
+    for (const side of [-1, 1]) {
+      const bz = side * (d * 0.42);
+      b.addBox(0, 0.2, bz, w * 0.92, 0.4, d * 0.34, { materialRole: 'frame', layer: 'body' });
+      b.addChamferBox(0, 0.44, bz, w * 0.92, 0.1, d * 0.36, 0.016, { materialRole: 'upholstery', layer: 'detail' });
+      b.addBox(0, 0.72, bz + side * (d * 0.14), w * 0.92, 0.58, 0.11, { materialRole: 'upholstery', layer: 'body' });
+      b.addSlattedArray(0, 0.74, bz + side * (d * 0.08), w * 0.76, 5, 0.035, 0.48, 0.018, 'x', 'whiteTrim', 'detail', 0);
+    }
+    return;
+  }
+
+  if (mode === 'breakfast_nook_corner_bench') {
+    b.addBox(0, 0.42, -d * 0.38, w, 0.84, 0.42, { materialRole: 'wood', layer: 'body' });
+    b.addBox(-w * 0.38, 0.42, 0.08, 0.42, 0.84, d * 0.76, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0.46, -d * 0.32, w * 0.94, 0.07, 0.36, { materialRole: 'upholstery', layer: 'detail' });
+    b.addBox(-w * 0.32, 0.46, 0.1, 0.36, 0.07, d * 0.68, { materialRole: 'upholstery', layer: 'detail' });
+    b.addSupportLegs(w * 0.1, 0, 0.72, w * 0.48, d * 0.46, 0.05, 'wood', d * 0.12);
+    b.addChamferBox(w * 0.1, 0.74, d * 0.12, w * 0.64, 0.048, d * 0.58, 0.014, { materialRole: 'wood', layer: 'body' });
+    return;
+  }
+
+  if (mode === 'captains_bistro_dining_chairs') {
+    ctsAddDiningChair(b, -w * 0.28, 0, 12, 'wood', 'upholstery', true);
+    ctsAddDiningChair(b, w * 0.28, 0, -12, 'darkMetal', 'wood', false);
+    return;
+  }
+
+  if (mode === 'wooden_baby_high_chair') {
+    b.addBox(-0.18, 0.28, 0.02, 0.04, 0.56, 0.04, { materialRole: 'wood', layer: 'body', rotZDeg: -10 });
+    b.addBox(0.18, 0.28, 0.02, 0.04, 0.56, 0.04, { materialRole: 'wood', layer: 'body', rotZDeg: 10 });
+    b.addBox(0, 0.54, 0, 0.36, 0.045, 0.34, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0.74, -0.15, 0.34, 0.38, 0.036, { materialRole: 'wood', layer: 'body' });
+    b.addChamferBox(0, 0.72, 0.14, 0.44, 0.036, 0.24, 0.014, { materialRole: 'wood', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'lazy_susan_tiered_cake_stand') {
+    // Rotating turntable + 3-tier cake stand
+    b.addCylinder(-w * 0.24, 0.015, 0, 0.16, 0.16, 0.018, 14, 'y', 'darkMetal', 'body');
+    b.addCylinder(-w * 0.24, 0.032, 0, 0.2, 0.2, 0.022, 16, 'y', 'wood', 'body');
+    b.addCylinder(-w * 0.26, 0.09, -0.04, 0.035, 0.035, 0.1, 8, 'y', 'safetyRed', 'detail');
+    b.addCylinder(-w * 0.18, 0.085, 0.05, 0.03, 0.03, 0.09, 8, 'y', 'warningYellow', 'detail');
+
+    const cx = w * 0.24;
+    b.addCylinder(cx, 0.06, 0, 0.024, 0.055, 0.12, 10, 'y', 'chrome', 'body');
+    b.addCylinder(cx, 0.13, 0, 0.16, 0.15, 0.018, 14, 'y', 'whiteTrim', 'detail');
+    b.addCylinder(cx, 0.2, 0, 0.018, 0.022, 0.12, 10, 'y', 'chrome', 'body');
+    b.addCylinder(cx, 0.265, 0, 0.12, 0.11, 0.018, 14, 'y', 'whiteTrim', 'detail');
+    b.addCylinder(cx, 0.32, 0, 0.1, 0.1, 0.09, 12, 'y', 'glass', 'detail');
+    return;
+  }
+
+  // formal_tabletop_dining_service
+  b.addBox(0, 0.005, 0, w * 0.94, 0.01, d * 0.78, { materialRole: 'fabric', layer: 'body' });
+  b.addCylinder(-w * 0.34, 0.06, 0, 0.05, 0.038, 0.1, 10, 'y', 'whiteTrim', 'detail');
+  b.addBox(-w * 0.18, 0.035, 0.08, 0.12, 0.05, 0.075, { materialRole: 'whiteTrim', layer: 'detail' });
+  b.addCylinder(-w * 0.04, 0.09, -0.06, 0.024, 0.03, 0.16, 8, 'y', 'wood', 'detail');
+  b.addCylinder(0.03, 0.085, -0.06, 0.024, 0.03, 0.15, 8, 'y', 'darkMetal', 'detail');
+  b.addCylinder(w * 0.16, 0.095, 0, 0.075, 0.065, 0.17, 12, 'y', 'chrome', 'detail');
+  b.addCylinder(w * 0.32, 0.13, -0.04, 0.022, 0.036, 0.24, 9, 'y', 'signalGreen', 'detail');
+  b.addCylinder(w * 0.38, 0.08, 0.07, 0.028, 0.018, 0.14, 10, 'y', 'glass', 'detail');
+}
+
+function ctsBuildAccentUtilityTables(group, cfg, b, mats, meta) {
+  const mode = cfg.accentTableStyle || 'live_edge_coffee_table';
+  const w = clamp(cfg.width || 1.24, 0.45, 2.2);
+  const h = clamp(cfg.height || 0.48, 0.36, 1.55);
+  const d = clamp(cfg.depth || 0.72, 0.36, 1.05);
+  meta.interaction = { interactable: true, actionType: 'inspect_table_surface' };
+
+  if (mode === 'live_edge_coffee_table') {
+    for (const [lx, lz] of [[-w * 0.38, -d * 0.32], [w * 0.38, -d * 0.32], [-w * 0.38, d * 0.32], [w * 0.38, d * 0.32]]) {
+      b.addPipeSegment(lx, 0, lz, lx * 0.88, h - 0.05, lz * 0.86, 0.014, 6, 'darkMetal', 'body');
+    }
+    b.addChamferBox(0, h - 0.03, 0, w, 0.06, d, 0.035, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, h - 0.03, d * 0.45, w * 0.88, 0.058, 0.04, { materialRole: 'secondary', layer: 'detail' });
+    b.addBox(-w * 0.22, h + 0.02, 0, 0.28, 0.04, 0.22, { materialRole: 'primary', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'glass_top_coffee_table') {
+    b.addBox(0, h * 0.48, 0, w * 0.56, h * 0.82, 0.05, { materialRole: 'wood', layer: 'body', rotYDeg: 32 });
+    b.addBox(0, h * 0.48, 0, w * 0.56, h * 0.82, 0.05, { materialRole: 'brass', layer: 'body', rotYDeg: -32 });
+    b.addBox(0, h - 0.014, 0, w, 0.028, d, { materialRole: 'glass', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'steamer_trunk_coffee_table') {
+    b.addBox(0, 0.04, 0, w * 0.94, 0.08, d * 0.9, { materialRole: 'darkMetal', layer: 'body' });
+    b.addChamferBox(0, h * 0.5 + 0.04, 0, w, h - 0.08, d, 0.018, { materialRole: 'primary', layer: 'body' });
+    for (const sx of [-w * 0.34, w * 0.34]) {
+      b.addBox(sx, h * 0.52, 0, 0.065, h - 0.04, d + 0.02, { materialRole: 'wood', layer: 'detail' });
+      b.addBox(sx, h * 0.54, d * 0.515, 0.055, 0.09, 0.022, { materialRole: 'brass', layer: 'detail' });
+    }
+    return;
+  }
+
+  if (mode === 'c_arm_drum_side_tables') {
+    // C-shaped couch arm table left + fluted brass drum table right
+    const cx = -w * 0.24;
+    b.addBox(cx, 0.014, 0, 0.38, 0.028, 0.34, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(cx - 0.16, h * 0.5, 0, 0.032, h, 0.045, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(cx, h - 0.015, 0, 0.4, 0.03, 0.34, { materialRole: 'wood', layer: 'detail' });
+    b.addCylinder(w * 0.26, h * 0.44, 0, 0.19, 0.2, h * 0.88, 12, 'y', 'copper', 'body');
+    b.addCylinder(w * 0.26, h * 0.89, 0, 0.2, 0.2, 0.022, 12, 'y', 'brass', 'detail');
+    return;
+  }
+
+  if (mode === 'marble_demilune_table') {
+    for (const [lx, lz] of [[-w * 0.38, -d * 0.36], [w * 0.38, -d * 0.36], [0, d * 0.38]]) {
+      b.addCylinder(lx, h * 0.48, lz, 0.024, 0.018, h - 0.05, 8, 'y', 'wood', 'body');
+    }
+    b.addBox(0, h - 0.028, -d * 0.14, w, 0.056, d * 0.62, { materialRole: 'stone', layer: 'body' });
+    b.addCylinder(0, h - 0.028, -d * 0.14, w * 0.46, w * 0.46, 0.054, 12, 'y', 'stone', 'detail');
+    return;
+  }
+
+  if (mode === 'folding_tv_tray_stand') {
+    // Storage rack with stacked trays + 1 open tray table
+    b.addSupportLegs(-w * 0.26, 0, 0.72, 0.38, 0.26, 0.026, 'wood', 0);
+    for (let i = 0; i < 3; i++) {
+      b.addBox(-w * 0.26, 0.44 + i * 0.02, -0.06 + i * 0.055, 0.48, 0.62, 0.022, { materialRole: 'wood', layer: 'detail', rotXDeg: 6 });
+    }
+    b.addBox(w * 0.24, 0.34, 0, 0.024, 0.68, 0.36, { materialRole: 'wood', layer: 'body', rotXDeg: 28 });
+    b.addBox(w * 0.24, 0.34, 0, 0.024, 0.68, 0.36, { materialRole: 'wood', layer: 'body', rotXDeg: -28 });
+    b.addBox(w * 0.24, 0.68, 0, 0.52, 0.028, 0.38, { materialRole: 'wood', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'garage_steel_workbench') {
+    b.addSupportLegs(0, 0, 0.88, w * 0.94, d * 0.88, 0.048, 'frame', 0);
+    b.addBox(0, 0.2, 0, w * 0.92, 0.032, d * 0.84, { materialRole: 'darkMetal', layer: 'body' });
+    b.addDrawerStack(0, 0.68, 0, w * 0.9, 0.2, d * 0.86, 2, { bodyRole: 'safetyRed', frontRole: 'safetyRed', handleRole: 'chrome' });
+    b.addBox(0, 0.91, 0, w, 0.058, d, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 1.32, -d * 0.46, w, 0.76, 0.035, { materialRole: 'secondary', layer: 'body' });
+    b.addBox(0, 1.72, -d * 0.32, w * 0.86, 0.05, 0.14, { materialRole: 'lampGlow', layer: 'detail' });
+    return;
+  }
+
+  // cedar_garden_potting_bench
+  b.addSupportLegs(0, 0, 0.88, w * 0.9, d * 0.84, 0.05, 'wood', 0);
+  b.addSlattedArray(0, 0.24, 0, d * 0.72, 5, w * 0.88, 0.024, 0.08, 'z', 'wood', 'detail', 0);
+  b.addBox(0, 0.89, 0, w, 0.04, d, { materialRole: 'wood', layer: 'body' });
+  b.addBox(0, 0.96, -d * 0.46, w, 0.16, 0.032, { materialRole: 'wood', layer: 'detail' });
+  b.addBox(0, 1.44, -d * 0.42, w, 0.03, 0.22, { materialRole: 'wood', layer: 'body' });
+  b.addCylinder(-w * 0.28, 1.54, -d * 0.4, 0.065, 0.048, 0.14, 10, 'y', 'brick', 'detail');
+  b.addCylinder(-w * 0.28, 1.63, -d * 0.4, 0.08, 0.055, 0.09, 8, 'y', 'foliage', 'detail');
+}
+
+function ctsBuildDisplayEntryCraftTables(group, cfg, b, mats, meta) {
+  const mode = cfg.displayTableStyle || 'drop_leaf_craft_table';
+  const w = clamp(cfg.width || 1.24, 0.34, 2.0);
+  const h = clamp(cfg.height || 0.84, 0.1, 1.78);
+  const d = clamp(cfg.depth || 0.68, 0.24, 1.0);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'inspect_display_station' };
+
+  if (mode === 'drop_leaf_craft_table') {
+    b.addDrawerStack(0, 0.04, 0, w * 0.44, 0.72, d * 0.88, 3, { bodyRole: 'whiteTrim', frontRole: 'secondary', handleRole: 'chrome' });
+    b.addBox(0, 0.78, 0, w, 0.036, d, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0.805, 0, w * 0.52, 0.01, d * 0.78, { materialRole: 'signalGreen', layer: 'detail' });
+    b.addSupportLegs(-w * 0.36, 0, 0.76, 0.14, d * 0.65, 0.032, 'wood', 0);
+    b.addSupportLegs(w * 0.36, 0, 0.76, 0.14, d * 0.65, 0.032, 'wood', 0);
+    return;
+  }
+
+  if (mode === 'stainless_commercial_prep_table') {
+    b.addSupportLegs(0, 0, h - 0.05, w * 0.92, d * 0.88, 0.042, 'chrome', 0);
+    b.addBox(0, 0.22, 0, w * 0.9, 0.032, d * 0.84, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, h - 0.025, 0, w, 0.05, d, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, h + 0.06, -d * 0.48, w, 0.12, 0.03, { materialRole: 'chrome', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'rolling_utility_medical_cart') {
+    b.addCasterWheels(0, 0, w * 0.82, d * 0.78, 0.045, 'rubber', 'chrome', 0);
+    b.addSupportLegs(0, 0.09, h, w * 0.84, d * 0.8, 0.026, 'chrome', 0);
+    for (const ty of [0.22, 0.54, 0.84]) {
+      b.addBox(0, ty, 0, w * 0.88, 0.035, d * 0.82, { materialRole: 'chrome', layer: 'body' });
+    }
+    b.addCylinder(-w * 0.16, 0.92, 0, 0.034, 0.034, 0.12, 10, 'y', 'glass', 'detail');
+    b.addBox(w * 0.16, 0.875, 0, 0.22, 0.028, 0.14, { materialRole: 'chrome', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'tiered_indoor_plant_stand') {
+    b.addSupportLegs(0, 0, h, w * 0.72, d * 0.72, 0.024, 'darkMetal', 0);
+    const tiers = [[-0.22, 0.28, 0.14], [0.22, 0.58, -0.1], [-0.14, 0.88, -0.14], [0.16, 1.16, 0.08]];
+    for (const [tx, ty, tz] of tiers) {
+      b.addBox(tx, ty, tz, 0.28, 0.024, 0.28, { materialRole: 'wood', layer: 'body' });
+      b.addCylinder(tx, ty + 0.08, tz, 0.075, 0.055, 0.12, 10, 'y', 'brick', 'detail');
+      b.addCylinder(tx, ty + 0.19, tz, 0.11, 0.075, 0.14, 9, 'y', 'foliage', 'detail');
+    }
+    return;
+  }
+
+  if (mode === 'leaning_ladder_bookcase') {
+    for (const sx of [-w * 0.44, w * 0.44]) {
+      b.addBox(sx, h * 0.5, 0, 0.036, h, 0.05, { materialRole: 'wood', layer: 'body', rotXDeg: 10 });
+    }
+    for (let s = 0; s < 4; s++) {
+      const sy = 0.24 + s * 0.38;
+      const sd = 0.46 - s * 0.065;
+      const sz = 0.08 - s * 0.055;
+      b.addBox(0, sy, sz, w * 0.88, 0.028, sd, { materialRole: 'wood', layer: 'body' });
+      b.addBox(-w * 0.22, sy + 0.11, sz, 0.14, 0.19, 0.16, { materialRole: s % 2 === 0 ? 'accent' : 'safetyRed', layer: 'detail' });
+    }
+    return;
+  }
+
+  if (mode === 'museum_pedestal_vitrine') {
+    const colH = h * 0.64;
+    b.addBox(0, colH * 0.5, 0, w, colH, d, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(0, colH + (h - colH) * 0.5, 0, w * 0.94, h - colH, d * 0.94, { materialRole: 'glass', layer: 'detail' });
+    b.addCylinder(0, colH + 0.14, 0, 0.11, 0.07, 0.24, 12, 'y', 'brass', 'detail');
+    if (lit) {
+      b.addBox(0, h - 0.02, 0, w * 0.6, 0.014, d * 0.6, { materialRole: 'lampGlow', layer: 'detail' });
+    }
+    return;
+  }
+
+  if (mode === 'entryway_shoe_bench_umbrella') {
+    const bx = -w * 0.14;
+    const bw = w * 0.72;
+    b.addBox(bx, 0.24, 0, bw, 0.44, d, { materialRole: 'wood', layer: 'body' });
+    for (let c = 0; c < 3; c++) {
+      b.addBox(bx + (c - 1) * (bw * 0.31), 0.22, d * 0.06, bw * 0.26, 0.34, d * 0.88, { materialRole: 'darkMetal', layer: 'detail' });
+    }
+    b.addChamferBox(bx, 0.49, 0, bw * 0.98, 0.065, d * 0.96, 0.018, { materialRole: 'upholstery', layer: 'detail' });
+    // Cylindrical brass umbrella stand with closed umbrellas right
+    const ux = w * 0.38;
+    b.addCylinder(ux, 0.28, 0, 0.13, 0.13, 0.56, 12, 'y', 'brass', 'body');
+    b.addCylinder(ux - 0.03, 0.42, 0.02, 0.016, 0.008, 0.76, 8, 'y', 'accent', 'detail');
+    b.addCylinder(ux + 0.04, 0.4, -0.02, 0.016, 0.008, 0.72, 8, 'y', 'safetyRed', 'detail');
+    return;
+  }
+
+  // bedroom_dresser_valet_tray (surface_placed)
+  b.addBox(0, 0.022, 0, w, 0.044, d, { materialRole: 'wood', layer: 'body' });
+  b.addBox(0, 0.04, 0, w * 0.88, 0.012, d * 0.82, { materialRole: 'upholstery', layer: 'detail' });
+  b.addBox(-w * 0.22, 0.056, 0, 0.12, 0.022, 0.045, { materialRole: 'darkMetal', layer: 'detail' });
+  b.addCylinder(w * 0.2, 0.056, -0.04, 0.028, 0.028, 0.02, 10, 'y', 'brass', 'detail');
+  b.addPrismRing(w * 0.18, 0.055, 0.06, 0.022, 0.014, 0.008, 8, 'y', 'chrome', 'detail');
+}
+
+function registerCabinetryTablesSurfacesFamilies() {
+  registerObjectFamily({
+    id: 'cabinetry_bars_storage',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', '09_commercial'],
+    subcategory: 'Beds, Dressers & Home Storage',
+    subcategories: ['Beds, Dressers & Home Storage', 'Kitchen Appliances & Counters'],
+    label: 'Specialty Cabinetry, Bars & Curios',
+    description: 'Corner diagonal kitchen cabinets, pull-out pantries, wine cubby hutches, baker racks, buffet sideboards, illuminated dry bars, rolling brass bar carts, and glass curio cabinets.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'large',
+    functionalRole: 'storage',
+    environmentTags: ['residential_interior', 'kitchen', 'dining_room', 'living_room'],
+    tags: ['cabinetry', 'pantry', 'wine_rack', 'bakers_rack', 'buffet', 'dry_bar', 'bar_cart', 'curio'],
+    materialSlots: ['primary', 'secondary', 'accent', 'frame', 'wood', 'stone', 'glass', 'chrome', 'brass', 'copper', 'darkMetal', 'whiteTrim', 'safetyRed', 'signalGreen', 'signalAmber', 'lampGlow'],
+    schema: [
+      { group: 'Cabinetry & Bar Unit', tab: 'structure' },
+      {
+        key: 'cabinetStyle',
+        label: 'Unit Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'corner_diagonal_cabinet',
+        options: [
+          ['corner_diagonal_cabinet', 'Corner Diagonal Kitchen Cabinet'],
+          ['tall_pull_out_pantry', 'Tall Pull-Out Pantry Cabinet'],
+          ['wine_cubby_microwave_hutch', 'Wine Cubby & Microwave Hutch'],
+          ['wrought_iron_bakers_rack', 'Wrought-Iron & Butcher Bakers Rack'],
+          ['midcentury_buffet_sideboard', 'Mid-Century Buffet Sideboard'],
+          ['illuminated_home_dry_bar', 'Illuminated Home Dry Bar Cabinet'],
+          ['rolling_brass_bar_cart', 'Rolling Brass & Glass Bar Cart'],
+          ['glass_front_curio_cabinet', 'Glass-Front Curio Display Cabinet']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.55, max: 2.2, step: 0.04, unit: 'm', default: 1.12 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.78, max: 2.45, step: 0.04, unit: 'm', default: 1.98 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.36, max: 1.05, step: 0.04, unit: 'm', default: 0.68 },
+      { key: 'lampLit', label: 'Bar Sconce Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'corner_diagonal_kitchen_cabinet', label: 'Corner Diagonal Kitchen Cabinet', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#8c5f35', stoneColor: '#d9dde2', params: { cabinetStyle: 'corner_diagonal_cabinet', width: 1.04, height: 2.15, depth: 0.92 } },
+      { id: 'tall_pull_out_pantry_cabinet', label: 'Tall Pull-Out Pantry Cabinet', locationContext: 'interior', paletteFamily: 'clean_medical_office', woodColor: '#9c7144', primaryColor: '#e6e8ec', params: { cabinetStyle: 'tall_pull_out_pantry', width: 0.94, height: 2.18, depth: 0.68 } },
+      { id: 'wine_cubby_microwave_hutch', label: 'Wine Cubby & Microwave Hutch', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#6b4423', stoneColor: '#cfd5dc', params: { cabinetStyle: 'wine_cubby_microwave_hutch', width: 1.16, height: 2.02, depth: 0.64 } },
+      { id: 'wrought_iron_bakers_rack', label: 'Wrought-Iron & Butcher Bakers Rack', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#966436', params: { cabinetStyle: 'wrought_iron_bakers_rack', width: 0.96, height: 1.88, depth: 0.52 } },
+      { id: 'midcentury_buffet_sideboard', label: 'Mid-Century Buffet Sideboard', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#754622', primaryColor: '#5c371c', params: { cabinetStyle: 'midcentury_buffet_sideboard', width: 1.62, height: 0.88, depth: 0.48 } },
+      { id: 'illuminated_home_dry_bar', label: 'Illuminated Home Dry Bar Cabinet', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#54331b', stoneColor: '#363b42', params: { cabinetStyle: 'illuminated_home_dry_bar', width: 1.44, height: 2.12, depth: 0.68, lampLit: true } },
+      { id: 'rolling_brass_bar_cart', label: 'Rolling Brass & Glass Bar Cart', locationContext: 'interior', paletteFamily: 'modern_corporate', glassColor: '#cde7f2', params: { cabinetStyle: 'rolling_brass_bar_cart', width: 0.84, height: 0.88, depth: 0.48 } },
+      { id: 'glass_front_curio_cabinet', label: 'Glass-Front Curio Display Cabinet', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#663e1e', params: { cabinetStyle: 'glass_front_curio_cabinet', width: 0.98, height: 2.08, depth: 0.48 } }
+    ],
+    buildGeometry: ctsBuildCabinetryBarsStorage
+  });
+
+  registerObjectFamily({
+    id: 'dining_furniture_tabletop',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', '09_commercial'],
+    subcategory: 'Dining, Coffee & Side Tables',
+    subcategories: ['Dining, Coffee & Side Tables', 'Residential Chairs & Lounge Seating'],
+    label: 'Dining Tables, Booths, Chairs & Tabletop',
+    description: 'Round pedestal and farmhouse trestle tables, diner booths, breakfast nooks, captain & bistro chairs, wooden high chairs, Lazy Susans, cake stands, and formal dining service.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'surface_placed'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'furniture',
+    environmentTags: ['residential_interior', 'dining_room', 'kitchen', 'commercial'],
+    tags: ['dining', 'table', 'booth', 'high_chair', 'lazy_susan', 'cake_stand', 'tabletop'],
+    materialSlots: ['primary', 'wood', 'upholstery', 'fabric', 'frame', 'chrome', 'glass', 'darkMetal', 'whiteTrim', 'safetyRed', 'warningYellow', 'signalGreen'],
+    schema: [
+      { group: 'Dining Piece', tab: 'structure' },
+      {
+        key: 'diningStyle',
+        label: 'Piece Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'round_pedestal_dining_table',
+        options: [
+          ['round_pedestal_dining_table', 'Round Pedestal Dining Table'],
+          ['farmhouse_trestle_dining_table', 'Farmhouse Trestle Dining Table'],
+          ['retro_diner_booth_seating', 'Diner Style Padded Booth Set'],
+          ['breakfast_nook_corner_bench', 'Breakfast Nook Corner Bench'],
+          ['captains_bistro_dining_chairs', 'Captains & Metal Bistro Chairs'],
+          ['wooden_baby_high_chair', 'Classic Wooden Baby High Chair'],
+          ['lazy_susan_tiered_cake_stand', 'Lazy Susan & Tiered Cake Stand'],
+          ['formal_tabletop_dining_service', 'Formal Tabletop Dinnerware Service']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.42, max: 2.5, step: 0.04, unit: 'm', default: 1.38 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.24, max: 1.12, step: 0.04, unit: 'm', default: 0.76 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.36, max: 1.85, step: 0.04, unit: 'm', default: 1.18 }
+    ],
+    presets: [
+      { id: 'carved_round_pedestal_dining_table', label: 'Carved Round Pedestal Dining Table', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7a4c28', fabricColor: '#c93b2b', params: { diningStyle: 'round_pedestal_dining_table', width: 1.32, height: 0.76, depth: 1.32 } },
+      { id: 'farmhouse_trestle_dining_table', label: 'Farmhouse Trestle Dining Table', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#8c5c34', params: { diningStyle: 'farmhouse_trestle_dining_table', width: 2.15, height: 0.78, depth: 1.02 } },
+      { id: 'retro_diner_booth_seating', label: 'Diner Style Padded Booth Set', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', upholsteryColor: '#c42b2b', params: { diningStyle: 'retro_diner_booth_seating', width: 1.48, height: 1.02, depth: 1.64 } },
+      { id: 'breakfast_nook_corner_bench', label: 'Breakfast Nook L-Corner Bench', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'clean_medical_office', woodColor: '#d9d4c7', upholsteryColor: '#4c7596', params: { diningStyle: 'breakfast_nook_corner_bench', width: 1.72, height: 0.86, depth: 1.56 } },
+      { id: 'captains_bistro_dining_chairs', label: 'Captains & Metal Bistro Chairs', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#754b29', upholsteryColor: '#3a5746', params: { diningStyle: 'captains_bistro_dining_chairs', width: 1.16, height: 0.92, depth: 0.52 } },
+      { id: 'wooden_baby_high_chair', label: 'Classic Wooden Baby High Chair', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#9c6c3e', params: { diningStyle: 'wooden_baby_high_chair', width: 0.5, height: 0.94, depth: 0.52 } },
+      { id: 'lazy_susan_tiered_cake_stand', label: 'Lazy Susan & Tiered Cake Stand', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'clean_medical_office', woodColor: '#9e6b3b', params: { diningStyle: 'lazy_susan_tiered_cake_stand', width: 0.84, height: 0.38, depth: 0.44 } },
+      { id: 'formal_tabletop_dining_service', label: 'Formal Tabletop Dinnerware Service', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'clean_medical_office', fabricColor: '#e6dfd3', params: { diningStyle: 'formal_tabletop_dining_service', width: 0.96, height: 0.28, depth: 0.42 } }
+    ],
+    buildGeometry: ctsBuildDiningFurnitureTabletop
+  });
+
+  registerObjectFamily({
+    id: 'accent_utility_tables',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', 'office_public_interiors'],
+    subcategory: 'Dining, Coffee & Side Tables',
+    subcategories: ['Dining, Coffee & Side Tables', 'Home Lighting, Decor & Clutter'],
+    label: 'Accent Coffee, Utility & Work Tables',
+    description: 'Live-edge wood coffee tables, glass-top modern tables, steamer trunks, C-arm & drum side tables, marble demi-lunes, Tv trays, garage workbenches, and cedar potting benches.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'furniture',
+    environmentTags: ['residential_interior', 'living_room', 'garage', 'patio', 'office'],
+    tags: ['coffee_table', 'live_edge', 'side_table', 'demilune', 'tv_tray', 'workbench', 'potting_bench'],
+    materialSlots: ['primary', 'secondary', 'frame', 'wood', 'stone', 'glass', 'brass', 'copper', 'brick', 'foliage', 'darkMetal', 'chrome', 'safetyRed', 'lampGlow'],
+    schema: [
+      { group: 'Table Type', tab: 'structure' },
+      {
+        key: 'accentTableStyle',
+        label: 'Table Style',
+        type: 'select',
+        tab: 'structure',
+        default: 'live_edge_coffee_table',
+        options: [
+          ['live_edge_coffee_table', 'Live-Edge Wood Coffee Table'],
+          ['glass_top_coffee_table', 'Glass-Top Geometric Coffee Table'],
+          ['steamer_trunk_coffee_table', 'Vintage Steamer Trunk Coffee Table'],
+          ['c_arm_drum_side_tables', 'C-Arm Couch & Drum Side Tables'],
+          ['marble_demilune_table', 'Marble Demi-Lune Hallway Table'],
+          ['folding_tv_tray_stand', 'Folding Tv Tray Tables & Rack'],
+          ['garage_steel_workbench', 'Garage Steel Workbench & Pegboard'],
+          ['cedar_garden_potting_bench', 'Cedar Garden Potting Bench']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.45, max: 2.2, step: 0.04, unit: 'm', default: 1.24 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.36, max: 1.55, step: 0.04, unit: 'm', default: 0.48 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.36, max: 1.05, step: 0.04, unit: 'm', default: 0.72 }
+    ],
+    presets: [
+      { id: 'live_edge_wood_coffee_table', label: 'Live-Edge Wood Coffee Table', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#693d1f', secondaryColor: '#cfa778', params: { accentTableStyle: 'live_edge_coffee_table', width: 1.32, height: 0.44, depth: 0.74 } },
+      { id: 'glass_top_modern_coffee_table', label: 'Glass-Top Geometric Coffee Table', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#784e2a', params: { accentTableStyle: 'glass_top_coffee_table', width: 1.26, height: 0.44, depth: 0.72 } },
+      { id: 'steamer_trunk_coffee_table', label: 'Vintage Steamer Trunk Coffee Table', locationContext: 'interior', paletteFamily: 'modern_corporate', primaryColor: '#4f3524', woodColor: '#8f5e32', params: { accentTableStyle: 'steamer_trunk_coffee_table', width: 1.12, height: 0.46, depth: 0.64 } },
+      { id: 'c_arm_and_drum_side_tables', label: 'C-Arm Couch & Drum Side Tables', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#8c5c34', params: { accentTableStyle: 'c_arm_drum_side_tables', width: 1.02, height: 0.62, depth: 0.46 } },
+      { id: 'marble_demilune_hallway_table', label: 'Marble Demi-Lune Hallway Table', locationContext: 'interior', paletteFamily: 'clean_medical_office', stoneColor: '#e4e7eb', woodColor: '#4a3525', params: { accentTableStyle: 'marble_demilune_table', width: 1.08, height: 0.8, depth: 0.46 } },
+      { id: 'folding_tv_tray_table_stand', label: 'Folding Tv Tray Tables & Rack', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#855730', params: { accentTableStyle: 'folding_tv_tray_stand', width: 1.16, height: 0.72, depth: 0.44 } },
+      { id: 'garage_steel_workbench_pegboard', label: 'Garage Steel Workbench & Pegboard', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#9e7040', secondaryColor: '#b89462', params: { accentTableStyle: 'garage_steel_workbench', width: 1.64, height: 1.54, depth: 0.72 } },
+      { id: 'cedar_garden_potting_bench', label: 'Cedar Garden Potting Bench', locationContext: 'both', paletteFamily: 'modern_corporate', woodColor: '#9c6334', params: { accentTableStyle: 'cedar_garden_potting_bench', width: 1.26, height: 1.48, depth: 0.62 } }
+    ],
+    buildGeometry: ctsBuildAccentUtilityTables
+  });
+
+  registerObjectFamily({
+    id: 'display_entry_craft_tables',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', 'office_public_interiors', 'medical_healthcare'],
+    subcategory: 'Home Lighting, Decor & Clutter',
+    subcategories: ['Home Lighting, Decor & Clutter', 'Beds, Dressers & Home Storage', 'Dining, Coffee & Side Tables'],
+    label: 'Display Plinths, Entry Benches & Craft Carts',
+    description: 'Drop-leaf craft tables, commercial stainless prep tables, rolling medical tray carts, tiered plant stands, ladder bookcases, museum plinths, shoe benches, and valet trays.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'surface_placed'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'furniture',
+    environmentTags: ['residential_interior', 'living_room', 'lobby', 'clinic', 'bedroom'],
+    tags: ['craft_table', 'prep_table', 'medical_cart', 'plant_stand', 'ladder_shelf', 'plinth', 'shoe_bench', 'valet_tray'],
+    materialSlots: ['primary', 'secondary', 'accent', 'wood', 'glass', 'chrome', 'brass', 'upholstery', 'brick', 'foliage', 'darkMetal', 'whiteTrim', 'safetyRed', 'signalGreen', 'lampGlow'],
+    schema: [
+      { group: 'Display & Utility Piece', tab: 'structure' },
+      {
+        key: 'displayTableStyle',
+        label: 'Piece Style',
+        type: 'select',
+        tab: 'structure',
+        default: 'drop_leaf_craft_table',
+        options: [
+          ['drop_leaf_craft_table', 'Drop-Leaf Craft & Sewing Table'],
+          ['stainless_commercial_prep_table', 'Stainless Commercial Kitchen Table'],
+          ['rolling_utility_medical_cart', 'Rolling Medical & Utility Tray Cart'],
+          ['tiered_indoor_plant_stand', 'Tiered Wood & Iron Plant Stand'],
+          ['leaning_ladder_bookcase', 'Leaning A-Frame Ladder Bookcase'],
+          ['museum_pedestal_vitrine', 'Museum Pedestal Display Plinth'],
+          ['entryway_shoe_bench_umbrella', 'Entryway Shoe Bench & Umbrella Stand'],
+          ['bedroom_dresser_valet_tray', 'Bedroom Valet Organizer Tray']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.34, max: 2.0, step: 0.04, unit: 'm', default: 1.24 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.1, max: 1.78, step: 0.04, unit: 'm', default: 0.84 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.24, max: 1.0, step: 0.04, unit: 'm', default: 0.68 },
+      { key: 'lampLit', label: 'Display Light Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'drop_leaf_craft_sewing_table', label: 'Drop-Leaf Craft & Sewing Table', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'clean_medical_office', woodColor: '#9c6e42', params: { displayTableStyle: 'drop_leaf_craft_table', width: 1.38, height: 0.8, depth: 0.68 } },
+      { id: 'commercial_stainless_prep_table', label: 'Stainless Commercial Kitchen Table', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { displayTableStyle: 'stainless_commercial_prep_table', width: 1.62, height: 0.9, depth: 0.76 } },
+      { id: 'rolling_utility_medical_cart', label: 'Rolling Medical & Utility Tray Cart', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { displayTableStyle: 'rolling_utility_medical_cart', width: 0.78, height: 0.94, depth: 0.48 } },
+      { id: 'tiered_indoor_plant_stand', label: 'Tiered Wood & Iron Plant Stand', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#87582e', params: { displayTableStyle: 'tiered_indoor_plant_stand', width: 0.74, height: 1.24, depth: 0.44 } },
+      { id: 'leaning_ladder_bookcase_shelf', label: 'Leaning A-Frame Ladder Bookcase', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7a4f2b', params: { displayTableStyle: 'leaning_ladder_bookcase', width: 0.74, height: 1.68, depth: 0.5 } },
+      { id: 'museum_pedestal_display_plinth', label: 'Museum Pedestal Display Plinth', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { displayTableStyle: 'museum_pedestal_vitrine', width: 0.56, height: 1.56, depth: 0.56, lampLit: true } },
+      { id: 'entryway_shoe_bench_umbrella_stand', label: 'Entryway Shoe Bench & Umbrella Stand', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#754b29', upholsteryColor: '#566b7a', params: { displayTableStyle: 'entryway_shoe_bench_umbrella', width: 1.34, height: 0.56, depth: 0.44 } },
+      { id: 'bedroom_dresser_valet_tray', label: 'Bedroom Valet Organizer Tray', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#57361d', upholsteryColor: '#362d26', params: { displayTableStyle: 'bedroom_dresser_valet_tray', width: 0.36, height: 0.08, depth: 0.24 } }
+    ],
+    buildGeometry: ctsBuildDisplayEntryCraftTables
+  });
+}
+
+  // --- Module: generators/entertainment-music-collectibles.js ---
+function emcAddGuitar(b, cx, cy, cz, isElectric = false, bodyRole = 'wood') {
+  // Slanted guitar on stand tilted slightly back (-14 deg X)
+  b.addCylinder(cx, cy + 0.14, cz, 0.17, 0.18, 0.085, 12, 'z', bodyRole, 'body');
+  b.addCylinder(cx, cy + 0.34, cz - 0.02, 0.125, 0.14, 0.085, 12, 'z', bodyRole, 'body');
+  if (!isElectric) {
+    b.addCylinder(cx, cy + 0.3, cz + 0.028, 0.052, 0.052, 0.014, 12, 'z', 'darkMetal', 'detail');
+  } else {
+    b.addBox(cx, cy + 0.28, cz + 0.048, 0.09, 0.036, 0.012, { materialRole: 'chrome', layer: 'detail' });
+    b.addBox(cx, cy + 0.19, cz + 0.048, 0.09, 0.036, 0.012, { materialRole: 'chrome', layer: 'detail' });
+  }
+  b.addBox(cx, cy + 0.16, cz + 0.046, 0.11, 0.028, 0.014, { materialRole: 'darkMetal', layer: 'detail' });
+  b.addBox(cx, cy + 0.65, cz - 0.035, 0.048, 0.44, 0.026, { materialRole: 'darkMetal', layer: 'body', rotXDeg: -10 });
+  b.addBox(cx, cy + 0.92, cz - 0.075, 0.076, 0.14, 0.024, { materialRole: bodyRole, layer: 'detail', rotXDeg: -10 });
+}
+
+function emcBuildMusicInstrumentsAudio(group, cfg, b, mats, meta) {
+  const mode = cfg.musicAudioStyle || 'acoustic_guitar_stand';
+  const w = clamp(cfg.width || 1.24, 0.38, 2.25);
+  const h = clamp(cfg.height || 1.04, 0.24, 1.55);
+  const d = clamp(cfg.depth || 0.78, 0.24, 2.1);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'play_instrument' };
+
+  if (mode === 'acoustic_guitar_stand') {
+    b.addPipeSegment(-0.18, 0.015, 0.16, 0, 0.44, -0.1, 0.014, 6, 'darkMetal', 'body');
+    b.addPipeSegment(0.18, 0.015, 0.16, 0, 0.44, -0.1, 0.014, 6, 'darkMetal', 'body');
+    b.addPipeSegment(0, 0.015, -0.22, 0, 0.44, -0.1, 0.014, 6, 'darkMetal', 'body');
+    b.addBox(-0.14, 0.065, 0.18, 0.035, 0.024, 0.14, { materialRole: 'rubber', layer: 'detail' });
+    b.addBox(0.14, 0.065, 0.18, 0.035, 0.024, 0.14, { materialRole: 'rubber', layer: 'detail' });
+    emcAddGuitar(b, 0, 0.08, 0.04, false, 'wood');
+    return;
+  }
+
+  if (mode === 'electric_guitar_tube_amp') {
+    b.addBox(-w * 0.22, 0.02, 0, 0.34, 0.025, 0.34, { materialRole: 'darkMetal', layer: 'body' });
+    emcAddGuitar(b, -w * 0.22, 0.06, 0.04, true, 'safetyRed');
+    const ax = w * 0.24;
+    b.addChamferBox(ax, 0.26, 0, 0.56, 0.48, 0.28, 0.014, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(ax, 0.22, 0.142, 0.48, 0.34, 0.016, { materialRole: 'fabric', layer: 'detail' });
+    b.addBox(ax, 0.43, 0.142, 0.48, 0.07, 0.02, { materialRole: 'brass', layer: 'detail' });
+    for (let k = -2; k <= 2; k++) {
+      b.addCylinder(ax + k * 0.06, 0.43, 0.156, 0.012, 0.012, 0.018, 8, 'z', 'chrome', 'detail');
+    }
+    return;
+  }
+
+  if (mode === 'synth_keyboard_x_stand') {
+    for (const sx of [-w * 0.34, w * 0.34]) {
+      b.addPipeSegment(sx, 0.015, -0.24, sx, 0.74, 0.2, 0.016, 7, 'darkMetal', 'body');
+      b.addPipeSegment(sx, 0.015, 0.24, sx, 0.74, -0.2, 0.016, 7, 'darkMetal', 'body');
+    }
+    b.addBox(0, 0.77, 0, w, 0.085, 0.38, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, 0.785, 0.06, w * 0.84, 0.055, 0.2, { materialRole: 'whiteTrim', layer: 'detail' });
+    for (let i = -8; i <= 8; i++) {
+      if (i % 4 !== 0) {
+        b.addBox(i * (w * 0.045), 0.818, 0.01, 0.016, 0.022, 0.11, { materialRole: 'darkMetal', layer: 'detail' });
+      }
+    }
+    b.addBox(0, 0.822, -0.1, 0.24, 0.016, 0.075, { materialRole: lit ? 'holoEnergy' : 'darkMetal', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'concert_grand_piano_bench') {
+    const px = 0;
+    const pz = -0.14;
+    b.addCylinder(-w * 0.38, 0.34, pz + 0.34, 0.036, 0.024, 0.68, 8, 'y', 'darkMetal', 'body');
+    b.addCylinder(w * 0.38, 0.34, pz + 0.34, 0.036, 0.024, 0.68, 8, 'y', 'darkMetal', 'body');
+    b.addCylinder(0, 0.34, pz - 0.52, 0.042, 0.028, 0.68, 8, 'y', 'darkMetal', 'body');
+    b.addBox(px, 0.74, pz + 0.08, w * 0.92, 0.16, d * 0.45, { materialRole: 'darkMetal', layer: 'body' });
+    b.addCylinder(px - 0.08, 0.74, pz - 0.28, w * 0.44, w * 0.44, 0.16, 12, 'y', 'darkMetal', 'body');
+    // Keyboard tray + propped open piano lid showing brass harp
+    b.addBox(px, 0.73, pz + 0.44, w * 0.86, 0.065, 0.28, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(px, 0.768, pz + 0.45, w * 0.76, 0.022, 0.18, { materialRole: 'whiteTrim', layer: 'detail' });
+    b.addBox(px + 0.06, 0.825, pz - 0.08, w * 0.62, 0.022, d * 0.46, { materialRole: 'brass', layer: 'detail' });
+    b.addBox(px - 0.12, 1.02, pz - 0.02, w * 0.86, 0.028, d * 0.68, { materialRole: 'darkMetal', layer: 'detail', rotZDeg: -24 });
+    b.addPipeSegment(px + w * 0.26, 0.82, pz + 0.1, px + w * 0.28, 1.18, pz + 0.1, 0.014, 6, 'brass', 'detail');
+    // Pedal lyre + bench
+    b.addBox(0, 0.24, pz + 0.24, 0.18, 0.46, 0.04, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, 0.04, pz + 0.26, 0.18, 0.04, 0.08, { materialRole: 'brass', layer: 'detail' });
+    b.addSupportLegs(0, 0, 0.44, 0.64, 0.3, 0.036, 'darkMetal', pz + 0.78);
+    b.addChamferBox(0, 0.46, pz + 0.78, 0.72, 0.07, 0.36, 0.015, { materialRole: 'upholstery', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'five_piece_acoustic_drum_kit') {
+    // Kick bass drum center
+    b.addCylinder(0, 0.34, -0.04, 0.32, 0.32, 0.46, 16, 'z', 'safetyRed', 'body');
+    b.addCylinder(0, 0.34, 0.196, 0.29, 0.29, 0.016, 16, 'z', 'whiteTrim', 'detail');
+    b.addPrismRing(0, 0.34, 0.195, 0.325, 0.295, 0.032, 16, 'z', 'chrome', 'detail');
+    // Rack toms + snare + floor tom
+    b.addCylinder(-0.16, 0.76, -0.02, 0.15, 0.15, 0.2, 12, 'y', 'safetyRed', 'body');
+    b.addCylinder(0.16, 0.74, -0.02, 0.17, 0.17, 0.22, 12, 'y', 'safetyRed', 'body');
+    b.addCylinder(0.48, 0.48, -0.14, 0.22, 0.22, 0.38, 12, 'y', 'safetyRed', 'body');
+    b.addSupportLegs(0.48, 0, 0.46, 0.32, 0.32, 0.016, 'chrome', -0.14);
+    b.addCylinder(-0.28, 0.62, -0.34, 0.17, 0.17, 0.12, 12, 'y', 'chrome', 'body');
+    b.addCylinder(-0.28, 0.3, -0.34, 0.018, 0.022, 0.56, 8, 'y', 'chrome', 'detail');
+    // Hi-hat & crash cymbals on stands
+    for (const [cx, cy, cz, cr] of [[-0.56, 0.94, -0.18, 0.18], [-0.46, 1.12, 0.12, 0.24], [0.46, 1.08, 0.16, 0.27]]) {
+      b.addCylinder(cx, cy * 0.5, cz, 0.014, 0.018, cy, 8, 'y', 'chrome', 'detail');
+      b.addCylinder(cx, cy, cz, cr * 0.4, cr, 0.018, 14, 'y', 'brass', 'detail');
+    }
+    b.addCylinder(0, 0.46, -0.58, 0.16, 0.16, 0.075, 12, 'y', 'darkMetal', 'body');
+    b.addCylinder(0, 0.22, -0.58, 0.022, 0.026, 0.44, 8, 'y', 'chrome', 'detail');
+    return;
+  }
+
+  if (mode === 'vinyl_crate_dj_turntable') {
+    // Wood vinyl crate left + Dj dual-deck booth right
+    b.addBox(-w * 0.32, 0.16, 0, 0.38, 0.32, 0.36, { materialRole: 'wood', layer: 'body' });
+    const sleeveRoles = ['safetyRed', 'accent', 'warningYellow', 'signalGreen', 'whiteTrim'];
+    for (let i = 0; i < 6; i++) {
+      b.addBox(-w * 0.32, 0.24, -0.12 + i * 0.045, 0.32, 0.32, 0.014, { materialRole: sleeveRoles[i % 5], layer: 'detail', rotXDeg: 10 });
+    }
+    const dx = w * 0.18;
+    b.addSupportLegs(dx, 0, 0.78, w * 0.56, d * 0.78, 0.04, 'darkMetal', 0);
+    b.addBox(dx, 0.82, 0, w * 0.62, 0.08, d * 0.84, { materialRole: 'darkMetal', layer: 'body' });
+    for (const side of [-1, 1]) {
+      const tx = dx + side * 0.24;
+      b.addBox(tx, 0.875, 0, 0.34, 0.032, 0.3, { materialRole: 'chrome', layer: 'detail' });
+      b.addCylinder(tx, 0.896, 0, 0.125, 0.125, 0.014, 16, 'y', 'darkMetal', 'detail');
+      b.addPipeSegment(tx + 0.13, 0.905, -0.1, tx + 0.07, 0.905, 0.05, 0.006, 5, 'brass', 'detail');
+    }
+    b.addBox(dx, 0.875, 0, 0.14, 0.034, 0.28, { materialRole: 'accent', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'retro_boombox_radio') {
+    b.addBox(-w * 0.22, 0.14, 0, 0.54, 0.28, 0.16, { materialRole: 'chrome', layer: 'body' });
+    b.addCylinder(-w * 0.36, 0.14, 0.084, 0.085, 0.085, 0.016, 12, 'z', 'darkMetal', 'detail');
+    b.addCylinder(-w * 0.08, 0.14, 0.084, 0.085, 0.085, 0.016, 12, 'z', 'darkMetal', 'detail');
+    b.addBox(-w * 0.22, 0.12, 0.084, 0.11, 0.08, 0.014, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addBox(-w * 0.22, 0.31, 0, 0.34, 0.022, 0.025, { materialRole: 'chrome', layer: 'detail' });
+    // Cathedral walnut radio right
+    b.addChamferBox(w * 0.28, 0.16, 0, 0.28, 0.3, 0.2, 0.035, { materialRole: 'wood', layer: 'body' });
+    b.addBox(w * 0.28, 0.2, 0.104, 0.16, 0.12, 0.012, { materialRole: 'brass', layer: 'detail' });
+    b.addBox(w * 0.28, 0.1, 0.104, 0.12, 0.045, 0.01, { materialRole: lit ? 'signalAmber' : 'darkMetal', layer: 'detail' });
+    return;
+  }
+
+  // karaoke_machine_music_stand
+  const kx = -w * 0.22;
+  b.addBox(kx, 0.42, 0, 0.36, 0.84, 0.32, { materialRole: 'darkMetal', layer: 'body' });
+  b.addCylinder(kx, 0.28, 0.165, 0.12, 0.12, 0.018, 12, 'z', 'chrome', 'detail');
+  b.addPrismRing(kx, 0.28, 0.17, 0.135, 0.115, 0.016, 12, 'z', lit ? 'neonGlow' : 'accent', 'detail');
+  b.addCylinder(kx, 0.56, 0.165, 0.085, 0.085, 0.018, 12, 'z', 'chrome', 'detail');
+  b.addCylinder(kx, 1.0, 0, 0.018, 0.02, 0.36, 8, 'y', 'chrome', 'body');
+  objCreateScreenPlane(group, 'karaoke_lyrics', 0.32, 0.22, '#6ce5ff', cfg.condition, cfg.seed, { x: kx, y: 1.18, z: 0.03, rotX: -0.35 });
+  // Brass sheet music stand right
+  const mx = w * 0.26;
+  b.addCylinder(mx, 0.56, 0, 0.016, 0.022, 1.1, 8, 'y', 'brass', 'body');
+  b.addBox(mx, 1.14, 0.02, 0.44, 0.3, 0.022, { materialRole: 'brass', layer: 'detail', rotXDeg: -32 });
+  b.addBox(mx, 1.15, 0.038, 0.34, 0.24, 0.008, { materialRole: 'whiteTrim', layer: 'detail', rotXDeg: -32 });
+}
+
+function emcBuildTabletopParlorGames(group, cfg, b, mats, meta) {
+  const mode = cfg.parlorGameStyle || 'regulation_ping_pong_table';
+  const w = clamp(cfg.width || 1.56, 0.42, 2.8);
+  const h = clamp(cfg.height || 0.78, 0.08, 2.05);
+  const d = clamp(cfg.depth || 1.32, 0.32, 2.75);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'play_table_game' };
+
+  if (mode === 'regulation_ping_pong_table') {
+    b.addSupportLegs(0, 0, 0.72, w * 0.84, d * 0.84, 0.042, 'darkMetal', 0);
+    b.addCasterWheels(0, 0, 0.36, 0.36, 0.045, 'rubber', 'darkMetal', 0);
+    b.addBox(0, 0.755, 0, w, 0.045, d, { materialRole: 'accent', layer: 'body' });
+    b.addBox(0, 0.78, 0, w * 0.98, 0.006, 0.022, { materialRole: 'whiteTrim', layer: 'detail' });
+    // Center tensioned net + posts + paddles
+    b.addBox(-w * 0.52, 0.84, 0, 0.025, 0.14, 0.025, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addBox(w * 0.52, 0.84, 0, 0.025, 0.14, 0.025, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addBox(0, 0.85, 0, w * 1.04, 0.11, 0.012, { materialRole: 'whiteTrim', layer: 'detail' });
+    b.addCylinder(w * 0.24, 0.79, d * 0.36, 0.075, 0.075, 0.014, 12, 'y', 'safetyRed', 'detail');
+    return;
+  }
+
+  if (mode === 'arcade_air_hockey_table') {
+    b.addBox(0, 0.38, 0, w * 0.86, 0.72, d * 0.86, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, 0.78, 0, w, 0.12, d, { materialRole: 'primary', layer: 'body' });
+    b.addBox(0, 0.845, 0, w * 0.88, 0.018, d * 0.88, { materialRole: 'whiteTrim', layer: 'detail' });
+    b.addBox(0, 0.856, 0, w * 0.88, 0.008, 0.016, { materialRole: 'safetyRed', layer: 'detail' });
+    // Overhead digital scoreboard gantry
+    b.addBox(-w * 0.48, 1.15, 0, 0.055, 0.7, 0.08, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(w * 0.48, 1.15, 0, 0.055, 0.7, 0.08, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, 1.48, 0, w * 1.02, 0.18, 0.14, { materialRole: 'darkMetal', layer: 'body' });
+    objCreateScreenPlane(group, 'scoreboard_neon', w * 0.52, 0.14, '#ff5938', cfg.condition, cfg.seed, { x: 0, y: 1.48, z: 0.074 });
+    b.addCylinder(0, 0.865, d * 0.28, 0.048, 0.048, 0.025, 10, 'y', 'safetyRed', 'detail');
+    return;
+  }
+
+  if (mode === 'casino_three_reel_slot') {
+    b.addBox(0, 0.42, 0, w, 0.84, d, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, 1.14, 0, w * 0.94, 0.64, d * 0.88, { materialRole: 'primary', layer: 'body' });
+    b.addBox(0, 1.14, d * 0.445, w * 0.82, 0.4, 0.02, { materialRole: 'glass', layer: 'detail' });
+    for (let r = -1; r <= 1; r++) {
+      b.addCylinder(r * 0.12, 1.16, d * 0.36, 0.095, 0.095, 0.085, 12, 'x', 'whiteTrim', 'detail');
+      b.addBox(r * 0.12, 1.16, d * 0.44, 0.07, 0.036, 0.01, { materialRole: 'safetyRed', layer: 'detail' });
+    }
+    // Pull arm lever right + coin tray + jackpot topper lamp
+    b.addPipeSegment(w * 0.51, 1.05, 0.04, w * 0.6, 1.44, 0.04, 0.014, 7, 'chrome', 'detail');
+    b.addCylinder(w * 0.6, 1.46, 0.04, 0.038, 0.038, 0.045, 10, 'y', 'safetyRed', 'detail');
+    b.addBox(0, 0.72, d * 0.48, w * 0.78, 0.1, 0.16, { materialRole: 'chrome', layer: 'detail' });
+    b.addCylinder(0, 1.56, 0, 0.075, 0.075, 0.16, 10, 'y', lit ? 'signalAmber' : 'glass', 'detail');
+    objCreateSignPlane(group, 'Jackpot 777', w * 0.74, 0.14, '#1b142b', '#ffd54a', { x: 0, y: 1.42, z: d * 0.45, lit });
+    return;
+  }
+
+  if (mode === 'octagonal_poker_table') {
+    b.addCylinder(0, 0.04, 0, 0.34, 0.38, 0.08, 8, 'y', 'wood', 'body');
+    b.addCylinder(0, 0.38, 0, 0.16, 0.22, 0.62, 8, 'y', 'wood', 'body');
+    b.addCylinder(0, 0.73, 0, w * 0.5, w * 0.48, 0.085, 8, 'y', 'darkMetal', 'body');
+    b.addCylinder(0, 0.765, 0, w * 0.41, w * 0.41, 0.025, 8, 'y', 'signalGreen', 'detail');
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const cx = Math.cos(a) * w * 0.31;
+      const cz = Math.sin(a) * w * 0.31;
+      b.addCylinder(cx, 0.79, cz, 0.022, 0.022, 0.04, 8, 'y', i % 2 === 0 ? 'safetyRed' : 'accent', 'detail');
+      b.addCylinder(Math.cos(a + 0.35) * w * 0.44, 0.785, Math.sin(a + 0.35) * w * 0.44, 0.034, 0.032, 0.025, 8, 'y', 'brass', 'detail');
+    }
+    return;
+  }
+
+  if (mode === 'chess_checkers_board') {
+    b.addBox(0, 0.015, 0, w, 0.03, d, { materialRole: 'wood', layer: 'body' });
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        b.addBox((c - 1.5) * (w * 0.21), 0.032, (r - 1.5) * (d * 0.21), w * 0.19, 0.008, d * 0.19, { materialRole: (r + c) % 2 === 0 ? 'whiteTrim' : 'darkMetal', layer: 'detail' });
+      }
+    }
+    for (let p = -1; p <= 1; p++) {
+      b.addCylinder(p * 0.09, 0.068, -d * 0.32, 0.014, 0.022, 0.065, 8, 'y', 'darkMetal', 'detail');
+      b.addCylinder(p * 0.09, 0.068, d * 0.32, 0.014, 0.022, 0.065, 8, 'y', 'whiteTrim', 'detail');
+    }
+    return;
+  }
+
+  if (mode === 'stacked_board_game_boxes') {
+    const colors = ['accent', 'safetyRed', 'warningYellow', 'signalGreen'];
+    for (let i = 0; i < 4; i++) {
+      b.addBox((i % 2) * 0.02, 0.028 + i * 0.056, (i % 3) * 0.012, 0.4 - i * 0.03, 0.052, 0.28 - i * 0.02, { materialRole: colors[i], layer: 'body', rotYDeg: (i - 1.5) * 8 });
+    }
+    b.addBox(0.26, 0.016, 0.06, 0.024, 0.024, 0.024, { materialRole: 'whiteTrim', layer: 'detail', rotYDeg: 22 });
+    return;
+  }
+
+  if (mode === 'jigsaw_mat_card_shuffler') {
+    b.addBox(-w * 0.16, 0.006, 0, w * 0.62, 0.012, d * 0.9, { materialRole: 'signalGreen', layer: 'body' });
+    b.addBox(-w * 0.16, 0.014, 0, w * 0.36, 0.008, d * 0.56, { materialRole: 'warningYellow', layer: 'detail' });
+    b.addBox(w * 0.32, 0.048, 0, 0.22, 0.095, 0.16, { materialRole: 'wood', layer: 'body' });
+    b.addBox(w * 0.32, 0.07, -0.05, 0.065, 0.03, 0.088, { materialRole: 'safetyRed', layer: 'detail' });
+    b.addBox(w * 0.32, 0.07, 0.05, 0.065, 0.03, 0.088, { materialRole: 'accent', layer: 'detail' });
+    return;
+  }
+
+  // wall_billiard_cue_rack (wall_mounted, z >= 0)
+  b.addChamferBox(0, h * 0.44, 0.025, w, 0.055, 0.05, 0.01, { materialRole: 'wood', layer: 'body' });
+  b.addChamferBox(0, -h * 0.44, 0.032, w, 0.065, 0.065, 0.01, { materialRole: 'wood', layer: 'body' });
+  for (let i = 0; i < 6; i++) {
+    const cx = -w * 0.38 + i * (w * 0.152);
+    b.addCylinder(cx, 0, 0.036, 0.008, 0.016, h * 0.84, 8, 'y', 'wood', 'detail');
+    b.addCylinder(cx, h * 0.42, 0.036, 0.008, 0.008, 0.022, 6, 'y', 'accent', 'detail');
+  }
+}
+
+function emcBuildCuriositiesDeskCollectibles(group, cfg, b, mats, meta) {
+  const mode = cfg.collectibleStyle || 'lava_lamp_plasma_globe';
+  const w = clamp(cfg.width || 0.48, 0.22, 0.95);
+  const h = clamp(cfg.height || 0.42, 0.2, 1.85);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'inspect_curiosity' };
+
+  if (mode === 'lava_lamp_plasma_globe') {
+    // Rocket cone lava lamp + glowing plasma sphere
+    const lx = -w * 0.24;
+    b.addCylinder(lx, 0.06, 0, 0.042, 0.065, 0.12, 12, 'y', 'chrome', 'body');
+    b.addCylinder(lx, 0.22, 0, 0.028, 0.044, 0.2, 12, 'y', 'glass', 'detail');
+    b.addCylinder(lx, 0.18, 0, 0.022, 0.026, 0.06, 8, 'y', lit ? 'safetyRed' : 'accent', 'detail');
+    b.addCylinder(lx, 0.26, 0, 0.018, 0.016, 0.05, 8, 'y', lit ? 'warningYellow' : 'accent', 'detail');
+    b.addCone(lx, 0.345, 0, 0.028, 0.05, 12, 'chrome', 'body');
+    const px = w * 0.24;
+    b.addCylinder(px, 0.05, 0, 0.085, 0.095, 0.1, 12, 'y', 'darkMetal', 'body');
+    b.addCylinder(px, 0.2, 0, 0.095, 0.095, 0.18, 14, 'y', 'glass', 'detail');
+    b.addCylinder(px, 0.2, 0, 0.018, 0.018, 0.036, 8, 'y', lit ? 'neonGlow' : 'darkMetal', 'detail');
+    b.addPipeSegment(px, 0.2, 0, px + 0.05, 0.26, 0.04, 0.005, 5, lit ? 'holoEnergy' : 'glass', 'detail');
+    b.addPipeSegment(px, 0.2, 0, px - 0.06, 0.16, 0.03, 0.005, 5, lit ? 'neonGlow' : 'glass', 'detail');
+    return;
+  }
+
+  if (mode === 'newtons_cradle_hourglass') {
+    const nx = -w * 0.24;
+    b.addBox(nx, 0.018, 0, 0.2, 0.036, 0.14, { materialRole: 'wood', layer: 'body' });
+    for (const sz of [-0.055, 0.055]) {
+      b.addPipeSegment(nx - 0.085, 0.036, sz, nx - 0.085, 0.19, sz, 0.006, 6, 'chrome', 'body');
+      b.addPipeSegment(nx + 0.085, 0.036, sz, nx + 0.085, 0.19, sz, 0.006, 6, 'chrome', 'body');
+      b.addPipeSegment(nx - 0.085, 0.19, sz, nx + 0.085, 0.19, sz, 0.006, 6, 'chrome', 'body');
+    }
+    for (let s = -2; s <= 2; s++) {
+      b.addCylinder(nx + s * 0.028, 0.085, 0, 0.014, 0.014, 0.026, 8, 'y', 'chrome', 'detail');
+    }
+    const hx = w * 0.26;
+    b.addCylinder(hx, 0.014, 0, 0.065, 0.065, 0.024, 12, 'y', 'brass', 'body');
+    b.addCylinder(hx, 0.23, 0, 0.065, 0.065, 0.024, 12, 'y', 'brass', 'body');
+    b.addCone(hx, 0.075, 0, 0.048, 0.11, 10, 'glass', 'detail');
+    b.addCone(hx, 0.17, 0, 0.048, -0.11, 10, 'glass', 'detail');
+    b.addCylinder(hx, 0.048, 0, 0.015, 0.042, 0.045, 10, 'y', 'warningYellow', 'detail');
+    return;
+  }
+
+  if (mode === 'ship_in_bottle_snow_globe') {
+    const bx = -w * 0.24;
+    b.addBox(bx, 0.022, 0, 0.18, 0.024, 0.09, { materialRole: 'wood', layer: 'body' });
+    b.addCylinder(bx, 0.08, 0, 0.048, 0.048, 0.22, 12, 'x', 'glass', 'detail');
+    b.addCylinder(bx + 0.13, 0.08, 0, 0.018, 0.022, 0.05, 8, 'x', 'wood', 'detail');
+    b.addBox(bx - 0.02, 0.065, 0, 0.1, 0.02, 0.028, { materialRole: 'wood', layer: 'detail' });
+    b.addBox(bx - 0.02, 0.1, 0, 0.05, 0.045, 0.01, { materialRole: 'whiteTrim', layer: 'detail' });
+    const sx = w * 0.26;
+    b.addCylinder(sx, 0.032, 0, 0.072, 0.082, 0.064, 12, 'y', 'wood', 'body');
+    b.addCylinder(sx, 0.13, 0, 0.075, 0.075, 0.13, 12, 'y', 'glass', 'detail');
+    b.addCone(sx, 0.12, 0, 0.032, 0.085, 8, 'foliage', 'detail');
+    return;
+  }
+
+  if (mode === 'glass_terrarium_fishbowl') {
+    const tx = -w * 0.24;
+    b.addCylinder(tx, 0.11, 0, 0.1, 0.11, 0.22, 6, 'y', 'glass', 'detail');
+    b.addCylinder(tx, 0.03, 0, 0.098, 0.098, 0.05, 6, 'y', 'stone', 'body');
+    b.addCylinder(tx, 0.09, 0, 0.045, 0.065, 0.08, 8, 'y', 'foliage', 'detail');
+    const fx = w * 0.26;
+    b.addCylinder(fx, 0.1, 0, 0.11, 0.085, 0.19, 14, 'y', 'glass', 'detail');
+    b.addCylinder(fx, 0.022, 0, 0.078, 0.078, 0.03, 12, 'y', 'warningYellow', 'detail');
+    b.addBox(fx + 0.02, 0.1, 0.01, 0.04, 0.02, 0.014, { materialRole: 'safetyRed', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'victorian_standing_birdcage') {
+    b.addCylinder(0, 0.025, 0, 0.24, 0.28, 0.05, 12, 'y', 'brass', 'body');
+    b.addCylinder(0, 0.42, 0, 0.022, 0.028, 0.78, 8, 'y', 'brass', 'body');
+    b.addCylinder(0, 1.18, 0, 0.24, 0.24, 0.56, 12, 'y', 'glass', 'detail');
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      b.addPipeSegment(Math.cos(a) * 0.24, 0.9, Math.sin(a) * 0.24, Math.cos(a) * 0.24, 1.46, Math.sin(a) * 0.24, 0.005, 5, 'brass', 'detail');
+    }
+    b.addCone(0, 1.56, 0, 0.25, 0.22, 12, 'brass', 'detail');
+    b.addPipeSegment(-0.18, 1.16, 0, 0.18, 1.16, 0, 0.008, 6, 'wood', 'detail');
+    b.addCylinder(0, 1.22, 0, 0.026, 0.032, 0.085, 8, 'y', 'signalGreen', 'detail');
+    return;
+  }
+
+  if (mode === 'framed_comics_bobbleheads') {
+    b.addBox(-w * 0.24, 0.15, -0.02, 0.22, 0.29, 0.024, { materialRole: 'frame', layer: 'body', rotXDeg: -10 });
+    objCreateSignPlane(group, 'Issue #1', 0.18, 0.24, '#f2e8c9', '#b82525', { x: -w * 0.24, y: 0.15, z: -0.005, rotX: -0.174 });
+    for (const [bx, r1] of [[w * 0.12, 'accent'], [w * 0.34, 'safetyRed']]) {
+      b.addCylinder(bx, 0.015, 0.02, 0.048, 0.052, 0.03, 10, 'y', 'darkMetal', 'body');
+      b.addCylinder(bx, 0.07, 0.02, 0.026, 0.032, 0.08, 8, 'y', r1, 'body');
+      b.addCylinder(bx, 0.14, 0.02, 0.042, 0.042, 0.068, 10, 'y', 'whiteTrim', 'detail');
+    }
+    return;
+  }
+
+  if (mode === 'vintage_typewriter_candlesticks') {
+    const tx = -w * 0.2;
+    b.addBox(tx, 0.065, 0, 0.32, 0.12, 0.28, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(tx, 0.14, -0.06, 0.38, 0.05, 0.07, { materialRole: 'chrome', layer: 'detail' });
+    b.addBox(tx, 0.21, -0.07, 0.22, 0.14, 0.01, { materialRole: 'whiteTrim', layer: 'detail', rotXDeg: -16 });
+    b.addBox(tx, 0.055, 0.11, 0.26, 0.045, 0.1, { materialRole: 'whiteTrim', layer: 'detail' });
+    for (const cx of [w * 0.2, w * 0.36]) {
+      b.addCylinder(cx, 0.1, 0, 0.02, 0.045, 0.2, 10, 'y', 'brass', 'body');
+      b.addCylinder(cx, 0.24, 0, 0.012, 0.012, 0.09, 8, 'y', 'whiteTrim', 'detail');
+      b.addCone(cx, 0.3, 0, 0.01, 0.028, 6, lit ? 'signalAmber' : 'darkMetal', 'detail');
+    }
+    return;
+  }
+
+  // brass_refractor_tripod_telescope (ground_standing)
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.3;
+    b.addPipeSegment(Math.cos(a) * 0.34, 0, Math.sin(a) * 0.34, 0, 1.18, 0, 0.018, 7, 'wood', 'body');
+  }
+  b.addCylinder(0, 1.24, 0, 0.048, 0.055, 0.14, 10, 'y', 'brass', 'body');
+  b.addPipeSegment(-0.42, 1.16, 0, 0.48, 1.48, 0, 0.044, 12, 'brass', 'body');
+  b.addPipeSegment(0.45, 1.47, 0, 0.54, 1.51, 0, 0.056, 12, 'brass', 'detail');
+}
+
+function registerEntertainmentMusicCollectiblesFamilies() {
+  registerObjectFamily({
+    id: 'music_instruments_audio',
+    categoryId: '27_sims_everyday_misc',
+    categories: ['27_sims_everyday_misc', '29_residential_household'],
+    subcategory: 'Hobbies, Music & Arts',
+    subcategories: ['Hobbies, Music & Arts', 'Home Lighting, Decor & Clutter'],
+    label: 'Musical Instruments, Audio & Dj Gear',
+    description: 'Acoustic & electric guitars with amps, keyboards on X-stands, concert grand pianos, 5-piece drum kits, vinyl crates & Dj turntables, boomboxes, radios, and karaoke stands.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'surface_placed'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'recreation',
+    environmentTags: ['residential_interior', 'music_room', 'living_room', 'game_room', 'entertainment_venue'],
+    tags: ['music', 'guitar', 'piano', 'drum_kit', 'keyboard', 'turntable', 'boombox', 'karaoke'],
+    materialSlots: ['primary', 'accent', 'wood', 'upholstery', 'fabric', 'chrome', 'brass', 'darkMetal', 'whiteTrim', 'rubber', 'safetyRed', 'warningYellow', 'signalGreen', 'signalAmber', 'holoEnergy', 'neonGlow'],
+    schema: [
+      { group: 'Instrument & Audio Rig', tab: 'structure' },
+      {
+        key: 'musicAudioStyle',
+        label: 'Instrument / Audio',
+        type: 'select',
+        tab: 'structure',
+        default: 'acoustic_guitar_stand',
+        options: [
+          ['acoustic_guitar_stand', 'Acoustic Guitar on Floor Stand'],
+          ['electric_guitar_tube_amp', 'Electric Guitar & Tube Amplifier'],
+          ['synth_keyboard_x_stand', 'Synthesizer Keyboard on X-Stand'],
+          ['concert_grand_piano_bench', 'Concert Grand Piano & Bench'],
+          ['five_piece_acoustic_drum_kit', 'Five-Piece Acoustic Drum Kit'],
+          ['vinyl_crate_dj_turntable', 'Vinyl Crate & Dj Turntable Deck'],
+          ['retro_boombox_radio', 'Retro Boombox & Tabletop Radio'],
+          ['karaoke_machine_music_stand', 'Karaoke Machine & Music Stand']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.38, max: 2.25, step: 0.04, unit: 'm', default: 1.24 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.24, max: 1.55, step: 0.04, unit: 'm', default: 1.04 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.24, max: 2.1, step: 0.04, unit: 'm', default: 0.78 },
+      { key: 'lampLit', label: 'Audio Lights Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'acoustic_guitar_floor_stand', label: 'Acoustic Guitar on Floor Stand', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#a86732', params: { musicAudioStyle: 'acoustic_guitar_stand', width: 0.48, height: 1.08, depth: 0.46 } },
+      { id: 'electric_guitar_tube_amp', label: 'Electric Guitar & Tube Amplifier', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', params: { musicAudioStyle: 'electric_guitar_tube_amp', width: 1.12, height: 1.08, depth: 0.44 } },
+      { id: 'synth_keyboard_x_stand', label: 'Synthesizer Keyboard on X-Stand', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { musicAudioStyle: 'synth_keyboard_x_stand', width: 1.18, height: 0.88, depth: 0.48, lampLit: true } },
+      { id: 'concert_grand_piano_bench', label: 'Concert Grand Piano & Bench', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', upholsteryColor: '#2d3138', params: { musicAudioStyle: 'concert_grand_piano_bench', width: 1.56, height: 1.24, depth: 1.98 } },
+      { id: 'five_piece_acoustic_drum_kit', label: 'Five-Piece Acoustic Drum Kit', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', params: { musicAudioStyle: 'five_piece_acoustic_drum_kit', width: 1.68, height: 1.24, depth: 1.32 } },
+      { id: 'vinyl_crate_dj_turntable_deck', label: 'Vinyl Crate & Dj Turntable Deck', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', woodColor: '#8c5c32', params: { musicAudioStyle: 'vinyl_crate_dj_turntable', width: 1.58, height: 0.96, depth: 0.62 } },
+      { id: 'retro_boombox_tabletop_radio', label: 'Retro Boombox & Tabletop Radio', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#663c1e', params: { musicAudioStyle: 'retro_boombox_radio', width: 0.96, height: 0.36, depth: 0.24, lampLit: true } },
+      { id: 'karaoke_machine_music_stand', label: 'Karaoke Machine & Music Stand', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', params: { musicAudioStyle: 'karaoke_machine_music_stand', width: 1.12, height: 1.34, depth: 0.46, lampLit: true } }
+    ],
+    buildGeometry: emcBuildMusicInstrumentsAudio
+  });
+
+  registerObjectFamily({
+    id: 'tabletop_parlor_games',
+    categoryId: '27_sims_everyday_misc',
+    categories: ['27_sims_everyday_misc', 'arcades_entertainment', '29_residential_household'],
+    subcategory: 'Game Room & Breakroom Fun',
+    subcategories: ['Game Room & Breakroom Fun', 'Lobbies, Decor & Collectibles'],
+    label: 'Parlor Tables, Slots & Board Games',
+    description: 'Ping pong tables, arcade air hockey tables, casino 3-reel slot machines, poker tables, chess boards, stacked board game boxes, puzzle mats with card shufflers, and wall cue racks.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'surface_placed', 'wall_mounted'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'recreation',
+    environmentTags: ['residential_interior', 'game_room', 'recreation_room', 'arcade', 'entertainment_venue'],
+    tags: ['ping_pong', 'air_hockey', 'slot_machine', 'poker', 'chess', 'board_games', 'puzzle', 'cue_rack'],
+    materialSlots: ['primary', 'accent', 'wood', 'chrome', 'brass', 'glass', 'darkMetal', 'whiteTrim', 'rubber', 'safetyRed', 'warningYellow', 'signalGreen', 'signalAmber'],
+    schema: [
+      { group: 'Parlor & Tabletop Game', tab: 'structure' },
+      {
+        key: 'parlorGameStyle',
+        label: 'Game Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'regulation_ping_pong_table',
+        options: [
+          ['regulation_ping_pong_table', 'Regulation Table Tennis Ping Pong'],
+          ['arcade_air_hockey_table', 'Arcade Illuminated Air Hockey'],
+          ['casino_three_reel_slot', 'Casino Three-Reel Slot Machine'],
+          ['octagonal_poker_table', 'Octagonal Felt Poker Table'],
+          ['chess_checkers_board', 'Hardwood Chess & Checkers Board'],
+          ['stacked_board_game_boxes', 'Stacked Family Board Game Boxes'],
+          ['jigsaw_mat_card_shuffler', 'Jigsaw Puzzle Mat & Card Shuffler'],
+          ['wall_billiard_cue_rack', 'Wall-Mounted Billiard Cue Rack']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.42, max: 2.8, step: 0.04, unit: 'm', default: 1.56 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.08, max: 2.05, step: 0.04, unit: 'm', default: 0.78 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.32, max: 2.75, step: 0.04, unit: 'm', default: 1.32 },
+      { key: 'lampLit', label: 'Scoreboard Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'regulation_ping_pong_table', label: 'Regulation Table Tennis Ping Pong Table', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', accentColor: '#1f5e9e', params: { parlorGameStyle: 'regulation_ping_pong_table', width: 2.68, height: 0.9, depth: 1.52 } },
+      { id: 'arcade_air_hockey_table', label: 'Arcade Illuminated Air Hockey Table', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', primaryColor: '#25438a', params: { parlorGameStyle: 'arcade_air_hockey_table', width: 1.24, height: 1.56, depth: 2.25, lampLit: true } },
+      { id: 'casino_three_reel_slot_machine', label: 'Casino Three-Reel Slot Machine', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', primaryColor: '#a61c24', params: { parlorGameStyle: 'casino_three_reel_slot', width: 0.64, height: 1.64, depth: 0.58, lampLit: true } },
+      { id: 'octagonal_poker_table_chips', label: 'Octagonal Felt Poker Table & Chips', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#5c361a', params: { parlorGameStyle: 'octagonal_poker_table', width: 1.48, height: 0.8, depth: 1.48 } },
+      { id: 'chess_checkers_board_pieces', label: 'Hardwood Chess & Checkers Board Set', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#694022', params: { parlorGameStyle: 'chess_checkers_board', width: 0.44, height: 0.1, depth: 0.44 } },
+      { id: 'stacked_board_game_boxes', label: 'Stacked Family Board Game Boxes', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', params: { parlorGameStyle: 'stacked_board_game_boxes', width: 0.56, height: 0.24, depth: 0.34 } },
+      { id: 'jigsaw_puzzle_mat_card_shuffler', label: 'Jigsaw Puzzle Mat & Card Shuffler', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#754b29', params: { parlorGameStyle: 'jigsaw_mat_card_shuffler', width: 0.92, height: 0.12, depth: 0.56 } },
+      { id: 'wall_billiard_cue_rack', label: 'Wall-Mounted Billiard Cue Rack', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#694022', params: { parlorGameStyle: 'wall_billiard_cue_rack', width: 0.72, height: 1.38, depth: 0.12 } }
+    ],
+    buildGeometry: emcBuildTabletopParlorGames
+  });
+
+  registerObjectFamily({
+    id: 'curiosities_desk_collectibles',
+    categoryId: '27_sims_everyday_misc',
+    categories: ['27_sims_everyday_misc', '29_residential_household'],
+    subcategory: 'Lobbies, Decor & Collectibles',
+    subcategories: ['Lobbies, Decor & Collectibles', 'Home Lighting, Decor & Clutter'],
+    label: 'Curiosities, Desk Toys & Collectibles',
+    description: 'Lava lamps & plasma globes, Newton cradles & hourglasses, ships in bottles, snow globes, glass terrariums & fishbowls, Victorian birdcages, comic bobbleheads, typewriters, and brass telescopes.',
+    attachmentProfile: 'surface_placed',
+    supportedAttachments: ['surface_placed', 'ground_standing'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'small',
+    functionalRole: 'decorative',
+    environmentTags: ['residential_interior', 'living_room', 'bedroom', 'office', 'game_room', 'lobby'],
+    tags: ['collectible', 'lava_lamp', 'plasma_globe', 'newtons_cradle', 'terrarium', 'birdcage', 'typewriter', 'telescope'],
+    materialSlots: ['primary', 'accent', 'wood', 'chrome', 'brass', 'glass', 'stone', 'foliage', 'darkMetal', 'whiteTrim', 'safetyRed', 'warningYellow', 'signalGreen', 'signalAmber', 'holoEnergy', 'neonGlow'],
+    schema: [
+      { group: 'Curiosity & Decor Set', tab: 'structure' },
+      {
+        key: 'collectibleStyle',
+        label: 'Collectible Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'lava_lamp_plasma_globe',
+        options: [
+          ['lava_lamp_plasma_globe', 'Retro Lava Lamp & Plasma Globe'],
+          ['newtons_cradle_hourglass', 'Newtons Cradle & Brass Hourglass'],
+          ['ship_in_bottle_snow_globe', 'Ship in Bottle & Snow Globe'],
+          ['glass_terrarium_fishbowl', 'Glass Terrarium & Fishbowl'],
+          ['victorian_standing_birdcage', 'Victorian Standing Birdcage'],
+          ['framed_comics_bobbleheads', 'Framed Comic Books & Bobbleheads'],
+          ['vintage_typewriter_candlesticks', 'Vintage Typewriter & Candlesticks'],
+          ['brass_refractor_tripod_telescope', 'Brass Refractor Tripod Telescope']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.22, max: 0.95, step: 0.04, unit: 'm', default: 0.48 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.2, max: 1.85, step: 0.04, unit: 'm', default: 0.42 },
+      { key: 'lampLit', label: 'Glow Effects On', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'lava_lamp_plasma_globe', label: 'Retro Lava Lamp & Plasma Globe', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', emissiveColor: '#ff52d9', params: { collectibleStyle: 'lava_lamp_plasma_globe', width: 0.48, height: 0.4, lampLit: true } },
+      { id: 'newtons_cradle_brass_hourglass', label: 'Newtons Cradle & Brass Hourglass', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#5c3c22', params: { collectibleStyle: 'newtons_cradle_hourglass', width: 0.46, height: 0.26 } },
+      { id: 'ship_in_bottle_snow_globe', label: 'Ship in Bottle & Winter Snow Globe', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#663c1e', params: { collectibleStyle: 'ship_in_bottle_snow_globe', width: 0.48, height: 0.22 } },
+      { id: 'glass_terrarium_fishbowl', label: 'Glass Terrarium & Classic Fishbowl', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { collectibleStyle: 'glass_terrarium_fishbowl', width: 0.5, height: 0.24 } },
+      { id: 'victorian_standing_birdcage', label: 'Victorian Standing Domed Birdcage', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { collectibleStyle: 'victorian_standing_birdcage', width: 0.54, height: 1.68 } },
+      { id: 'framed_comics_bobbleheads', label: 'Framed Comic Books & Bobbleheads', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', params: { collectibleStyle: 'framed_comics_bobbleheads', width: 0.56, height: 0.32 } },
+      { id: 'vintage_typewriter_candlesticks', label: 'Vintage Typewriter & Brass Candlesticks', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { collectibleStyle: 'vintage_typewriter_candlesticks', width: 0.68, height: 0.34, lampLit: true } },
+      { id: 'brass_refractor_tripod_telescope', label: 'Brass Refractor Tripod Telescope', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#6b4423', params: { collectibleStyle: 'brass_refractor_tripod_telescope', width: 0.72, height: 1.56 } }
+    ],
+    buildGeometry: emcBuildCuriositiesDeskCollectibles
+  });
+}
+
+  // --- Module: generators/sports-recreation-clutter.js ---
+function srcAddBall(b, cx, cy, cz, r, role = 'accent', bandRole = null) {
+  b.addCylinder(cx, cy, cz, r * 0.72, r * 0.72, r * 1.48, 10, 'y', role, 'detail');
+  b.addCylinder(cx, cy, cz, r * 0.92, r * 0.92, r * 0.95, 10, 'x', role, 'detail');
+  if (bandRole) {
+    b.addPrismRing(cx, cy, cz, r * 0.96, r * 0.88, 0.012, 10, 'y', bandRole, 'detail');
+  }
+}
+
+function srcBuildSportsBallsRacksGoals(group, cfg, b, mats, meta) {
+  const mode = cfg.sportsGearStyle || 'rolling_ball_cage_rack';
+  const w = clamp(cfg.width || 1.18, 0.48, 3.0);
+  const h = clamp(cfg.height || 1.24, 0.24, 3.15);
+  const d = clamp(cfg.depth || 0.78, 0.28, 1.85);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'interact_sports_gear' };
+
+  if (mode === 'rolling_ball_cage_rack') {
+    b.addCasterWheels(0, 0, w * 0.86, d * 0.78, 0.042, 'rubber', 'darkMetal', 0);
+    b.addSupportLegs(0, 0.08, h * 0.92, w * 0.9, d * 0.84, 0.026, 'chrome', 0);
+    for (const [ty, role] of [[0.28, 'safetyRed'], [0.64, 'whiteTrim'], [1.0, 'warningYellow']]) {
+      b.addBox(0, ty, 0, w * 0.9, 0.022, d * 0.82, { materialRole: 'chrome', layer: 'body' });
+      for (let i = -1; i <= 1; i++) {
+        srcAddBall(b, i * (w * 0.28), ty + 0.12, 0, 0.11, role, 'darkMetal');
+      }
+    }
+    return;
+  }
+
+  if (mode === 'football_tee_bowling_return') {
+    b.addBox(-w * 0.28, 0.02, 0, 0.34, 0.024, 0.28, { materialRole: 'signalGreen', layer: 'body' });
+    b.addCylinder(-w * 0.28, 0.055, 0, 0.028, 0.042, 0.055, 8, 'y', 'warningYellow', 'detail');
+    b.addCylinder(-w * 0.28, 0.14, 0, 0.065, 0.085, 0.26, 10, 'y', 'wood', 'detail');
+    b.addBox(-w * 0.28, 0.15, 0.075, 0.02, 0.08, 0.014, { materialRole: 'whiteTrim', layer: 'detail' });
+    // Bowling ball return right
+    b.addBox(w * 0.22, 0.28, 0, 0.42, 0.52, 0.78, { materialRole: 'darkMetal', layer: 'body' });
+    b.addCylinder(w * 0.22, 0.62, -0.16, 0.11, 0.11, 0.22, 12, 'y', 'accent', 'detail');
+    b.addCylinder(w * 0.22, 0.62, 0.14, 0.11, 0.11, 0.22, 12, 'y', 'safetyRed', 'detail');
+    return;
+  }
+
+  if (mode === 'pro_golf_bag_clubs') {
+    b.addCylinder(0, 0.44, 0, 0.15, 0.16, 0.86, 12, 'y', 'primary', 'body');
+    b.addBox(0, 0.34, 0.16, 0.18, 0.42, 0.1, { materialRole: 'accent', layer: 'detail' });
+    b.addPipeSegment(-0.11, 0.56, -0.1, -0.24, 0, -0.34, 0.012, 6, 'darkMetal', 'detail');
+    b.addPipeSegment(0.11, 0.56, -0.1, 0.24, 0, -0.34, 0.012, 6, 'darkMetal', 'detail');
+    // Sticking out golf shafts + club heads
+    for (let i = -2; i <= 2; i++) {
+      b.addPipeSegment(i * 0.036, 0.82, -0.02, i * 0.055, 1.18 + (i % 2) * 0.06, -0.05, 0.008, 6, 'chrome', 'detail');
+      b.addBox(i * 0.055 + 0.02, 1.2 + (i % 2) * 0.06, -0.05, 0.065, 0.038, 0.045, { materialRole: i === 0 ? 'safetyRed' : 'darkMetal', layer: 'detail' });
+    }
+    return;
+  }
+
+  if (mode === 'bats_rackets_hockey_rack') {
+    b.addSupportLegs(0, 0, 0.82, w * 0.9, d * 0.72, 0.034, 'wood', 0);
+    b.addBox(0, 0.08, 0, w * 0.94, 0.032, d * 0.78, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0.82, 0, w * 0.94, 0.032, d * 0.54, { materialRole: 'wood', layer: 'body' });
+    // Baseball bats + tennis rackets + hockey stick
+    b.addCylinder(-w * 0.34, 0.52, 0.06, 0.032, 0.016, 0.84, 8, 'y', 'wood', 'detail');
+    b.addCylinder(-w * 0.22, 0.52, 0.06, 0.03, 0.015, 0.82, 8, 'y', 'chrome', 'detail');
+    b.addCylinder(0.02, 0.42, 0, 0.012, 0.012, 0.42, 6, 'y', 'darkMetal', 'detail');
+    b.addPrismRing(0.02, 0.74, 0, 0.14, 0.12, 0.018, 12, 'z', 'warningYellow', 'detail');
+    b.addBox(w * 0.3, 0.68, 0, 0.024, 1.22, 0.03, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addBox(w * 0.36, 0.09, 0.02, 0.18, 0.055, 0.024, { materialRole: 'safetyRed', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'portable_driveway_hoop') {
+    b.addChamferBox(0, 0.11, -d * 0.24, w * 0.76, 0.22, d * 0.54, 0.03, { materialRole: 'darkMetal', layer: 'body' });
+    b.addCylinder(0, 1.48, -d * 0.22, 0.048, 0.055, 2.58, 10, 'y', 'darkMetal', 'body');
+    b.addPipeSegment(0, 2.55, -d * 0.22, 0, 2.66, d * 0.08, 0.038, 8, 'darkMetal', 'body');
+    b.addBox(0, 2.68, d * 0.1, w, 0.78, 0.032, { materialRole: 'glass', layer: 'detail' });
+    b.addBox(0, 2.68, d * 0.118, w * 0.96, 0.74, 0.016, { materialRole: 'whiteTrim', layer: 'detail' });
+    b.addPrismRing(0, 2.46, d * 0.34, 0.23, 0.205, 0.025, 14, 'y', 'safetyRed', 'detail');
+    b.addCylinder(0, 2.28, d * 0.34, 0.2, 0.13, 0.34, 10, 'y', 'whiteTrim', 'detail');
+    return;
+  }
+
+  if (mode === 'wall_mounted_basketball_hoop') {
+    b.addBox(0, 0, 0.14, 0.24, 0.28, 0.28, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, 0.12, 0.3, w, h * 0.85, 0.032, { materialRole: 'glass', layer: 'detail' });
+    b.addBox(0, -0.08, 0.54, 0.24, 0.02, 0.44, { materialRole: 'safetyRed', layer: 'detail' });
+    b.addPrismRing(0, -0.08, 0.54, 0.23, 0.205, 0.024, 14, 'y', 'safetyRed', 'detail');
+    b.addCylinder(0, -0.26, 0.54, 0.19, 0.12, 0.34, 10, 'y', 'whiteTrim', 'detail');
+    return;
+  }
+
+  if (mode === 'soccer_hockey_goal_net') {
+    const gw = w;
+    const gh = h;
+    const gd = d;
+    b.addPipeSegment(-gw * 0.5, 0, gd * 0.4, -gw * 0.5, gh, gd * 0.4, 0.035, 8, 'whiteTrim', 'body');
+    b.addPipeSegment(gw * 0.5, 0, gd * 0.4, gw * 0.5, gh, gd * 0.4, 0.035, 8, 'whiteTrim', 'body');
+    b.addPipeSegment(-gw * 0.5, gh, gd * 0.4, gw * 0.5, gh, gd * 0.4, 0.035, 8, 'whiteTrim', 'body');
+    b.addPipeSegment(-gw * 0.5, 0, gd * 0.4, -gw * 0.5, 0, -gd * 0.45, 0.028, 8, 'whiteTrim', 'body');
+    b.addPipeSegment(gw * 0.5, 0, gd * 0.4, gw * 0.5, 0, -gd * 0.45, 0.028, 8, 'whiteTrim', 'body');
+    b.addPipeSegment(-gw * 0.5, 0, -gd * 0.45, gw * 0.5, 0, -gd * 0.45, 0.028, 8, 'whiteTrim', 'body');
+    b.addBox(0, gh * 0.5, -gd * 0.42, gw * 0.96, gh * 0.94, 0.02, { materialRole: 'glass', layer: 'detail' });
+    srcAddBall(b, 0.16, 0.11, gd * 0.12, 0.11, 'whiteTrim', 'darkMetal');
+    return;
+  }
+
+  // cornhole_boards_putting_green
+  b.addBox(-w * 0.32, 0.14, 0, 0.62, 0.03, 1.18, { materialRole: 'wood', layer: 'body', rotXDeg: 10 });
+  b.addCylinder(-w * 0.32, 0.18, -0.34, 0.08, 0.08, 0.035, 12, 'y', 'darkMetal', 'detail');
+  b.addBox(w * 0.22, 0.012, 0, 0.68, 0.024, 1.72, { materialRole: 'signalGreen', layer: 'body' });
+  b.addCylinder(w * 0.22, 0.025, -0.62, 0.055, 0.055, 0.012, 12, 'y', 'whiteTrim', 'detail');
+  b.addCylinder(w * 0.22, 0.38, -0.62, 0.008, 0.008, 0.72, 6, 'y', 'warningYellow', 'detail');
+  b.addBox(w * 0.28, 0.66, -0.62, 0.14, 0.09, 0.01, { materialRole: 'safetyRed', layer: 'detail' });
+  if (lit) {
+    meta.snapAnchors.push({ id: 'putting_cup', position: [w * 0.22, 0.03, -0.62], normal: [0, 1, 0] });
+  }
+}
+
+function srcBuildActionOutdoorCampingSports(group, cfg, b, mats, meta) {
+  const mode = cfg.outdoorActionStyle || 'skateboard_longboard_rack';
+  const w = clamp(cfg.width || 1.24, 0.55, 2.9);
+  const h = clamp(cfg.height || 1.18, 0.36, 1.95);
+  const d = clamp(cfg.depth || 0.88, 0.42, 2.25);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'gear_up_outdoor' };
+
+  if (mode === 'skateboard_longboard_rack') {
+    b.addBox(0, 0.03, 0, w, 0.06, d * 0.72, { materialRole: 'wood', layer: 'body' });
+    b.addSupportLegs(0, 0.06, 0.72, w * 0.9, d * 0.56, 0.032, 'wood', 0);
+    // Skateboard + longboard + scooter
+    b.addBox(-w * 0.28, 0.46, 0, 0.2, 0.78, 0.022, { materialRole: 'safetyRed', layer: 'detail', rotXDeg: 14 });
+    b.addCylinder(-w * 0.28, 0.24, 0.08, 0.028, 0.028, 0.16, 8, 'x', 'warningYellow', 'detail');
+    b.addBox(0.0, 0.52, 0, 0.24, 0.98, 0.022, { materialRole: 'wood', layer: 'detail', rotXDeg: 14 });
+    b.addBox(w * 0.3, 0.1, 0, 0.12, 0.025, 0.48, { materialRole: 'darkMetal', layer: 'body' });
+    b.addCylinder(w * 0.3, 0.46, 0.2, 0.016, 0.018, 0.72, 8, 'y', 'chrome', 'detail');
+    b.addBox(w * 0.3, 0.82, 0.2, 0.34, 0.028, 0.032, { materialRole: 'accent', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'surfboard_paddleboard_stand') {
+    b.addBox(-w * 0.32, 0.56, 0, 0.05, 1.12, d * 0.76, { materialRole: 'wood', layer: 'body' });
+    b.addBox(w * 0.32, 0.56, 0, 0.05, 1.12, d * 0.76, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0.74, -0.08, w * 0.28, 1.48, 0.045, { materialRole: 'accent', layer: 'body', rotXDeg: 12 });
+    b.addBox(0, 0.74, -0.055, 0.06, 1.44, 0.015, { materialRole: 'whiteTrim', layer: 'detail', rotXDeg: 12 });
+    b.addPipeSegment(w * 0.42, 0.04, 0.12, w * 0.42, 1.48, -0.04, 0.014, 7, 'wood', 'detail');
+    return;
+  }
+
+  if (mode === 'recreation_kayak_canoe_paddle') {
+    b.addBox(-w * 0.26, 0.18, 0, 0.06, 0.36, 0.54, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(w * 0.26, 0.18, 0, 0.06, 0.36, 0.54, { materialRole: 'darkMetal', layer: 'body' });
+    b.addCylinder(0, 0.36, 0, 0.26, 0.26, w * 0.62, 10, 'x', 'warningYellow', 'body');
+    b.addCone(w * 0.42, 0.36, 0, 0.26, w * 0.26, 10, 'warningYellow', 'body', 'x');
+    b.addCone(-w * 0.42, 0.36, 0, 0.26, -w * 0.26, 10, 'warningYellow', 'body', 'x');
+    b.addCylinder(0, 0.5, 0, 0.2, 0.2, 0.05, 10, 'y', 'darkMetal', 'detail');
+    b.addPipeSegment(-w * 0.46, 0.54, 0.22, w * 0.46, 0.58, 0.22, 0.014, 7, 'chrome', 'detail');
+    b.addBox(-w * 0.46, 0.54, 0.22, 0.28, 0.14, 0.014, { materialRole: 'accent', layer: 'detail' });
+    b.addBox(w * 0.46, 0.58, 0.22, 0.28, 0.14, 0.014, { materialRole: 'accent', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'skis_snowboard_sled_rack') {
+    b.addBox(0, 0.04, 0, w, 0.08, d * 0.72, { materialRole: 'wood', layer: 'body' });
+    b.addBox(-w * 0.34, 0.84, 0, 0.11, 1.56, 0.02, { materialRole: 'safetyRed', layer: 'detail', rotXDeg: 8 });
+    b.addBox(-w * 0.2, 0.84, 0, 0.11, 1.56, 0.02, { materialRole: 'safetyRed', layer: 'detail', rotXDeg: 8 });
+    b.addBox(0.06, 0.82, 0, 0.28, 1.48, 0.022, { materialRole: 'accent', layer: 'detail', rotXDeg: 8 });
+    b.addBox(w * 0.34, 0.54, 0, 0.36, 0.96, 0.026, { materialRole: 'safetyRed', layer: 'detail', rotXDeg: 10 });
+    return;
+  }
+
+  if (mode === 'scuba_tank_fins_life_vest') {
+    b.addCylinder(-w * 0.24, 0.38, 0, 0.11, 0.11, 0.72, 12, 'y', 'warningYellow', 'body');
+    b.addCylinder(-w * 0.24, 0.76, 0, 0.032, 0.038, 0.1, 8, 'y', 'chrome', 'detail');
+    b.addBox(0.08, 0.03, 0.08, 0.16, 0.035, 0.56, { materialRole: 'accent', layer: 'detail', rotYDeg: -14 });
+    b.addBox(0.28, 0.03, 0.08, 0.16, 0.035, 0.56, { materialRole: 'accent', layer: 'detail', rotYDeg: 14 });
+    b.addChamferBox(w * 0.22, 0.36, -0.18, 0.42, 0.48, 0.14, 0.03, { materialRole: 'safetyRed', layer: 'body' });
+    return;
+  }
+
+  if (mode === 'pitched_dome_camping_tent') {
+    b.addTrapezoidBox(0, h * 0.45, 0, w, d, w * 0.46, d * 0.46, h * 0.9, { materialRole: 'accent', layer: 'body' });
+    b.addTrapezoidBox(0, h * 0.78, 0, w * 0.68, d * 0.68, w * 0.24, d * 0.24, h * 0.34, { materialRole: 'warningYellow', layer: 'detail' });
+    b.addBox(0, h * 0.34, d * 0.38, w * 0.44, h * 0.58, 0.04, { materialRole: 'darkMetal', layer: 'detail' });
+    // Rolled sleeping bag + camp lantern
+    b.addCylinder(-w * 0.42, 0.12, d * 0.36, 0.11, 0.11, 0.46, 10, 'z', 'safetyRed', 'detail');
+    b.addCylinder(w * 0.44, 0.14, d * 0.36, 0.068, 0.08, 0.26, 10, 'y', lit ? 'lampGlow' : 'glass', 'detail');
+    if (lit) {
+      meta.lightSources.push({ id: 'camp_lantern_glow', type: 'point', positionMeters: [w * 0.44, 0.32, d * 0.36], color: '#ffdf9e', intensity: 1.3, rangeMeters: 3.4, enabled: true });
+    }
+    return;
+  }
+
+  if (mode === 'fishing_rods_tackle_cooler_chair') {
+    b.addChamferBox(-w * 0.26, 0.2, 0, 0.52, 0.38, 0.34, 0.02, { materialRole: 'accent', layer: 'body' });
+    b.addBox(-w * 0.26, 0.39, 0, 0.54, 0.04, 0.36, { materialRole: 'whiteTrim', layer: 'detail' });
+    b.addBox(-w * 0.26, 0.52, 0, 0.36, 0.2, 0.2, { materialRole: 'signalGreen', layer: 'body' });
+    // Folding camp chair + upright fishing rod
+    b.addBox(w * 0.26, 0.42, 0, 0.52, 0.05, 0.48, { materialRole: 'safetyRed', layer: 'body' });
+    b.addBox(w * 0.26, 0.68, -0.22, 0.52, 0.48, 0.045, { materialRole: 'safetyRed', layer: 'body' });
+    b.addSupportLegs(w * 0.26, 0, 0.42, 0.44, 0.42, 0.022, 'darkMetal', 0);
+    b.addPipeSegment(w * 0.46, 0.12, 0.12, w * 0.48, 1.56, -0.18, 0.01, 6, 'wood', 'detail');
+    return;
+  }
+
+  // archery_bow_quiver_straw_target
+  b.addPipeSegment(-0.34, 0, 0.22, 0, 1.48, -0.1, 0.024, 7, 'wood', 'body');
+  b.addPipeSegment(0.34, 0, 0.22, 0, 1.48, -0.1, 0.024, 7, 'wood', 'body');
+  b.addCylinder(0, 0.96, 0.06, 0.42, 0.42, 0.16, 16, 'z', 'warningYellow', 'body');
+  b.addCylinder(0, 0.96, 0.145, 0.3, 0.3, 0.016, 16, 'z', 'accent', 'detail');
+  b.addCylinder(0, 0.96, 0.155, 0.15, 0.15, 0.016, 14, 'z', 'safetyRed', 'detail');
+  b.addPipeSegment(0.05, 0.98, 0.16, 0.14, 1.06, 0.44, 0.008, 5, 'wood', 'detail');
+}
+
+function srcBuildSidelineGearToolsClutter(group, cfg, b, mats, meta) {
+  const mode = cfg.gearToolsStyle || 'red_toolbox_power_tools';
+  const w = clamp(cfg.width || 0.72, 0.28, 2.2);
+  const h = clamp(cfg.height || 0.44, 0.16, 1.95);
+  const d = clamp(cfg.depth || 0.46, 0.22, 1.25);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'grab_gear_or_tool' };
+
+  if (mode === 'football_helmet_pads_boxing') {
+    b.addBox(0, 0.025, 0, 0.44, 0.05, 0.44, { materialRole: 'darkMetal', layer: 'body' });
+    b.addCylinder(0, 0.68, 0, 0.026, 0.032, 1.32, 8, 'y', 'chrome', 'body');
+    b.addChamferBox(0, 0.96, 0, 0.56, 0.22, 0.28, 0.04, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addCylinder(0, 1.26, 0, 0.15, 0.15, 0.24, 12, 'y', 'accent', 'body');
+    b.addBox(0, 1.24, 0.15, 0.18, 0.12, 0.06, { materialRole: 'chrome', layer: 'detail' });
+    b.addCylinder(-0.22, 0.14, 0.12, 0.08, 0.08, 0.18, 10, 'y', 'safetyRed', 'detail');
+    return;
+  }
+
+  if (mode === 'sideline_beverage_cooler_cones') {
+    b.addBox(-w * 0.2, 0.24, 0, 0.44, 0.48, 0.44, { materialRole: 'darkMetal', layer: 'body' });
+    b.addCylinder(-w * 0.2, 0.74, 0, 0.19, 0.18, 0.52, 14, 'y', 'warningYellow', 'body');
+    b.addCylinder(-w * 0.2, 1.02, 0, 0.2, 0.2, 0.05, 14, 'y', 'whiteTrim', 'detail');
+    b.addBox(-w * 0.2, 0.58, 0.19, 0.04, 0.05, 0.05, { materialRole: 'whiteTrim', layer: 'detail' });
+    for (let i = 0; i < 3; i++) {
+      b.addBox(w * 0.28, 0.015, -0.2 + i * 0.22, 0.2, 0.024, 0.2, { materialRole: 'safetyRed', layer: 'body' });
+      b.addCone(w * 0.28, 0.16, -0.2 + i * 0.22, 0.08, 0.28, 8, 'safetyRed', 'detail');
+    }
+    return;
+  }
+
+  if (mode === 'stadium_scoreboard_bleacher') {
+    b.addSupportLegs(-w * 0.18, 0, 0.56, w * 0.56, d * 0.88, 0.032, 'chrome', 0);
+    for (let t = 0; t < 3; t++) {
+      b.addBox(-w * 0.18, 0.36 + t * 0.18, d * 0.26 - t * 0.28, w * 0.62, 0.036, 0.22, { materialRole: 'chrome', layer: 'body' });
+    }
+    const sx = w * 0.34;
+    b.addCylinder(sx, 0.88, 0, 0.04, 0.04, 1.76, 8, 'y', 'darkMetal', 'body');
+    b.addBox(sx, 1.64, 0, 0.84, 0.54, 0.14, { materialRole: 'darkMetal', layer: 'body' });
+    objCreateScreenPlane(group, 'scoreboard_neon', 0.74, 0.44, '#ff7733', cfg.condition, cfg.seed, { x: sx, y: 1.64, z: 0.074 });
+    return;
+  }
+
+  if (mode === 'red_toolbox_power_tools') {
+    b.addBox(-w * 0.2, 0.12, 0, 0.44, 0.22, 0.24, { materialRole: 'safetyRed', layer: 'body' });
+    b.addBox(-w * 0.2, 0.25, 0, 0.24, 0.035, 0.035, { materialRole: 'chrome', layer: 'detail' });
+    // Cordless drill + hammer + tape measure right
+    b.addBox(w * 0.24, 0.14, 0.06, 0.18, 0.06, 0.06, { materialRole: 'warningYellow', layer: 'body' });
+    b.addBox(w * 0.21, 0.065, 0.06, 0.045, 0.11, 0.055, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(w * 0.22, 0.015, -0.1, 0.28, 0.024, 0.035, { materialRole: 'wood', layer: 'detail' });
+    b.addBox(w * 0.33, 0.02, -0.1, 0.04, 0.04, 0.09, { materialRole: 'chrome', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'paint_cans_roller_duct_tape') {
+    b.addCylinder(-w * 0.26, 0.1, 0, 0.09, 0.09, 0.2, 12, 'y', 'chrome', 'body');
+    b.addCylinder(0, 0.1, -0.08, 0.09, 0.09, 0.2, 12, 'y', 'accent', 'body');
+    b.addBox(w * 0.24, 0.02, 0.04, 0.24, 0.038, 0.32, { materialRole: 'darkMetal', layer: 'body' });
+    b.addCylinder(w * 0.24, 0.055, 0, 0.028, 0.028, 0.2, 10, 'x', 'whiteTrim', 'detail');
+    b.addPrismRing(-w * 0.12, 0.025, 0.16, 0.065, 0.038, 0.048, 12, 'y', 'chrome', 'detail');
+    return;
+  }
+
+  if (mode === 'garage_car_jack_spare_tire') {
+    b.addBox(-w * 0.26, 0.08, 0, 0.24, 0.14, 0.56, { materialRole: 'safetyRed', layer: 'body' });
+    b.addPipeSegment(-w * 0.26, 0.14, -0.22, -w * 0.26, 0.86, -0.46, 0.016, 7, 'chrome', 'detail');
+    // Spare tire + cord reel
+    b.addPrismRing(w * 0.22, 0.32, 0, 0.32, 0.17, 0.22, 14, 'z', 'rubber', 'body');
+    b.addCylinder(w * 0.22, 0.32, 0, 0.17, 0.17, 0.14, 12, 'z', 'chrome', 'detail');
+    b.addCylinder(0.02, 0.18, 0.22, 0.12, 0.12, 0.1, 10, 'z', 'warningYellow', 'detail');
+    return;
+  }
+
+  if (mode === 'coat_hat_tree_umbrella') {
+    b.addCylinder(0, 0.025, 0, 0.22, 0.26, 0.05, 10, 'y', 'wood', 'body');
+    b.addCylinder(0, 0.88, 0, 0.028, 0.04, 1.72, 10, 'y', 'wood', 'body');
+    // Cowboy hat brim & baseball cap on pegs
+    b.addCylinder(-0.14, 1.62, 0.06, 0.14, 0.14, 0.02, 12, 'y', 'secondary', 'detail');
+    b.addCylinder(-0.14, 1.67, 0.06, 0.075, 0.088, 0.085, 10, 'y', 'secondary', 'detail');
+    b.addCylinder(0.14, 1.48, 0.08, 0.085, 0.085, 0.09, 10, 'y', 'safetyRed', 'detail');
+    // Open canopy umbrella resting beside stand
+    b.addCylinder(0.28, 0.36, 0.18, 0.01, 0.01, 0.72, 6, 'y', 'darkMetal', 'detail');
+    b.addCone(0.28, 0.64, 0.18, 0.36, 0.18, 12, 'accent', 'body');
+    return;
+  }
+
+  // lunchbox_thermos_purse_clutter (surface_placed)
+  b.addChamferBox(-w * 0.24, 0.1, 0, 0.24, 0.18, 0.16, 0.02, { materialRole: 'safetyRed', layer: 'body' });
+  b.addCylinder(-0.02, 0.14, -0.02, 0.042, 0.044, 0.28, 10, 'y', 'chrome', 'detail');
+  b.addChamferBox(w * 0.24, 0.12, 0.02, 0.26, 0.22, 0.12, 0.018, { materialRole: 'wood', layer: 'body' });
+  if (lit) {
+    objCreateSignPlane(group, 'Lunch', 0.14, 0.08, '#ffffff', '#b82525', { x: -w * 0.24, y: 0.1, z: 0.085 });
+  }
+}
+
+function srcBuildPetAndKidItems(group, cfg, b, mats, meta) {
+  const mode = cfg.petKidStyle || 'multi_tier_cat_tree';
+  const w = clamp(cfg.width || 0.88, 0.36, 1.65);
+  const h = clamp(cfg.height || 1.38, 0.26, 1.75);
+  const d = clamp(cfg.depth || 0.68, 0.32, 1.25);
+  meta.interaction = { interactable: true, actionType: 'interact_pet_or_toy' };
+
+  if (mode === 'multi_tier_cat_tree') {
+    b.addBox(0, 0.025, 0, w * 0.86, 0.05, d * 0.84, { materialRole: 'carpet', layer: 'body' });
+    b.addCylinder(-w * 0.22, 0.34, 0, 0.055, 0.055, 0.58, 10, 'y', 'secondary', 'body');
+    b.addCylinder(w * 0.22, 0.28, 0.1, 0.055, 0.055, 0.46, 10, 'y', 'secondary', 'body');
+    b.addBox(0, 0.66, 0, w * 0.72, 0.045, d * 0.64, { materialRole: 'carpet', layer: 'body' });
+    b.addBox(-w * 0.16, 0.88, -0.06, 0.34, 0.34, 0.34, { materialRole: 'carpet', layer: 'body' });
+    b.addCylinder(-w * 0.16, 0.88, 0.115, 0.1, 0.1, 0.02, 12, 'z', 'darkMetal', 'detail');
+    b.addCylinder(w * 0.2, 1.0, 0.08, 0.05, 0.05, 0.66, 10, 'y', 'secondary', 'body');
+    b.addCylinder(w * 0.2, 1.36, 0.08, 0.2, 0.18, 0.09, 12, 'y', 'carpet', 'detail');
+    return;
+  }
+
+  if (mode === 'wire_dog_crate_pet_bed') {
+    b.addBox(-w * 0.22, 0.34, 0, w * 0.54, 0.64, d * 0.84, { materialRole: 'glass', layer: 'detail' });
+    b.addBox(-w * 0.22, 0.03, 0, w * 0.56, 0.04, d * 0.86, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(-w * 0.22, 0.66, 0, w * 0.56, 0.025, d * 0.86, { materialRole: 'darkMetal', layer: 'detail' });
+    // Plush bolster dog bed right
+    b.addCylinder(w * 0.3, 0.07, 0.06, 0.26, 0.28, 0.14, 12, 'y', 'upholstery', 'body');
+    b.addBox(w * 0.3, 0.09, 0.08, 0.14, 0.035, 0.045, { materialRole: 'whiteTrim', layer: 'detail', rotYDeg: 22 });
+    return;
+  }
+
+  if (mode === 'pet_bowls_litter_carrier') {
+    b.addBox(-w * 0.32, 0.08, 0.08, 0.38, 0.14, 0.2, { materialRole: 'wood', layer: 'body' });
+    b.addCylinder(-w * 0.4, 0.16, 0.08, 0.07, 0.06, 0.05, 10, 'y', 'chrome', 'detail');
+    b.addCylinder(-w * 0.24, 0.16, 0.08, 0.07, 0.06, 0.05, 10, 'y', 'chrome', 'detail');
+    b.addBox(0.02, 0.18, -0.06, 0.38, 0.34, 0.46, { materialRole: 'secondary', layer: 'body' });
+    b.addChamferBox(w * 0.32, 0.18, 0, 0.34, 0.34, 0.48, 0.024, { materialRole: 'accent', layer: 'body' });
+    b.addBox(w * 0.32, 0.18, 0.242, 0.22, 0.22, 0.018, { materialRole: 'darkMetal', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'baby_stroller_walker') {
+    const sx = -w * 0.24;
+    b.addCasterWheels(sx, 0, 0.44, 0.52, 0.075, 'rubber', 'darkMetal', 0);
+    b.addBox(sx, 0.44, 0, 0.44, 0.22, 0.52, { materialRole: 'accent', layer: 'body' });
+    b.addCylinder(sx, 0.68, -0.14, 0.22, 0.22, 0.44, 10, 'x', 'accent', 'detail');
+    b.addPipeSegment(sx - 0.2, 0.46, -0.22, sx - 0.2, 0.96, -0.4, 0.014, 6, 'chrome', 'detail');
+    b.addPipeSegment(sx + 0.2, 0.46, -0.22, sx + 0.2, 0.96, -0.4, 0.014, 6, 'chrome', 'detail');
+    // Infant walker right
+    b.addPrismRing(w * 0.28, 0.06, 0, 0.26, 0.21, 0.04, 12, 'y', 'whiteTrim', 'body');
+    b.addCylinder(w * 0.28, 0.42, 0, 0.22, 0.24, 0.05, 12, 'y', 'safetyRed', 'detail');
+    return;
+  }
+
+  if (mode === 'carved_wooden_rocking_horse') {
+    for (const rz of [-0.14, 0.14]) {
+      b.addBox(0, 0.04, rz, 0.92, 0.045, 0.04, { materialRole: 'wood', layer: 'body' });
+    }
+    b.addBox(-0.22, 0.24, 0, 0.048, 0.38, 0.24, { materialRole: 'wood', layer: 'body', rotZDeg: -14 });
+    b.addBox(0.22, 0.24, 0, 0.048, 0.38, 0.24, { materialRole: 'wood', layer: 'body', rotZDeg: 14 });
+    b.addChamferBox(0, 0.46, 0, 0.64, 0.2, 0.22, 0.03, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0.26, 0.64, 0, 0.16, 0.28, 0.14, { materialRole: 'wood', layer: 'body', rotZDeg: -22 });
+    b.addBox(0.35, 0.72, 0, 0.18, 0.11, 0.11, { materialRole: 'wood', layer: 'detail', rotZDeg: 28 });
+    b.addBox(0, 0.565, 0, 0.22, 0.03, 0.23, { materialRole: 'safetyRed', layer: 'detail' });
+    return;
+  }
+
+  if (mode === 'toy_chest_blocks_teddy') {
+    b.addBox(0, 0.24, 0, w * 0.68, 0.46, d * 0.68, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0.49, 0, w * 0.72, 0.048, d * 0.72, { materialRole: 'wood', layer: 'detail' });
+    // Painted alphabet blocks + plush teddy on lid
+    b.addBox(-w * 0.18, 0.555, 0.06, 0.09, 0.09, 0.09, { materialRole: 'safetyRed', layer: 'detail', rotYDeg: 18 });
+    b.addBox(-w * 0.06, 0.555, 0.06, 0.09, 0.09, 0.09, { materialRole: 'accent', layer: 'detail', rotYDeg: -10 });
+    b.addCylinder(w * 0.16, 0.61, -0.02, 0.08, 0.095, 0.18, 10, 'y', 'secondary', 'detail');
+    b.addCylinder(w * 0.16, 0.75, -0.02, 0.072, 0.072, 0.12, 10, 'y', 'secondary', 'detail');
+    return;
+  }
+
+  if (mode === 'wooden_toy_train_set') {
+    // Surface-placed wooden oval track + painted train engine
+    b.addPrismRing(0, 0.015, 0, w * 0.46, w * 0.36, 0.024, 16, 'y', 'wood', 'body');
+    b.addBox(0, 0.055, w * 0.41, 0.16, 0.065, 0.07, { materialRole: 'safetyRed', layer: 'detail' });
+    b.addCylinder(0.04, 0.085, w * 0.41, 0.028, 0.028, 0.09, 8, 'x', 'accent', 'detail');
+    b.addBox(-0.18, 0.055, w * 0.41, 0.13, 0.055, 0.065, { materialRole: 'warningYellow', layer: 'detail' });
+    return;
+  }
+
+  // red_wagon_tricycle_dollhouse
+  const wx = -w * 0.28;
+  b.addCasterWheels(wx, 0, 0.34, 0.48, 0.075, 'rubber', 'darkMetal', 0);
+  b.addBox(wx, 0.24, 0, 0.42, 0.16, 0.68, { materialRole: 'safetyRed', layer: 'body' });
+  b.addBox(w * 0.24, 0.42, -0.06, 0.62, 0.82, 0.36, { materialRole: 'whiteTrim', layer: 'body' });
+  b.addBox(w * 0.24, 0.88, -0.06, 0.68, 0.16, 0.42, { materialRole: 'accent', layer: 'detail' });
+  b.addBox(w * 0.24, 0.32, 0.125, 0.18, 0.22, 0.015, { materialRole: 'safetyRed', layer: 'detail' });
+}
+
+function registerSportsRecreationClutterFamilies() {
+  registerObjectFamily({
+    id: 'sports_balls_racks_goals',
+    categoryId: '27_sims_everyday_misc',
+    categories: ['27_sims_everyday_misc', '29_residential_household'],
+    subcategory: 'Sports, Camping & Recreation',
+    subcategories: ['Sports, Camping & Recreation', 'Gym, Fitness & Locker Room'],
+    label: 'Sports Balls, Racks, Goals & Hoops',
+    description: 'Rolling ball racks, football tees & bowling returns, golf club bags, bat & racket stands, portable and wall-mounted basketball hoops, soccer goals, and cornhole with putting green.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'wall_mounted'],
+    locationContext: 'both',
+    architecturalStyle: 'modern',
+    sizeClass: 'large',
+    functionalRole: 'recreation',
+    environmentTags: ['residential_interior', 'gym', 'sports_field', 'garage', 'game_room'],
+    tags: ['sports', 'basketball', 'soccer', 'golf', 'bowling', 'tennis', 'cornhole', 'hoop'],
+    materialSlots: ['primary', 'accent', 'wood', 'chrome', 'glass', 'darkMetal', 'whiteTrim', 'rubber', 'safetyRed', 'warningYellow', 'signalGreen'],
+    schema: [
+      { group: 'Sports Equipment Type', tab: 'structure' },
+      {
+        key: 'sportsGearStyle',
+        label: 'Equipment Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'rolling_ball_cage_rack',
+        options: [
+          ['rolling_ball_cage_rack', 'Rolling Multi-Sport Ball Rack'],
+          ['football_tee_bowling_return', 'Football Tee & Bowling Ball Return'],
+          ['pro_golf_bag_clubs', 'Pro Golf Bag Full of Clubs'],
+          ['bats_rackets_hockey_rack', 'Bats, Rackets & Hockey Stick Rack'],
+          ['portable_driveway_hoop', 'Portable Driveway Basketball Hoop'],
+          ['wall_mounted_basketball_hoop', 'Wall-Mounted Basketball Backboard'],
+          ['soccer_hockey_goal_net', 'Regulation Soccer & Hockey Goal Net'],
+          ['cornhole_boards_putting_green', 'Cornhole Boards & Putting Green']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.48, max: 3.0, step: 0.04, unit: 'm', default: 1.18 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.24, max: 3.15, step: 0.04, unit: 'm', default: 1.24 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.28, max: 1.85, step: 0.04, unit: 'm', default: 0.78 },
+      { key: 'lampLit', label: 'Targets Active', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'rolling_sports_ball_cage_rack', label: 'Rolling Multi-Sport Ball Rack', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { sportsGearStyle: 'rolling_ball_cage_rack', width: 1.14, height: 1.28, depth: 0.54 } },
+      { id: 'football_tee_bowling_ball_return', label: 'Football Tee & Bowling Ball Return', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#784824', params: { sportsGearStyle: 'football_tee_bowling_return', width: 1.28, height: 0.78, depth: 0.84 } },
+      { id: 'pro_golf_bag_full_clubs', label: 'Pro Golf Bag Full of Clubs', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'modern_corporate', primaryColor: '#1f4d36', accentColor: '#c9a23f', params: { sportsGearStyle: 'pro_golf_bag_clubs', width: 0.54, height: 1.28, depth: 0.56 } },
+      { id: 'bats_rackets_hockey_stick_rack', label: 'Bats, Rackets & Hockey Stick Rack', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7a5230', params: { sportsGearStyle: 'bats_rackets_hockey_rack', width: 1.02, height: 1.32, depth: 0.44 } },
+      { id: 'portable_driveway_basketball_hoop', label: 'Portable Driveway Basketball Hoop', attachmentProfile: 'ground_standing', locationContext: 'exterior', paletteFamily: 'modern_corporate', params: { sportsGearStyle: 'portable_driveway_hoop', width: 1.38, height: 3.05, depth: 1.48 } },
+      { id: 'wall_mounted_basketball_hoop', label: 'Wall-Mounted Basketball Backboard', attachmentProfile: 'wall_mounted', locationContext: 'both', paletteFamily: 'modern_corporate', params: { sportsGearStyle: 'wall_mounted_basketball_hoop', width: 1.34, height: 1.02, depth: 0.78 } },
+      { id: 'soccer_hockey_goal_net', label: 'Regulation Soccer & Hockey Goal Net', attachmentProfile: 'ground_standing', locationContext: 'exterior', paletteFamily: 'clean_medical_office', params: { sportsGearStyle: 'soccer_hockey_goal_net', width: 2.35, height: 1.56, depth: 0.98 } },
+      { id: 'cornhole_boards_putting_green', label: 'Cornhole Boards & Putting Green', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'modern_corporate', woodColor: '#8c5c32', params: { sportsGearStyle: 'cornhole_boards_putting_green', width: 1.56, height: 0.76, depth: 1.76 } }
+    ],
+    buildGeometry: srcBuildSportsBallsRacksGoals
+  });
+
+  registerObjectFamily({
+    id: 'action_outdoor_camping_sports',
+    categoryId: '27_sims_everyday_misc',
+    categories: ['27_sims_everyday_misc', '29_residential_household'],
+    subcategory: 'Sports, Camping & Recreation',
+    subcategories: ['Sports, Camping & Recreation', 'Home Lighting, Decor & Clutter'],
+    label: 'Action Boards, Water, Winter & Camp Gear',
+    description: 'Skateboard & scooter racks, surfboard stands, kayaks with paddles, ski & snowboard racks, scuba dive kits, pitched dome camping tents, fishing tackle coolers, and archery targets.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    architecturalStyle: 'modern',
+    sizeClass: 'large',
+    functionalRole: 'recreation',
+    environmentTags: ['garage', 'campground', 'patio', 'sports_field', 'residential_interior'],
+    tags: ['skateboard', 'surfboard', 'kayak', 'skis', 'scuba', 'tent', 'fishing', 'archery'],
+    materialSlots: ['primary', 'accent', 'wood', 'chrome', 'glass', 'darkMetal', 'whiteTrim', 'safetyRed', 'warningYellow', 'signalGreen', 'lampGlow'],
+    schema: [
+      { group: 'Action & Camp Style', tab: 'structure' },
+      {
+        key: 'outdoorActionStyle',
+        label: 'Activity Rig',
+        type: 'select',
+        tab: 'structure',
+        default: 'skateboard_longboard_rack',
+        options: [
+          ['skateboard_longboard_rack', 'Skateboard, Longboard & Scooter Rack'],
+          ['surfboard_paddleboard_stand', 'Surfboard & Paddleboard Rack'],
+          ['recreation_kayak_canoe_paddle', 'Touring Kayak & Canoe With Paddle'],
+          ['skis_snowboard_sled_rack', 'Skis, Snowboard & Sled Rack'],
+          ['scuba_tank_fins_life_vest', 'Scuba Tank, Flippers & Life Vest'],
+          ['pitched_dome_camping_tent', 'Pitched Dome Tent & Camp Lantern'],
+          ['fishing_rods_tackle_cooler_chair', 'Fishing Rods, Tackle & Cooler'],
+          ['archery_bow_quiver_straw_target', 'Archery Bow & Straw Target']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.55, max: 2.9, step: 0.04, unit: 'm', default: 1.24 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.36, max: 1.95, step: 0.04, unit: 'm', default: 1.18 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.42, max: 2.25, step: 0.04, unit: 'm', default: 0.88 },
+      { key: 'lampLit', label: 'Camp Lantern Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'skateboard_longboard_scooter_rack', label: 'Skateboard, Longboard & Scooter Rack', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', woodColor: '#7a4f2b', params: { outdoorActionStyle: 'skateboard_longboard_rack', width: 1.08, height: 1.05, depth: 0.62 } },
+      { id: 'surfboard_paddleboard_stand', label: 'Surfboard & Stand-Up Paddleboard Rack', locationContext: 'both', paletteFamily: 'modern_corporate', woodColor: '#8c5c32', accentColor: '#1f88b8', params: { outdoorActionStyle: 'surfboard_paddleboard_stand', width: 0.98, height: 1.52, depth: 0.72 } },
+      { id: 'recreation_kayak_canoe_paddle', label: 'Touring Kayak & Canoe With Paddle', locationContext: 'both', paletteFamily: 'retro_arcade_90s_bright', params: { outdoorActionStyle: 'recreation_kayak_canoe_paddle', width: 2.68, height: 0.66, depth: 0.76 } },
+      { id: 'skis_snowboard_sled_rack', label: 'Skis, Poles, Snowboard & Sled Rack', locationContext: 'both', paletteFamily: 'modern_corporate', woodColor: '#754b29', params: { outdoorActionStyle: 'skis_snowboard_sled_rack', width: 1.16, height: 1.62, depth: 0.56 } },
+      { id: 'scuba_tank_fins_life_vest', label: 'Scuba Tank, Flippers & Snorkel Rig', locationContext: 'both', paletteFamily: 'retro_arcade_90s_bright', params: { outdoorActionStyle: 'scuba_tank_fins_life_vest', width: 0.96, height: 0.84, depth: 0.72 } },
+      { id: 'pitched_dome_camping_tent', label: 'Pitched Dome Tent & Camp Lantern', locationContext: 'exterior', paletteFamily: 'modern_corporate', accentColor: '#2d689c', params: { outdoorActionStyle: 'pitched_dome_camping_tent', width: 1.98, height: 1.44, depth: 1.96, lampLit: true } },
+      { id: 'fishing_rods_tackle_cooler_chair', label: 'Fishing Rods, Tackle Box & Ice Cooler', locationContext: 'both', paletteFamily: 'modern_corporate', woodColor: '#694022', params: { outdoorActionStyle: 'fishing_rods_tackle_cooler_chair', width: 1.24, height: 1.58, depth: 0.68 } },
+      { id: 'archery_bow_quiver_straw_target', label: 'Archery Bow, Quiver & Straw Target', locationContext: 'both', paletteFamily: 'modern_corporate', woodColor: '#7a5230', params: { outdoorActionStyle: 'archery_bow_quiver_straw_target', width: 0.92, height: 1.52, depth: 0.68 } }
+    ],
+    buildGeometry: srcBuildActionOutdoorCampingSports
+  });
+
+  registerObjectFamily({
+    id: 'sideline_gear_tools_clutter',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', '27_sims_everyday_misc'],
+    subcategory: 'Pets, Kids & Workshop Clutter',
+    subcategories: ['Pets, Kids & Workshop Clutter', 'Sports, Camping & Recreation', 'Home Lighting, Decor & Clutter'],
+    label: 'Sideline Gear, Tools & Everyday Carry',
+    description: 'Football pads stands, Gatorade sideline coolers, bleachers & scoreboards, red toolboxes & drills, paint cans, floor jacks & spare tires, hat coat trees, and lunchbox purses.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'surface_placed'],
+    locationContext: 'both',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'functional',
+    environmentTags: ['garage', 'sports_field', 'gym', 'residential_interior'],
+    tags: ['toolbox', 'power_tools', 'paint_cans', 'car_jack', 'spare_tire', 'coat_tree', 'cooler', 'bleacher'],
+    materialSlots: ['primary', 'secondary', 'accent', 'wood', 'chrome', 'darkMetal', 'whiteTrim', 'rubber', 'safetyRed', 'warningYellow'],
+    schema: [
+      { group: 'Gear, Tool & Carry Item', tab: 'structure' },
+      {
+        key: 'gearToolsStyle',
+        label: 'Clutter / Gear Style',
+        type: 'select',
+        tab: 'structure',
+        default: 'red_toolbox_power_tools',
+        options: [
+          ['football_helmet_pads_boxing', 'Football Helmet, Pads & Boxing Gear'],
+          ['sideline_beverage_cooler_cones', 'Sideline Beverage Cooler & Cones'],
+          ['stadium_scoreboard_bleacher', 'Stadium Scoreboard & Bleacher Bench'],
+          ['red_toolbox_power_tools', 'Red Metal Toolbox & Power Tools'],
+          ['paint_cans_roller_duct_tape', 'Paint Cans, Brush, Roller & Tape'],
+          ['garage_car_jack_spare_tire', 'Floor Car Jack, Spare Tire & Cables'],
+          ['coat_hat_tree_umbrella', 'Coat Tree With Hats, Cane & Umbrella'],
+          ['lunchbox_thermos_purse_clutter', 'Dome Lunchbox, Thermos & Purse']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.28, max: 2.2, step: 0.04, unit: 'm', default: 0.72 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.16, max: 1.95, step: 0.04, unit: 'm', default: 0.44 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.22, max: 1.25, step: 0.04, unit: 'm', default: 0.46 },
+      { key: 'lampLit', label: 'Labels & Display On', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'football_helmet_pads_boxing_stand', label: 'Football Helmet, Pads & Boxing Gear', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { gearToolsStyle: 'football_helmet_pads_boxing', width: 0.62, height: 1.42, depth: 0.52 } },
+      { id: 'sideline_beverage_cooler_cones', label: 'Sideline Beverage Cooler & Cones', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'retro_arcade_90s_bright', params: { gearToolsStyle: 'sideline_beverage_cooler_cones', width: 0.94, height: 1.08, depth: 0.68 } },
+      { id: 'stadium_scoreboard_bleacher_bench', label: 'Stadium Scoreboard & Bleacher Bench', attachmentProfile: 'ground_standing', locationContext: 'exterior', paletteFamily: 'modern_corporate', params: { gearToolsStyle: 'stadium_scoreboard_bleacher', width: 2.05, height: 1.92, depth: 1.02, lampLit: true } },
+      { id: 'red_toolbox_power_tools_set', label: 'Red Metal Toolbox & Power Tools', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#8c5e35', params: { gearToolsStyle: 'red_toolbox_power_tools', width: 0.84, height: 0.28, depth: 0.38 } },
+      { id: 'paint_cans_roller_duct_tape', label: 'Paint Cans, Brush, Roller & Tape', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { gearToolsStyle: 'paint_cans_roller_duct_tape', width: 0.72, height: 0.22, depth: 0.42 } },
+      { id: 'garage_car_jack_spare_tire', label: 'Floor Car Jack, Spare Tire & Cables', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { gearToolsStyle: 'garage_car_jack_spare_tire', width: 0.98, height: 0.88, depth: 0.72 } },
+      { id: 'coat_hat_tree_umbrella_cane', label: 'Coat Tree With Hats, Cane & Umbrella', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#6b4222', secondaryColor: '#b38d62', params: { gearToolsStyle: 'coat_hat_tree_umbrella', width: 0.86, height: 1.74, depth: 0.58 } },
+      { id: 'lunchbox_thermos_purse_clutter', label: 'Dome Lunchbox, Thermos & Handbag', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#5c361a', params: { gearToolsStyle: 'lunchbox_thermos_purse_clutter', width: 0.74, height: 0.28, depth: 0.28, lampLit: true } }
+    ],
+    buildGeometry: srcBuildSidelineGearToolsClutter
+  });
+
+  registerObjectFamily({
+    id: 'pet_and_kid_items',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', '27_sims_everyday_misc'],
+    subcategory: 'Pets, Kids & Workshop Clutter',
+    subcategories: ['Pets, Kids & Workshop Clutter', 'Home Lighting, Decor & Clutter'],
+    label: 'Pet Furnishings, Strollers & Kids Toys',
+    description: 'Cat trees & scratching posts, dog crates & plush beds, pet feeders & litter carriers, strollers & walkers, rocking horses, toy chests & teddy bears, wooden train sets, wagons, and dollhouses.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'surface_placed'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'decorative',
+    environmentTags: ['residential_interior', 'living_room', 'bedroom', 'playroom', 'pet_friendly'],
+    tags: ['pet', 'cat_tree', 'dog_crate', 'stroller', 'rocking_horse', 'toy_chest', 'teddy_bear', 'train', 'dollhouse'],
+    materialSlots: ['secondary', 'accent', 'wood', 'carpet', 'upholstery', 'chrome', 'glass', 'darkMetal', 'whiteTrim', 'rubber', 'safetyRed', 'warningYellow'],
+    schema: [
+      { group: 'Pet or Kid Item', tab: 'structure' },
+      {
+        key: 'petKidStyle',
+        label: 'Item Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'multi_tier_cat_tree',
+        options: [
+          ['multi_tier_cat_tree', 'Multi-Tier Cat Tree & Scratching Post'],
+          ['wire_dog_crate_pet_bed', 'Wire Dog Crate & Plush Pet Bed'],
+          ['pet_bowls_litter_carrier', 'Pet Bowls, Litter Box & Carrier'],
+          ['baby_stroller_walker', 'Baby Stroller & Infant Walker'],
+          ['carved_wooden_rocking_horse', 'Carved Wooden Rocking Horse'],
+          ['toy_chest_blocks_teddy', 'Toy Chest, Blocks & Teddy Bear'],
+          ['wooden_toy_train_set', 'Wooden Toy Train Oval Track Set'],
+          ['red_wagon_tricycle_dollhouse', 'Red Metal Wagon & Dollhouse']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.36, max: 1.65, step: 0.04, unit: 'm', default: 0.88 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.26, max: 1.75, step: 0.04, unit: 'm', default: 1.38 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.32, max: 1.25, step: 0.04, unit: 'm', default: 0.68 }
+    ],
+    presets: [
+      { id: 'multi_tier_cat_tree_condo', label: 'Multi-Tier Cat Tree & Scratching Post', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', carpetColor: '#cbbba6', secondaryColor: '#b89462', params: { petKidStyle: 'multi_tier_cat_tree', width: 0.72, height: 1.44, depth: 0.56 } },
+      { id: 'wire_dog_crate_plush_bed', label: 'Wire Dog Crate & Plush Pet Bed', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', upholsteryColor: '#687e91', params: { petKidStyle: 'wire_dog_crate_pet_bed', width: 1.24, height: 0.68, depth: 0.76 } },
+      { id: 'pet_bowls_litter_box_carrier', label: 'Pet Bowls, Litter Box & Travel Carrier', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'clean_medical_office', woodColor: '#8c5f35', secondaryColor: '#66717d', params: { petKidStyle: 'pet_bowls_litter_carrier', width: 1.18, height: 0.38, depth: 0.56 } },
+      { id: 'baby_stroller_folding_walker', label: 'Baby Stroller & Infant Walker', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'modern_corporate', accentColor: '#2d5c8a', params: { petKidStyle: 'baby_stroller_walker', width: 1.08, height: 0.98, depth: 0.68 } },
+      { id: 'carved_wooden_rocking_horse', label: 'Carved Wooden Rocking Horse', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#9c6334', params: { petKidStyle: 'carved_wooden_rocking_horse', width: 0.94, height: 0.78, depth: 0.38 } },
+      { id: 'toy_chest_blocks_teddy_bear', label: 'Toy Chest, Alphabet Blocks & Teddy', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#9c6c3e', secondaryColor: '#b57b42', params: { petKidStyle: 'toy_chest_blocks_teddy', width: 0.88, height: 0.84, depth: 0.54 } },
+      { id: 'wooden_toy_train_oval_set', label: 'Wooden Toy Train Oval Track Set', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', woodColor: '#b8864f', params: { petKidStyle: 'wooden_toy_train_set', width: 0.78, height: 0.14, depth: 0.78 } },
+      { id: 'red_wagon_tricycle_dollhouse', label: 'Red Metal Wagon & Victorian Dollhouse', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'retro_arcade_90s_bright', params: { petKidStyle: 'red_wagon_tricycle_dollhouse', width: 1.24, height: 0.96, depth: 0.78 } }
+    ],
+    buildGeometry: srcBuildPetAndKidItems
+  });
+}
+
+  // --- Module: generators/architecture-stairs-platforms-railings.js ---
+function aspAddSlopedRailSegment(b, x, y0, z0, y1, z1, railH, postCount, postRole = 'frame', railRole = 'accent', glassInfill = false) {
+  const count = Math.max(2, postCount);
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    const py = y0 + (y1 - y0) * t;
+    const pz = z0 + (z1 - z0) * t;
+    b.addCylinder(x, py + railH * 0.5, pz, 0.022, 0.024, railH, 8, 'y', postRole, 'detail');
+  }
+  b.addPipeSegment(x, y0 + railH, z0, x, y1 + railH, z1, 0.026, 8, railRole, 'detail');
+  b.addPipeSegment(x, y0 + railH * 0.52, z0, x, y1 + railH * 0.52, z1, 0.014, 6, postRole, 'detail');
+  if (glassInfill) {
+    const spanZ = z1 - z0;
+    const spanY = y1 - y0;
+    const len = Math.hypot(spanY, spanZ);
+    const angleDeg = (Math.atan2(spanY, -spanZ) * 180) / Math.PI;
+    b.addBox(x, (y0 + y1) * 0.5 + railH * 0.48, (z0 + z1) * 0.5, 0.016, railH * 0.72, len, {
+      materialRole: 'glass',
+      layer: 'detail',
+      rotXDeg: angleDeg
+    });
+  }
+}
+
+function aspBuildFlightSteps(b, cx, width, yStart, yEnd, zStart, zEnd, stepCount, opt = {}) {
+  const steps = Math.max(2, Math.round(stepCount));
+  const treadRole = opt.treadRole || 'secondary';
+  const riserRole = opt.riserRole || 'primary';
+  const stringerRole = opt.stringerRole || 'frame';
+  const nosingRole = opt.nosingRole || null;
+  const openRisers = Boolean(opt.openRisers);
+  const railSide = opt.railSide || 'both';
+  const railH = opt.railH || 0.96;
+
+  const dy = (yEnd - yStart) / steps;
+  const dz = (zEnd - zStart) / steps;
+  const stepDepth = Math.max(0.18, Math.abs(dz) * 1.06);
+  const treadT = Math.max(0.036, Math.min(0.075, dy * 0.28));
+
+  for (let i = 0; i < steps; i++) {
+    const topY = yStart + dy * (i + 1);
+    const cz = zStart + dz * (i + 0.5);
+    b.addBox(cx, topY - treadT * 0.5, cz, width, treadT, stepDepth, { materialRole: treadRole, layer: 'body' });
+    if (nosingRole) {
+      b.addBox(cx, topY + 0.004, cz + (dz < 0 ? stepDepth * 0.44 : -stepDepth * 0.44), width * 0.98, 0.014, 0.034, {
+        materialRole: nosingRole,
+        layer: 'detail'
+      });
+    }
+    if (!openRisers && i > 0) {
+      b.addBox(cx, topY - dy * 0.5, cz + (dz < 0 ? stepDepth * 0.44 : -stepDepth * 0.44), width * 0.96, dy, 0.035, {
+        materialRole: riserRole,
+        layer: 'body'
+      });
+    }
+  }
+
+  // Twin side stringers or central spine beam
+  if (opt.centerSpine) {
+    b.addPipeSegment(cx, yStart + 0.08, zStart, cx, yEnd - 0.08, zEnd, 0.085, 8, stringerRole, 'body');
+  } else {
+    b.addPipeSegment(cx - width * 0.48, yStart + 0.06, zStart, cx - width * 0.48, yEnd - 0.04, zEnd, 0.042, 6, stringerRole, 'body');
+    b.addPipeSegment(cx + width * 0.48, yStart + 0.06, zStart, cx + width * 0.48, yEnd - 0.04, zEnd, 0.042, 6, stringerRole, 'body');
+  }
+
+  const postCount = Math.max(2, Math.round(steps / 3) + 1);
+  if (railSide === 'both' || railSide === 'left') {
+    aspAddSlopedRailSegment(b, cx - width * 0.46, yStart, zStart, yEnd, zEnd, railH, postCount, opt.postRole || stringerRole, opt.railRole || 'accent', Boolean(opt.glassRail));
+  }
+  if (railSide === 'both' || railSide === 'right') {
+    aspAddSlopedRailSegment(b, cx + width * 0.46, yStart, zStart, yEnd, zEnd, railH, postCount, opt.postRole || stringerRole, opt.railRole || 'accent', Boolean(opt.glassRail));
+  }
+}
+
+function aspBuildModularStaircases(group, cfg, b, mats, meta) {
+  const mode = cfg.stairStyle || 'straight_industrial_steel_stairs';
+  const w = clamp(cfg.width || 1.35, 0.8, 4.2);
+  const h = clamp(cfg.height || 3.0, 1.2, 5.2);
+  const d = clamp(cfg.depth || 3.6, 1.4, 6.4);
+  const stepCount = clamp(Math.round(cfg.stepCount || 12), 6, 22);
+  const railSide = cfg.railSide || 'both';
+  const includeLanding = cfg.includeLanding !== false;
+  meta.interaction = { interactable: true, actionType: 'climb_staircase' };
+
+  if (mode === 'straight_industrial_steel_stairs' || mode === 'exterior_steel_fire_escape_stairs') {
+    const isExt = mode === 'exterior_steel_fire_escape_stairs';
+    const landD = includeLanding ? clamp(d * 0.22, 0.72, 1.35) : 0;
+    const runStartZ = d * 0.5;
+    const runEndZ = -d * 0.5 + landD;
+    aspBuildFlightSteps(b, 0, w, 0, h, runStartZ, runEndZ, stepCount, {
+      openRisers: true,
+      treadRole: 'darkMetal',
+      stringerRole: isExt ? 'darkMetal' : 'frame',
+      nosingRole: isExt ? null : 'warningYellow',
+      postRole: isExt ? 'darkMetal' : 'warningYellow',
+      railRole: isExt ? 'safetyRed' : 'warningYellow',
+      railSide
+    });
+    if (landD > 0) {
+      b.addBox(0, h - 0.08, -d * 0.5 + landD * 0.5, w, 0.16, landD, { materialRole: 'frame', layer: 'body' });
+      b.addCylinder(-w * 0.44, (h - 0.16) * 0.5, -d * 0.5 + 0.08, 0.045, 0.048, Math.max(0.2, h - 0.16), 8, 'y', 'darkMetal', 'body');
+      b.addCylinder(w * 0.44, (h - 0.16) * 0.5, -d * 0.5 + 0.08, 0.045, 0.048, Math.max(0.2, h - 0.16), 8, 'y', 'darkMetal', 'body');
+      if (railSide === 'both' || railSide === 'left') {
+        b.addBox(-w * 0.46, h + 0.94, -d * 0.5 + landD * 0.5, 0.04, 0.04, landD, { materialRole: 'warningYellow', layer: 'detail' });
+      }
+      if (railSide === 'both' || railSide === 'right') {
+        b.addBox(w * 0.46, h + 0.94, -d * 0.5 + landD * 0.5, 0.04, 0.04, landD, { materialRole: 'warningYellow', layer: 'detail' });
+      }
+    }
+    meta.snapAnchors.push(
+      { id: 'stair_bottom_entry', socketType: 'walkway_edge', position: [0, 0, d * 0.5], normal: [0, 0, 1] },
+      { id: 'stair_top_exit', socketType: 'walkway_edge', position: [0, h, -d * 0.5], normal: [0, 0, -1] },
+      { id: 'stair_bottom_left', socketType: 'railing_post', position: [-w * 0.46, 0, d * 0.5], normal: [-1, 0, 0] },
+      { id: 'stair_bottom_right', socketType: 'railing_post', position: [w * 0.46, 0, d * 0.5], normal: [1, 0, 0] },
+      { id: 'stair_top_left', socketType: 'railing_post', position: [-w * 0.46, h, -d * 0.5], normal: [-1, 0, 0] },
+      { id: 'stair_top_right', socketType: 'railing_post', position: [w * 0.46, h, -d * 0.5], normal: [1, 0, 0] }
+    );
+    return;
+  }
+
+  if (mode === 'residential_hardwood_staircase') {
+    b.addTrapezoidBox(0, h * 0.46, 0, w * 0.94, d, w * 0.94, 0.25, h * 0.92, { materialRole: 'whiteTrim', layer: 'body', topOffsetZ: -d * 0.36 });
+    aspBuildFlightSteps(b, 0, w, 0, h, d * 0.5, -d * 0.5, stepCount, {
+      openRisers: false,
+      treadRole: 'wood',
+      riserRole: 'whiteTrim',
+      stringerRole: 'wood',
+      postRole: 'whiteTrim',
+      railRole: 'wood',
+      railSide
+    });
+    meta.snapAnchors.push(
+      { id: 'stair_bottom_entry', socketType: 'walkway_edge', position: [0, 0, d * 0.5], normal: [0, 0, 1] },
+      { id: 'stair_top_exit', socketType: 'walkway_edge', position: [0, h, -d * 0.5], normal: [0, 0, -1] },
+      { id: 'stair_bottom_left', socketType: 'railing_post', position: [-w * 0.46, 0, d * 0.5], normal: [-1, 0, 0] },
+      { id: 'stair_bottom_right', socketType: 'railing_post', position: [w * 0.46, 0, d * 0.5], normal: [1, 0, 0] }
+    );
+    return;
+  }
+
+  if (mode === 'floating_glass_modern_stairs') {
+    aspBuildFlightSteps(b, 0, w, 0, h, d * 0.5, -d * 0.5, stepCount, {
+      openRisers: true,
+      centerSpine: true,
+      treadRole: 'wood',
+      stringerRole: 'darkMetal',
+      postRole: 'chrome',
+      railRole: 'chrome',
+      glassRail: true,
+      railSide
+    });
+    meta.snapAnchors.push(
+      { id: 'stair_bottom_entry', socketType: 'walkway_edge', position: [0, 0, d * 0.5], normal: [0, 0, 1] },
+      { id: 'stair_top_exit', socketType: 'walkway_edge', position: [0, h, -d * 0.5], normal: [0, 0, -1] },
+      { id: 'stair_bottom_left', socketType: 'railing_post', position: [-w * 0.46, 0, d * 0.5], normal: [-1, 0, 0] },
+      { id: 'stair_top_left', socketType: 'railing_post', position: [-w * 0.46, h, -d * 0.5], normal: [-1, 0, 0] }
+    );
+    return;
+  }
+
+  if (mode === 'l_shaped_landing_staircase') {
+    const flightW = clamp(w * 0.46, 0.85, 1.75);
+    const halfH = h * 0.5;
+    const halfSteps = Math.max(3, Math.round(stepCount * 0.5));
+    const lowerX = -w * 0.25;
+    const landZ = -d * 0.5 + flightW * 0.5;
+
+    aspBuildFlightSteps(b, lowerX, flightW, 0, halfH, d * 0.5, landZ + flightW * 0.5, halfSteps, {
+      openRisers: false,
+      treadRole: 'wood',
+      riserRole: 'whiteTrim',
+      stringerRole: 'frame',
+      postRole: 'darkMetal',
+      railRole: 'brass',
+      railSide
+    });
+    // Corner mid landing + columns
+    b.addBox(lowerX, halfH - 0.08, landZ, flightW, 0.16, flightW, { materialRole: 'wood', layer: 'body' });
+    b.addSupportLegs(lowerX, 0, halfH - 0.16, flightW * 0.8, flightW * 0.8, 0.075, 'darkMetal', landZ);
+    // Upper flight turning +x along landZ
+    const runStartX = lowerX + flightW * 0.5;
+    const runEndX = w * 0.5;
+    const segLenX = Math.max(0.4, runEndX - runStartX);
+    for (let i = 0; i < halfSteps; i++) {
+      const sy = halfH + (halfH / halfSteps) * (i + 1);
+      const sx = runStartX + (segLenX / halfSteps) * (i + 0.5);
+      b.addBox(sx, sy - 0.025, landZ, segLenX / halfSteps * 1.05, 0.05, flightW, { materialRole: 'wood', layer: 'body' });
+    }
+    b.addPipeSegment(runStartX, halfH + 0.94, landZ + flightW * 0.46, runEndX, h + 0.94, landZ + flightW * 0.46, 0.024, 8, 'brass', 'detail');
+    meta.snapAnchors.push(
+      { id: 'stair_bottom_entry', socketType: 'walkway_edge', position: [lowerX, 0, d * 0.5], normal: [0, 0, 1] },
+      { id: 'mid_landing_edge', socketType: 'platform_edge', position: [lowerX - flightW * 0.5, halfH, landZ], normal: [-1, 0, 0] },
+      { id: 'stair_top_exit', socketType: 'walkway_edge', position: [runEndX, h, landZ], normal: [1, 0, 0] },
+      { id: 'stair_bottom_left', socketType: 'railing_post', position: [lowerX - flightW * 0.46, 0, d * 0.5], normal: [-1, 0, 0] }
+    );
+    return;
+  }
+
+  if (mode === 'u_shaped_switchback_staircase') {
+    const laneW = clamp(w * 0.45, 0.8, 1.8);
+    const halfH = h * 0.5;
+    const halfSteps = Math.max(3, Math.round(stepCount * 0.5));
+    const landD = clamp(d * 0.34, 0.85, 1.5);
+    const runStartZ = d * 0.5;
+    const landFrontZ = -d * 0.5 + landD;
+
+    aspBuildFlightSteps(b, -w * 0.26, laneW, 0, halfH, runStartZ, landFrontZ, halfSteps, {
+      openRisers: true,
+      treadRole: 'darkMetal',
+      stringerRole: 'frame',
+      nosingRole: 'warningYellow',
+      postRole: 'warningYellow',
+      railRole: 'warningYellow',
+      railSide
+    });
+    aspBuildFlightSteps(b, w * 0.26, laneW, halfH, h, landFrontZ, runStartZ, halfSteps, {
+      openRisers: true,
+      treadRole: 'darkMetal',
+      stringerRole: 'frame',
+      nosingRole: 'warningYellow',
+      postRole: 'warningYellow',
+      railRole: 'warningYellow',
+      railSide
+    });
+    b.addBox(0, halfH - 0.08, -d * 0.5 + landD * 0.5, w, 0.16, landD, { materialRole: 'frame', layer: 'body' });
+    b.addSupportLegs(0, 0, halfH - 0.16, w * 0.88, landD * 0.78, 0.07, 'darkMetal', -d * 0.5 + landD * 0.5);
+    b.addBox(0, halfH + 0.94, -d * 0.5 + 0.04, w * 0.96, 0.04, 0.04, { materialRole: 'warningYellow', layer: 'detail' });
+    meta.snapAnchors.push(
+      { id: 'stair_bottom_entry', socketType: 'walkway_edge', position: [-w * 0.26, 0, d * 0.5], normal: [0, 0, 1] },
+      { id: 'stair_top_exit', socketType: 'walkway_edge', position: [w * 0.26, h, d * 0.5], normal: [0, 0, 1] },
+      { id: 'mid_landing_edge', socketType: 'platform_edge', position: [0, halfH, -d * 0.5], normal: [0, 0, -1] },
+      { id: 'stair_bottom_left', socketType: 'railing_post', position: [-w * 0.48, 0, d * 0.5], normal: [-1, 0, 0] }
+    );
+    return;
+  }
+
+  if (mode === 'spiral_metal_loft_staircase') {
+    const rad = Math.max(0.65, Math.min(w, d) * 0.48);
+    b.addCylinder(0, h * 0.5 + 0.48, 0, 0.08, 0.09, h + 0.96, 12, 'y', 'darkMetal', 'body');
+    const railPts = [];
+    for (let i = 0; i < stepCount; i++) {
+      const t = (i + 1) / stepCount;
+      const sy = h * t;
+      const a = (i / stepCount) * Math.PI * 1.5;
+      const mx = Math.cos(a) * rad * 0.54;
+      const mz = Math.sin(a) * rad * 0.54;
+      b.addTrapezoidBox(mx, sy - 0.02, mz, rad * 0.42, 0.22, rad * 0.42, 0.36, 0.04, {
+        materialRole: 'frame',
+        layer: 'body',
+        rotYDeg: -(a * 180) / Math.PI
+      });
+      const rx = Math.cos(a) * rad * 0.92;
+      const rz = Math.sin(a) * rad * 0.92;
+      b.addCylinder(rx, sy + 0.46, rz, 0.015, 0.015, 0.92, 6, 'y', 'chrome', 'detail');
+      railPts.push([rx, sy + 0.92, rz]);
+    }
+    for (let i = 0; i < railPts.length - 1; i++) {
+      b.addPipeSegment(railPts[i][0], railPts[i][1], railPts[i][2], railPts[i + 1][0], railPts[i + 1][1], railPts[i + 1][2], 0.022, 6, 'accent', 'detail');
+    }
+    meta.snapAnchors.push(
+      { id: 'stair_bottom_entry', socketType: 'walkway_edge', position: [rad * 0.72, 0, 0.2], normal: [0, 0, 1] },
+      { id: 'stair_top_exit', socketType: 'walkway_edge', position: [0, h, -rad * 0.78], normal: [0, 0, -1] },
+      { id: 'spiral_center_post', socketType: 'column_base', position: [0, 0, 0], normal: [0, 1, 0] },
+      { id: 'stair_top_right', socketType: 'railing_post', position: [rad * 0.75, h, -rad * 0.5], normal: [1, 0, 0] }
+    );
+    return;
+  }
+
+  // grand_civic_marble_staircase
+  b.addTrapezoidBox(0, h * 0.46, 0, w * 0.96, d, w * 0.96, 0.32, h * 0.92, { materialRole: 'stone', layer: 'body', topOffsetZ: -d * 0.34 });
+  aspBuildFlightSteps(b, 0, w, 0, h, d * 0.5, -d * 0.5, stepCount, {
+    openRisers: false,
+    treadRole: 'stone',
+    riserRole: 'stone',
+    stringerRole: 'stone',
+    postRole: 'stone',
+    railRole: 'brass',
+    railSide
+  });
+  // Flared ceremonial carpet runner & entry marble plinths
+  b.addPipeSegment(0, 0.06, d * 0.5, 0, h + 0.03, -d * 0.5, 0.045, 6, 'safetyRed', 'detail');
+  b.addBox(-w * 0.48, 0.38, d * 0.5, 0.24, 0.76, 0.28, { materialRole: 'stone', layer: 'body' });
+  b.addBox(w * 0.48, 0.38, d * 0.5, 0.24, 0.76, 0.28, { materialRole: 'stone', layer: 'body' });
+  meta.snapAnchors.push(
+    { id: 'stair_bottom_entry', socketType: 'walkway_edge', position: [0, 0, d * 0.5], normal: [0, 0, 1] },
+    { id: 'stair_top_exit', socketType: 'walkway_edge', position: [0, h, -d * 0.5], normal: [0, 0, -1] },
+    { id: 'stair_bottom_left', socketType: 'railing_post', position: [-w * 0.48, 0.76, d * 0.5], normal: [-1, 0, 0] },
+    { id: 'stair_bottom_right', socketType: 'railing_post', position: [w * 0.48, 0.76, d * 0.5], normal: [1, 0, 0] }
+  );
+}
+
+function aspBuildModularPlatformsMezzanines(group, cfg, b, mats, meta) {
+  const mode = cfg.platformStyle || 'steel_ibeam_mezzanine_platform';
+  const w = clamp(cfg.width || 3.2, 1.2, 6.0);
+  const h = clamp(cfg.height || 2.6, 0.3, 4.2);
+  const d = clamp(cfg.depth || 3.2, 1.2, 6.0);
+  const deckT = clamp(cfg.deckThickness || 0.24, 0.12, 0.45);
+  const bracing = cfg.includeUnderBracing !== false;
+  meta.interaction = { interactable: true, actionType: 'stand_on_platform' };
+
+  if (mode === 'concrete_transit_boarding_platform') {
+    b.addBox(0, h * 0.5 - 0.02, 0, w * 0.92, h - 0.04, d * 0.92, { materialRole: 'concrete', layer: 'body' });
+    b.addBox(0, h - deckT * 0.5, 0, w, deckT, d, { materialRole: 'stone', layer: 'body' });
+    b.addBox(0, h + 0.006, d * 0.46, w, 0.012, 0.16, { materialRole: 'warningYellow', layer: 'detail' });
+  } else if (mode === 'wood_stage_riser_platform') {
+    b.addBox(0, (h - deckT) * 0.5, 0, w * 0.94, Math.max(0.05, h - deckT), d * 0.94, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, h - deckT * 0.5, 0, w, deckT, d, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, h - 0.03, 0, w + 0.03, 0.06, d + 0.03, { materialRole: 'brass', layer: 'detail' });
+  } else if (mode === 'glass_atrium_balcony_platform') {
+    b.addSupportLegs(0, 0, h - deckT, w * 0.88, d * 0.88, 0.1, 'chrome', 0);
+    b.addBox(0, h - deckT * 0.5, 0, w, deckT, d, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, h - 0.02, 0, w * 0.84, 0.04, d * 0.84, { materialRole: 'glass', layer: 'detail' });
+    b.addBox(0, h - deckT * 0.72, d * 0.505, w * 0.92, 0.03, 0.014, { materialRole: 'lampGlow', layer: 'detail' });
+  } else if (mode === 'tiered_auditorium_riser_deck') {
+    const tiers = 3;
+    for (let t = 0; t < tiers; t++) {
+      const th = (h / tiers) * (t + 1);
+      const td = d / tiers;
+      const tz = d * 0.5 - td * (t + 0.5);
+      b.addBox(0, th * 0.5, tz, w, th, td, { materialRole: 'primary', layer: 'body' });
+      b.addBox(0, th - 0.02, tz, w * 0.99, 0.04, td * 0.98, { materialRole: 'carpet', layer: 'detail' });
+      b.addBox(0, th + 0.005, tz + td * 0.48, w * 0.96, 0.012, 0.035, { materialRole: 'lampGlow', layer: 'detail' });
+    }
+  } else if (mode === 'octagonal_lookout_platform') {
+    const r = Math.min(w, d) * 0.5;
+    b.addSupportLegs(0, 0, h - deckT, r * 1.15, r * 1.15, 0.11, 'wood', 0);
+    b.addCylinder(0, h - deckT * 0.5, 0, r, r, deckT, 8, 'y', 'wood', 'body');
+    b.addPrismRing(0, h + 0.015, 0, r * 0.98, r * 0.92, 0.03, 8, 'y', 'brass', 'detail');
+  } else {
+    // steel_ibeam_mezzanine_platform / industrial_grate_landing_pad / catwalk_corner_junction_platform
+    const legH = Math.max(0.08, h - deckT);
+    const colSize = mode === 'industrial_grate_landing_pad' ? 0.085 : 0.12;
+    b.addSupportLegs(0, 0, legH, w * 0.88, d * 0.88, colSize, 'frame', 0);
+    b.addBox(0, h - deckT * 0.5, 0, w, deckT, d, { materialRole: 'darkMetal', layer: 'body' });
+    b.addBox(0, h - 0.02, 0, w * 0.94, 0.04, d * 0.94, { materialRole: mode === 'steel_ibeam_mezzanine_platform' ? 'concrete' : 'frame', layer: 'detail' });
+    b.addBox(0, h - deckT * 0.5, d * 0.506, w, deckT * 0.42, 0.014, { materialRole: 'warningYellow', layer: 'detail' });
+    if (bracing && legH > 0.6) {
+      b.addPipeSegment(-w * 0.44, 0.15, -d * 0.44, w * 0.44, legH - 0.05, -d * 0.44, 0.022, 6, 'frame', 'detail');
+      b.addPipeSegment(w * 0.44, 0.15, -d * 0.44, -w * 0.44, legH - 0.05, -d * 0.44, 0.022, 6, 'frame', 'detail');
+    }
+  }
+
+  meta.snapAnchors.push(
+    { id: 'edge_north', socketType: 'walkway_edge', position: [0, h, -d * 0.5], normal: [0, 0, -1] },
+    { id: 'edge_south', socketType: 'walkway_edge', position: [0, h, d * 0.5], normal: [0, 0, 1] },
+    { id: 'edge_east', socketType: 'walkway_edge', position: [w * 0.5, h, 0], normal: [1, 0, 0] },
+    { id: 'edge_west', socketType: 'walkway_edge', position: [-w * 0.5, h, 0], normal: [-1, 0, 0] },
+    { id: 'corner_nw', socketType: 'railing_post', position: [-w * 0.46, h, -d * 0.46], normal: [0, 1, 0] },
+    { id: 'corner_ne', socketType: 'railing_post', position: [w * 0.46, h, -d * 0.46], normal: [0, 1, 0] },
+    { id: 'corner_sw', socketType: 'railing_post', position: [-w * 0.46, h, d * 0.46], normal: [0, 1, 0] },
+    { id: 'corner_se', socketType: 'railing_post', position: [w * 0.46, h, d * 0.46], normal: [0, 1, 0] },
+    { id: 'surface_center', socketType: 'floor_surface', position: [0, h, 0], normal: [0, 1, 0] },
+    { id: 'base_center', socketType: 'column_base', position: [0, 0, 0], normal: [0, 1, 0] }
+  );
+}
+
+function aspBuildArchitecturalRailingsGuards(group, cfg, b, mats, meta) {
+  const mode = cfg.railingStyle || 'industrial_yellow_safety_railing';
+  const w = clamp(cfg.width || 2.0, 0.8, 4.8);
+  const h = clamp(cfg.height || 1.05, 0.75, 1.45);
+  const d = clamp(cfg.depth || 0.18, 0.08, 1.6);
+  const rise = clamp(cfg.slopeRise || 0, 0, 2.4);
+  const postCount = clamp(Math.round(cfg.postCount || 3), 2, 8);
+  meta.interaction = { interactable: false, actionType: 'safety_guardrail' };
+
+  if (mode === 'corner_90_mezzanine_guardrail') {
+    const legX = w * 0.5;
+    const legZ = Math.max(0.75, d);
+    // Corner post at [-w*0.5, 0, 0], arm X to [+w*0.5, 0, 0], arm Z to [-w*0.5, 0, +legZ]
+    for (let i = 0; i < postCount; i++) {
+      const px = -legX + (i / (postCount - 1)) * w;
+      b.addCylinder(px, h * 0.5, 0, 0.028, 0.03, h, 8, 'y', 'darkMetal', 'body');
+      b.addBox(px, 0.015, 0, 0.11, 0.03, 0.11, { materialRole: 'darkMetal', layer: 'detail' });
+    }
+    b.addPipeSegment(-legX, h, 0, legX, h, 0, 0.028, 8, 'warningYellow', 'detail');
+    b.addPipeSegment(-legX, h * 0.52, 0, legX, h * 0.52, 0, 0.018, 6, 'warningYellow', 'detail');
+    b.addCylinder(-legX, h * 0.5, legZ, 0.028, 0.03, h, 8, 'y', 'darkMetal', 'body');
+    b.addBox(-legX, 0.015, legZ, 0.11, 0.03, 0.11, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addPipeSegment(-legX, h, 0, -legX, h, legZ, 0.028, 8, 'warningYellow', 'detail');
+    b.addPipeSegment(-legX, h * 0.52, 0, -legX, h * 0.52, legZ, 0.018, 6, 'warningYellow', 'detail');
+    meta.snapAnchors.push(
+      { id: 'rail_left_end', socketType: 'handrail_join', position: [-legX, 0, legZ], normal: [0, 0, 1] },
+      { id: 'rail_right_end', socketType: 'handrail_join', position: [legX, 0, 0], normal: [1, 0, 0] },
+      { id: 'rail_top_left', socketType: 'handrail_join', position: [-legX, h, legZ], normal: [0, 0, 1] },
+      { id: 'rail_top_right', socketType: 'handrail_join', position: [legX, h, 0], normal: [1, 0, 0] },
+      { id: 'mount_base_center', socketType: 'deck_edge', position: [-legX, 0, 0], normal: [0, 1, 0] }
+    );
+    return;
+  }
+
+  if (mode === 'industrial_swing_safety_gate') {
+    b.addCylinder(-w * 0.5, h * 0.52, 0, 0.036, 0.04, h * 1.04, 8, 'y', 'darkMetal', 'body');
+    b.addCylinder(w * 0.5, h * 0.52, 0, 0.036, 0.04, h * 1.04, 8, 'y', 'darkMetal', 'body');
+    b.addBox(-w * 0.5, 0.018, 0, 0.14, 0.036, 0.14, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addBox(w * 0.5, 0.018, 0, 0.14, 0.036, 0.14, { materialRole: 'darkMetal', layer: 'detail' });
+    // Spring-hinged gate leaf angled 24 deg open
+    b.addPipeSegment(-w * 0.46, h * 0.92, 0.02, w * 0.36, h * 0.92, 0.34, 0.024, 8, 'warningYellow', 'detail');
+    b.addPipeSegment(-w * 0.46, h * 0.48, 0.02, w * 0.36, h * 0.48, 0.34, 0.02, 8, 'warningYellow', 'detail');
+    b.addPipeSegment(w * 0.36, h * 0.44, 0.34, w * 0.36, h * 0.94, 0.34, 0.022, 8, 'safetyRed', 'detail');
+    meta.snapAnchors.push(
+      { id: 'rail_left_end', socketType: 'handrail_join', position: [-w * 0.5, 0, 0], normal: [-1, 0, 0] },
+      { id: 'rail_right_end', socketType: 'handrail_join', position: [w * 0.5, 0, 0], normal: [1, 0, 0] },
+      { id: 'rail_top_left', socketType: 'handrail_join', position: [-w * 0.5, h, 0], normal: [-1, 0, 0] },
+      { id: 'rail_top_right', socketType: 'handrail_join', position: [w * 0.5, h, 0], normal: [1, 0, 0] },
+      { id: 'mount_base_center', socketType: 'deck_edge', position: [0, 0, 0], normal: [0, 1, 0] }
+    );
+    return;
+  }
+
+  // Horizontal or sloped along X axis [-w*0.5 -> +w*0.5], rising from y=0 to y=rise
+  const postRole = mode === 'industrial_yellow_safety_railing'
+    ? 'warningYellow'
+    : mode === 'hardwood_spindle_interior_rail'
+      ? 'wood'
+      : mode === 'wrought_iron_picket_balcony_rail'
+        ? 'darkMetal'
+        : 'chrome';
+  const topRole = mode === 'hardwood_spindle_interior_rail'
+    ? 'wood'
+    : mode === 'industrial_yellow_safety_railing'
+      ? 'warningYellow'
+      : mode === 'wrought_iron_picket_balcony_rail'
+        ? 'darkMetal'
+        : 'chrome';
+
+  for (let i = 0; i < postCount; i++) {
+    const t = i / (postCount - 1);
+    const px = -w * 0.5 + t * w;
+    const py = rise * t;
+    b.addCylinder(px, py + h * 0.5, 0, 0.026, 0.03, h, 8, 'y', postRole, 'body');
+    b.addBox(px, py + 0.015, 0, 0.11, 0.03, 0.11, { materialRole: 'darkMetal', layer: 'detail' });
+  }
+  b.addPipeSegment(-w * 0.5, h, 0, w * 0.5, rise + h, 0, 0.028, 8, topRole, 'detail');
+
+  if (mode === 'frameless_glass_mall_balustrade') {
+    b.addBox(0, 0.055, 0, w, 0.11, 0.075, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, rise * 0.5 + h * 0.52, 0, w * 0.96, h * 0.84, 0.018, {
+      materialRole: 'glass',
+      layer: 'detail',
+      rotZDeg: (Math.atan2(rise, w) * 180) / Math.PI
+    });
+  } else if (mode === 'stainless_cable_modern_railing') {
+    for (let c = 1; c <= 4; c++) {
+      const ch = h * (c * 0.18);
+      b.addPipeSegment(-w * 0.5, ch, 0, w * 0.5, rise + ch, 0, 0.007, 5, 'chrome', 'detail');
+    }
+  } else if (mode === 'wrought_iron_picket_balcony_rail' || mode === 'hardwood_spindle_interior_rail') {
+    const spindles = Math.max(4, Math.round(w * 6));
+    b.addPipeSegment(-w * 0.5, h * 0.12, 0, w * 0.5, rise + h * 0.12, 0, 0.018, 6, postRole, 'detail');
+    for (let s = 1; s < spindles; s++) {
+      const t = s / spindles;
+      const sx = -w * 0.5 + t * w;
+      const sy = rise * t;
+      b.addCylinder(sx, sy + h * 0.54, 0, 0.012, 0.012, h * 0.84, 6, 'y', postRole, 'detail');
+    }
+  } else {
+    // industrial_yellow_safety_railing or sloped_stair_handrail_segment
+    b.addPipeSegment(-w * 0.5, h * 0.54, 0, w * 0.5, rise + h * 0.54, 0, 0.02, 6, topRole, 'detail');
+    b.addBox(0, rise * 0.5 + 0.07, 0, w, 0.12, 0.02, {
+      materialRole: topRole,
+      layer: 'detail',
+      rotZDeg: (Math.atan2(rise, w) * 180) / Math.PI
+    });
+  }
+
+  meta.snapAnchors.push(
+    { id: 'rail_left_end', socketType: 'handrail_join', position: [-w * 0.5, 0, 0], normal: [-1, 0, 0] },
+    { id: 'rail_right_end', socketType: 'handrail_join', position: [w * 0.5, rise, 0], normal: [1, 0, 0] },
+    { id: 'rail_top_left', socketType: 'handrail_join', position: [-w * 0.5, h, 0], normal: [-1, 0, 0] },
+    { id: 'rail_top_right', socketType: 'handrail_join', position: [w * 0.5, rise + h, 0], normal: [1, 0, 0] },
+    { id: 'mount_base_center', socketType: 'deck_edge', position: [0, rise * 0.5, 0], normal: [0, 1, 0] }
+  );
+}
+
+function registerArchitectureStairsPlatformsRailingsFamilies() {
+  registerObjectFamily({
+    id: 'modular_staircases',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', '29_residential_household'],
+    subcategory: 'Staircases & Landings',
+    subcategories: ['Staircases & Landings'],
+    label: 'Modular Staircases & Landings',
+    description: 'Straight industrial steel, residential hardwood, floating glass cantilever, L-shaped landing, U-shaped switchback, spiral metal, grand marble, and fire escape staircases with snapping endpoints.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    architecturalStyle: 'modern',
+    sizeClass: 'large',
+    functionalRole: 'infrastructure',
+    environmentTags: ['commercial', 'residential_interior', 'warehouse', 'atrium', 'mezzanine', 'lobby'],
+    tags: ['staircase', 'stairs', 'landing', 'spiral', 'l_shaped', 'u_shaped', 'glass_stairs', 'fire_escape', 'snap'],
+    materialSlots: ['primary', 'secondary', 'accent', 'frame', 'wood', 'stone', 'glass', 'chrome', 'brass', 'darkMetal', 'whiteTrim', 'safetyRed', 'warningYellow'],
+    schema: [
+      { group: 'Staircase Configuration', tab: 'structure' },
+      {
+        key: 'stairStyle',
+        label: 'Staircase Style',
+        type: 'select',
+        tab: 'structure',
+        default: 'straight_industrial_steel_stairs',
+        options: [
+          ['straight_industrial_steel_stairs', 'Straight Industrial Steel Staircase'],
+          ['residential_hardwood_staircase', 'Residential Hardwood Staircase'],
+          ['floating_glass_modern_stairs', 'Modern Floating Glass Staircase'],
+          ['l_shaped_landing_staircase', 'L-Shaped Corner Landing Staircase'],
+          ['u_shaped_switchback_staircase', 'U-Shaped Switchback Staircase'],
+          ['spiral_metal_loft_staircase', 'Spiral Metal Loft Staircase'],
+          ['grand_civic_marble_staircase', 'Grand Civic Marble Staircase'],
+          ['exterior_steel_fire_escape_stairs', 'Exterior Steel Fire Escape Staircase']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.8, max: 4.2, step: 0.1, unit: 'm', default: 1.35 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 1.2, max: 5.2, step: 0.1, unit: 'm', default: 3.0 },
+      { key: 'depth', label: 'Depth / Run', type: 'range', tab: 'structure', min: 1.4, max: 6.4, step: 0.1, unit: 'm', default: 3.6 },
+      { key: 'stepCount', label: 'Step Count', type: 'range', tab: 'details', min: 6, max: 22, step: 1, unit: 'steps', default: 12 },
+      {
+        key: 'railSide',
+        label: 'Handrail Side',
+        type: 'select',
+        tab: 'details',
+        default: 'both',
+        options: [
+          ['both', 'Both Sides'],
+          ['left', 'Left Side Only'],
+          ['right', 'Right Side Only'],
+          ['none', 'Open / No Rails']
+        ]
+      },
+      { key: 'includeLanding', label: 'Include Top Landing', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'straight_steel_industrial', label: 'Straight Steel Industrial Stairs', locationContext: 'both', paletteFamily: 'industrial_alley', params: { stairStyle: 'straight_industrial_steel_stairs', width: 1.3, height: 3.0, depth: 3.8, stepCount: 12, railSide: 'both', includeLanding: true } },
+      { id: 'wood_residential_riser', label: 'Residential Hardwood Staircase', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7b4f2b', params: { stairStyle: 'residential_hardwood_staircase', width: 1.25, height: 2.9, depth: 3.6, stepCount: 12, railSide: 'both' } },
+      { id: 'floating_modern_cantilever', label: 'Modern Floating Glass Staircase', locationContext: 'interior', paletteFamily: 'clean_medical_office', woodColor: '#8d5b32', params: { stairStyle: 'floating_glass_modern_stairs', width: 1.45, height: 3.1, depth: 3.8, stepCount: 12, railSide: 'both' } },
+      { id: 'l_shaped_corner_landing', label: 'L-Shaped Corner Landing Stairs', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#80532e', params: { stairStyle: 'l_shaped_landing_staircase', width: 2.4, height: 3.2, depth: 2.8, stepCount: 12, railSide: 'both' } },
+      { id: 'u_shaped_switchback_flight', label: 'U-Shaped Switchback Staircase', locationContext: 'both', paletteFamily: 'industrial_alley', params: { stairStyle: 'u_shaped_switchback_staircase', width: 2.6, height: 3.4, depth: 2.6, stepCount: 14, railSide: 'both' } },
+      { id: 'spiral_helical_staircase', label: 'Spiral Metal Loft Staircase', locationContext: 'both', paletteFamily: 'modern_corporate', accentColor: '#2563a8', params: { stairStyle: 'spiral_metal_loft_staircase', width: 1.8, height: 3.2, depth: 1.8, stepCount: 12, railSide: 'both' } },
+      { id: 'grand_marble_monumental', label: 'Grand Civic Marble Staircase', locationContext: 'interior', paletteFamily: 'clean_medical_office', stoneColor: '#dfe2e7', params: { stairStyle: 'grand_civic_marble_staircase', width: 3.2, height: 3.2, depth: 4.4, stepCount: 14, railSide: 'both' } },
+      { id: 'concrete_fire_escape_stair', label: 'Exterior Steel Fire Escape Stairs', locationContext: 'exterior', paletteFamily: 'industrial_alley', params: { stairStyle: 'exterior_steel_fire_escape_stairs', width: 1.35, height: 3.4, depth: 3.8, stepCount: 12, railSide: 'both', includeLanding: true } }
+    ],
+    buildGeometry: aspBuildModularStaircases
+  });
+
+  registerObjectFamily({
+    id: 'modular_platforms_mezzanines',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', 'office_public_interiors'],
+    subcategory: 'Platforms & Mezzanines',
+    subcategories: ['Platforms & Mezzanines'],
+    label: 'Modular Platforms & Mezzanine Decks',
+    description: 'Steel I-beam mezzanines, concrete transit platforms, wood stage risers, glass atrium balconies, grate landings, tiered risers, octagonal decks, and corner junction hubs with snapping sockets.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    architecturalStyle: 'modern',
+    sizeClass: 'large',
+    functionalRole: 'infrastructure',
+    environmentTags: ['warehouse', 'atrium', 'mezzanine', 'subway_station', 'commercial', 'mall'],
+    tags: ['platform', 'mezzanine', 'landing', 'stage', 'riser', 'balcony', 'junction', 'snap'],
+    materialSlots: ['primary', 'frame', 'wood', 'concrete', 'stone', 'glass', 'chrome', 'brass', 'carpet', 'darkMetal', 'warningYellow', 'lampGlow'],
+    schema: [
+      { group: 'Platform Dimensions', tab: 'structure' },
+      {
+        key: 'platformStyle',
+        label: 'Platform Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'steel_ibeam_mezzanine_platform',
+        options: [
+          ['steel_ibeam_mezzanine_platform', 'Steel I-Beam Mezzanine Platform'],
+          ['concrete_transit_boarding_platform', 'Concrete Transit Boarding Platform'],
+          ['wood_stage_riser_platform', 'Hardwood Stage & Presentation Riser'],
+          ['glass_atrium_balcony_platform', 'Glass Atrium Balcony Platform'],
+          ['industrial_grate_landing_pad', 'Industrial Steel Grate Landing Pad'],
+          ['tiered_auditorium_riser_deck', 'Tiered Auditorium Riser Platform'],
+          ['octagonal_lookout_platform', 'Octagonal Observation Lookout Deck'],
+          ['catwalk_corner_junction_platform', 'Modular Corner Junction Platform']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 1.2, max: 6.0, step: 0.1, unit: 'm', default: 3.2 },
+      { key: 'height', label: 'Elevation Height', type: 'range', tab: 'structure', min: 0.3, max: 4.2, step: 0.1, unit: 'm', default: 2.6 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 1.2, max: 6.0, step: 0.1, unit: 'm', default: 3.2 },
+      { key: 'deckThickness', label: 'Deck Thickness', type: 'range', tab: 'details', min: 0.12, max: 0.45, step: 0.02, unit: 'm', default: 0.24 },
+      { key: 'includeUnderBracing', label: 'Include Steel Cross Bracing', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'steel_mezzanine_deck', label: 'Steel I-Beam Mezzanine Platform', locationContext: 'interior', paletteFamily: 'industrial_alley', params: { platformStyle: 'steel_ibeam_mezzanine_platform', width: 3.6, height: 3.0, depth: 3.2 } },
+      { id: 'concrete_loading_platform', label: 'Concrete Transit Boarding Platform', locationContext: 'both', paletteFamily: 'modern_corporate', params: { platformStyle: 'concrete_transit_boarding_platform', width: 4.4, height: 1.1, depth: 2.8 } },
+      { id: 'wood_stage_riser_deck', label: 'Hardwood Stage & Presentation Riser', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7a4d28', params: { platformStyle: 'wood_stage_riser_platform', width: 3.8, height: 0.6, depth: 2.6 } },
+      { id: 'glass_atrium_mezzanine', label: 'Glass Atrium Balcony Platform', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#c9edff', params: { platformStyle: 'glass_atrium_balcony_platform', width: 3.2, height: 3.0, depth: 2.8 } },
+      { id: 'grate_industrial_landing', label: 'Industrial Steel Grate Landing Pad', locationContext: 'both', paletteFamily: 'industrial_alley', params: { platformStyle: 'industrial_grate_landing_pad', width: 2.0, height: 2.6, depth: 2.0 } },
+      { id: 'tiered_amphitheater_riser', label: 'Tiered Auditorium Riser Platform', locationContext: 'interior', paletteFamily: 'modern_corporate', carpetColor: '#3a4966', params: { platformStyle: 'tiered_auditorium_riser_deck', width: 4.2, height: 1.2, depth: 3.4 } },
+      { id: 'octagonal_observation_deck', label: 'Octagonal Observation Lookout Deck', locationContext: 'both', paletteFamily: 'modern_corporate', woodColor: '#875731', params: { platformStyle: 'octagonal_lookout_platform', width: 3.4, height: 2.8, depth: 3.4 } },
+      { id: 'modular_corner_junction_pad', label: 'Modular Corner Junction Platform', locationContext: 'both', paletteFamily: 'industrial_alley', params: { platformStyle: 'catwalk_corner_junction_platform', width: 2.2, height: 2.8, depth: 2.2 } }
+    ],
+    buildGeometry: aspBuildModularPlatformsMezzanines
+  });
+
+  registerObjectFamily({
+    id: 'architectural_railings_guards',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', '04_street_furniture'],
+    subcategory: 'Railings & Guardrails',
+    subcategories: ['Railings & Guardrails'],
+    label: 'Architectural Railings & Safety Guardrails',
+    description: 'Safety yellow rails, frameless glass balustrades, stainless cable rails, wrought-iron balcony rails, hardwood spindles, sloped stair rails, corner returns, and swing gates.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'surface_placed'],
+    locationContext: 'both',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'safety',
+    environmentTags: ['atrium', 'mezzanine', 'warehouse', 'mall', 'commercial', 'residential_interior'],
+    tags: ['railing', 'guardrail', 'balustrade', 'glass_rail', 'handrail', 'safety_gate', 'snap'],
+    materialSlots: ['wood', 'glass', 'chrome', 'darkMetal', 'safetyRed', 'warningYellow'],
+    schema: [
+      { group: 'Railing Geometry', tab: 'structure' },
+      {
+        key: 'railingStyle',
+        label: 'Railing Style',
+        type: 'select',
+        tab: 'structure',
+        default: 'industrial_yellow_safety_railing',
+        options: [
+          ['industrial_yellow_safety_railing', 'Industrial Safety Yellow Railing'],
+          ['frameless_glass_mall_balustrade', 'Frameless Glass Mall Balustrade'],
+          ['stainless_cable_modern_railing', 'Stainless Cable Modern Railing'],
+          ['wrought_iron_picket_balcony_rail', 'Wrought-Iron Picket Balcony Railing'],
+          ['hardwood_spindle_interior_rail', 'Hardwood Spindle Interior Rail'],
+          ['sloped_stair_handrail_segment', 'Sloped Stair Handrail Segment'],
+          ['corner_90_mezzanine_guardrail', '90-Degree Corner Return Guardrail'],
+          ['industrial_swing_safety_gate', 'Industrial Self-Closing Safety Gate']
+        ]
+      },
+      { key: 'width', label: 'Run Length', type: 'range', tab: 'structure', min: 0.8, max: 4.8, step: 0.1, unit: 'm', default: 2.0 },
+      { key: 'height', label: 'Rail Height', type: 'range', tab: 'structure', min: 0.75, max: 1.45, step: 0.05, unit: 'm', default: 1.05 },
+      { key: 'depth', label: 'Return Depth', type: 'range', tab: 'structure', min: 0.08, max: 1.6, step: 0.05, unit: 'm', default: 0.18 },
+      { key: 'slopeRise', label: 'Slope Rise', type: 'range', tab: 'details', min: 0.0, max: 2.4, step: 0.1, unit: 'm', default: 0.0 },
+      { key: 'postCount', label: 'Post Count', type: 'range', tab: 'details', min: 2, max: 8, step: 1, unit: 'posts', default: 3 }
+    ],
+    presets: [
+      { id: 'industrial_safety_yellow_rail', label: 'Industrial Safety Yellow Railing', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'industrial_alley', params: { railingStyle: 'industrial_yellow_safety_railing', width: 2.2, height: 1.08, depth: 0.16, slopeRise: 0 } },
+      { id: 'frameless_glass_balustrade', label: 'Frameless Glass Mall Balustrade', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#cceeff', params: { railingStyle: 'frameless_glass_mall_balustrade', width: 2.4, height: 1.08, depth: 0.14, slopeRise: 0 } },
+      { id: 'horizontal_cable_modern_rail', label: 'Stainless Cable Modern Railing', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'modern_corporate', params: { railingStyle: 'stainless_cable_modern_railing', width: 2.2, height: 1.05, depth: 0.14, slopeRise: 0 } },
+      { id: 'ornate_wrought_iron_balcony', label: 'Wrought-Iron Picket Balcony Railing', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'modern_corporate', params: { railingStyle: 'wrought_iron_picket_balcony_rail', width: 2.2, height: 1.08, depth: 0.14, slopeRise: 0 } },
+      { id: 'hardwood_spindle_balustrade', label: 'Hardwood Spindle Interior Rail', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7d502a', params: { railingStyle: 'hardwood_spindle_interior_rail', width: 2.0, height: 1.02, depth: 0.16, slopeRise: 0 } },
+      { id: 'sloped_stair_handrail_run', label: 'Sloped Stair Handrail Segment', attachmentProfile: 'surface_placed', locationContext: 'both', paletteFamily: 'modern_corporate', params: { railingStyle: 'sloped_stair_handrail_segment', width: 2.4, height: 1.0, depth: 0.14, slopeRise: 1.4 } },
+      { id: 'corner_90_return_guardrail', label: '90-Degree Corner Return Guardrail', attachmentProfile: 'surface_placed', locationContext: 'both', paletteFamily: 'industrial_alley', params: { railingStyle: 'corner_90_mezzanine_guardrail', width: 1.6, height: 1.08, depth: 1.4, slopeRise: 0 } },
+      { id: 'safety_swing_access_gate', label: 'Industrial Self-Closing Safety Gate', attachmentProfile: 'surface_placed', locationContext: 'both', paletteFamily: 'industrial_alley', params: { railingStyle: 'industrial_swing_safety_gate', width: 1.2, height: 1.08, depth: 0.22, slopeRise: 0 } }
+    ],
+    buildGeometry: aspBuildArchitecturalRailingsGuards
+  });
+}
+
+  // --- Module: generators/architecture-catwalks-elevators-escalators.js ---
+function aceAddRailBarZ(b, x, deckY, z0, z1, railH, rolePost = 'frame', roleRail = 'warningYellow', isGlass = false) {
+  const len = Math.abs(z1 - z0);
+  const cz = (z0 + z1) * 0.5;
+  const posts = Math.max(2, Math.round(len / 1.2) + 1);
+  for (let i = 0; i < posts; i++) {
+    const pz = z0 + (z1 - z0) * (i / (posts - 1));
+    b.addCylinder(x, deckY + railH * 0.5, pz, 0.022, 0.024, railH, 8, 'y', rolePost, 'detail');
+  }
+  b.addBox(x, deckY + railH, cz, 0.04, 0.04, len, { materialRole: roleRail, layer: 'detail' });
+  b.addBox(x, deckY + 0.07, cz, 0.026, 0.14, len, { materialRole: roleRail, layer: 'detail' });
+  if (isGlass) {
+    b.addBox(x, deckY + railH * 0.5, cz, 0.016, railH * 0.78, len * 0.96, { materialRole: 'glass', layer: 'detail' });
+  } else {
+    b.addBox(x, deckY + railH * 0.52, cz, 0.024, 0.024, len, { materialRole: roleRail, layer: 'detail' });
+  }
+}
+
+function aceAddRailBarX(b, x0, x1, deckY, z, railH, rolePost = 'frame', roleRail = 'warningYellow') {
+  const len = Math.abs(x1 - x0);
+  const cx = (x0 + x1) * 0.5;
+  const posts = Math.max(2, Math.round(len / 1.2) + 1);
+  for (let i = 0; i < posts; i++) {
+    const px = x0 + (x1 - x0) * (i / (posts - 1));
+    b.addCylinder(px, deckY + railH * 0.5, z, 0.022, 0.024, railH, 8, 'y', rolePost, 'detail');
+  }
+  b.addBox(cx, deckY + railH, z, len, 0.04, 0.04, { materialRole: roleRail, layer: 'detail' });
+  b.addBox(cx, deckY + railH * 0.52, z, len, 0.024, 0.024, { materialRole: roleRail, layer: 'detail' });
+}
+
+function aceBuildCatwalksAndHangingWalkways(group, cfg, b, mats, meta) {
+  const mode = cfg.catwalkStyle || 'industrial_grate_straight_catwalk';
+  const w = clamp(cfg.width || 1.4, 0.9, 3.2);
+  const len = clamp(cfg.length || 4.0, 1.6, 8.0);
+  const railH = clamp(cfg.height || 1.12, 0.95, 2.4);
+  const dropH = clamp(cfg.dropHeight || 2.2, 0.8, 4.8);
+  const railSide = cfg.railSide || 'both';
+  const lit = cfg.lampLit !== false;
+  const isHanging = mode === 'ceiling_suspended_hanging_catwalk' ||
+    mode === 'hanging_cable_truss_catwalk' ||
+    mode === 'hanging_glass_atrium_skybridge' ||
+    mode === 'theater_hanging_lighting_catwalk';
+
+  meta.interaction = { interactable: true, actionType: 'walk_catwalk' };
+
+  if (isHanging) {
+    // Ceiling plates at y = 0, suspending deck downward into -y
+    const deckY = -dropH;
+    const isGlass = mode === 'hanging_glass_atrium_skybridge';
+    const isCable = mode === 'hanging_cable_truss_catwalk';
+    const isTheater = mode === 'theater_hanging_lighting_catwalk';
+    const deckRole = isGlass ? 'chrome' : isTheater ? 'darkMetal' : 'frame';
+    const railRole = isGlass ? 'chrome' : isTheater ? 'darkMetal' : 'warningYellow';
+
+    // Deck slab + grate/glass deck inlay
+    b.addBox(0, deckY - 0.09, 0, w, 0.18, len, { materialRole: deckRole, layer: 'body' });
+    b.addBox(0, deckY - 0.01, 0, w * 0.86, 0.025, len * 0.96, { materialRole: isGlass ? 'glass' : 'darkMetal', layer: 'detail' });
+
+    const pairCount = Math.max(2, Math.round(len / 2.2) + 1);
+    for (let i = 0; i < pairCount; i++) {
+      const hz = -len * 0.44 + (i / (pairCount - 1)) * (len * 0.88);
+      for (const side of [-1, 1]) {
+        const hx = side * (w * 0.48);
+        b.addBox(hx, -0.02, hz, 0.16, 0.04, 0.16, { materialRole: 'darkMetal', layer: 'detail' });
+        b.addCylinder(hx, -dropH * 0.5, hz, isCable ? 0.014 : 0.022, isCable ? 0.014 : 0.022, dropH, 8, 'y', 'chrome', 'body');
+        b.addCylinder(hx, deckY + 0.32, hz, 0.036, 0.036, 0.14, 8, 'y', 'brass', 'detail');
+        if (isCable && i < pairCount - 1) {
+          const nz = -len * 0.44 + ((i + 1) / (pairCount - 1)) * (len * 0.88);
+          b.addPipeSegment(hx, -0.04, hz, hx, deckY + 0.04, nz, 0.011, 5, 'chrome', 'detail');
+        }
+      }
+      if (isTheater) {
+        b.addCylinder(0, deckY - 0.24, hz, 0.024, 0.024, w + 0.5, 8, 'x', 'darkMetal', 'detail');
+        b.addCylinder(-w * 0.34, deckY - 0.34, hz, 0.065, 0.055, 0.16, 8, 'y', lit ? 'lampGlow' : 'darkMetal', 'detail');
+        b.addCylinder(w * 0.34, deckY - 0.34, hz, 0.065, 0.055, 0.16, 8, 'y', lit ? 'lampGlow' : 'darkMetal', 'detail');
+      } else if (lit && i % 2 === 0) {
+        b.addBox(0, deckY - 0.19, hz, w * 0.56, 0.025, 0.12, { materialRole: 'lampGlow', layer: 'detail' });
+      }
+    }
+
+    if (railSide === 'both' || railSide === 'left') {
+      aceAddRailBarZ(b, -w * 0.47, deckY, -len * 0.5, len * 0.5, railH, deckRole, railRole, isGlass);
+    }
+    if (railSide === 'both' || railSide === 'right') {
+      aceAddRailBarZ(b, w * 0.47, deckY, -len * 0.5, len * 0.5, railH, deckRole, railRole, isGlass);
+    }
+    if (lit) {
+      meta.lightSources.push({ id: 'hanging_catwalk_light', type: 'point', positionMeters: [0, deckY - 0.28, 0], color: '#ffe5a3', intensity: 1.35, rangeMeters: 5.0, enabled: true });
+    }
+    meta.snapAnchors.push(
+      { id: 'catwalk_end_north', socketType: 'walkway_edge', position: [0, deckY, -len * 0.5], normal: [0, 0, -1] },
+      { id: 'catwalk_end_south', socketType: 'walkway_edge', position: [0, deckY, len * 0.5], normal: [0, 0, 1] },
+      { id: 'ceiling_mount_nw', socketType: 'ceiling_hanger', position: [-w * 0.48, 0, -len * 0.44], normal: [0, 1, 0] },
+      { id: 'ceiling_mount_ne', socketType: 'ceiling_hanger', position: [w * 0.48, 0, -len * 0.44], normal: [0, 1, 0] },
+      { id: 'ceiling_mount_sw', socketType: 'ceiling_hanger', position: [-w * 0.48, 0, len * 0.44], normal: [0, 1, 0] },
+      { id: 'ceiling_mount_se', socketType: 'ceiling_hanger', position: [w * 0.48, 0, len * 0.44], normal: [0, 1, 0] }
+    );
+    return;
+  }
+
+  // Ground-standing catwalk decks (elevated to dropH)
+  const deckY = dropH;
+  if (mode === 'industrial_grate_straight_catwalk') {
+    b.addSupportLegs(0, 0, deckY - 0.16, w * 0.88, len * 0.84, 0.08, 'darkMetal', 0);
+    b.addBox(0, deckY - 0.08, 0, w, 0.16, len, { materialRole: 'frame', layer: 'body' });
+    b.addBox(0, deckY - 0.006, 0, w * 0.88, 0.02, len * 0.96, { materialRole: 'darkMetal', layer: 'detail' });
+    if (railSide === 'both' || railSide === 'left') aceAddRailBarZ(b, -w * 0.47, deckY, -len * 0.5, len * 0.5, railH, 'darkMetal', 'warningYellow');
+    if (railSide === 'both' || railSide === 'right') aceAddRailBarZ(b, w * 0.47, deckY, -len * 0.5, len * 0.5, railH, 'darkMetal', 'warningYellow');
+    meta.snapAnchors.push(
+      { id: 'catwalk_end_north', socketType: 'walkway_edge', position: [0, deckY, -len * 0.5], normal: [0, 0, -1] },
+      { id: 'catwalk_end_south', socketType: 'walkway_edge', position: [0, deckY, len * 0.5], normal: [0, 0, 1] },
+      { id: 'catwalk_base_center', socketType: 'column_base', position: [0, 0, 0], normal: [0, 1, 0] },
+      { id: 'catwalk_deck_center', socketType: 'floor_surface', position: [0, deckY, 0], normal: [0, 1, 0] }
+    );
+    return;
+  }
+
+  const armSpan = clamp(Math.max(w * 2.2, len * 0.72), 2.2, 5.2);
+  if (mode === 'catwalk_t_intersection_bridge') {
+    b.addSupportLegs(0, 0, deckY - 0.16, w * 0.88, w * 0.88, 0.08, 'darkMetal', 0);
+    b.addBox(0, deckY - 0.08, 0, armSpan, 0.16, w, { materialRole: 'frame', layer: 'body' });
+    b.addBox(0, deckY - 0.08, -armSpan * 0.25, w, 0.16, armSpan * 0.5, { materialRole: 'frame', layer: 'body' });
+    aceAddRailBarX(b, -armSpan * 0.5, armSpan * 0.5, deckY, w * 0.47, railH, 'darkMetal', 'warningYellow');
+    aceAddRailBarX(b, -armSpan * 0.5, -w * 0.48, deckY, -w * 0.47, railH, 'darkMetal', 'warningYellow');
+    aceAddRailBarX(b, w * 0.48, armSpan * 0.5, deckY, -w * 0.47, railH, 'darkMetal', 'warningYellow');
+    aceAddRailBarZ(b, -w * 0.47, deckY, -armSpan * 0.5, -w * 0.48, railH, 'darkMetal', 'warningYellow');
+    aceAddRailBarZ(b, w * 0.47, deckY, -armSpan * 0.5, -w * 0.48, railH, 'darkMetal', 'warningYellow');
+    meta.snapAnchors.push(
+      { id: 'catwalk_end_north', socketType: 'walkway_edge', position: [0, deckY, -armSpan * 0.5], normal: [0, 0, -1] },
+      { id: 'catwalk_end_west', socketType: 'walkway_edge', position: [-armSpan * 0.5, deckY, 0], normal: [-1, 0, 0] },
+      { id: 'catwalk_end_east', socketType: 'walkway_edge', position: [armSpan * 0.5, deckY, 0], normal: [1, 0, 0] },
+      { id: 'catwalk_deck_center', socketType: 'floor_surface', position: [0, deckY, 0], normal: [0, 1, 0] }
+    );
+    return;
+  }
+
+  if (mode === 'catwalk_fourway_cross_hub') {
+    b.addSupportLegs(0, 0, deckY - 0.16, w * 0.88, w * 0.88, 0.085, 'darkMetal', 0);
+    b.addBox(0, deckY - 0.08, 0, armSpan, 0.16, w, { materialRole: 'frame', layer: 'body' });
+    b.addBox(0, deckY - 0.08, 0, w, 0.16, armSpan, { materialRole: 'frame', layer: 'body' });
+    for (const side of [-1, 1]) {
+      aceAddRailBarZ(b, side * w * 0.47, deckY, -armSpan * 0.5, -w * 0.48, railH, 'darkMetal', 'warningYellow');
+      aceAddRailBarZ(b, side * w * 0.47, deckY, w * 0.48, armSpan * 0.5, railH, 'darkMetal', 'warningYellow');
+      aceAddRailBarX(b, -armSpan * 0.5, -w * 0.48, deckY, side * w * 0.47, railH, 'darkMetal', 'warningYellow');
+      aceAddRailBarX(b, w * 0.48, armSpan * 0.5, deckY, side * w * 0.47, railH, 'darkMetal', 'warningYellow');
+    }
+    meta.snapAnchors.push(
+      { id: 'catwalk_end_north', socketType: 'walkway_edge', position: [0, deckY, -armSpan * 0.5], normal: [0, 0, -1] },
+      { id: 'catwalk_end_south', socketType: 'walkway_edge', position: [0, deckY, armSpan * 0.5], normal: [0, 0, 1] },
+      { id: 'catwalk_end_east', socketType: 'walkway_edge', position: [armSpan * 0.5, deckY, 0], normal: [1, 0, 0] },
+      { id: 'catwalk_end_west', socketType: 'walkway_edge', position: [-armSpan * 0.5, deckY, 0], normal: [-1, 0, 0] }
+    );
+    return;
+  }
+
+  // catwalk_l_corner_turn_span
+  b.addSupportLegs(0, 0, deckY - 0.16, w * 0.85, w * 0.85, 0.08, 'darkMetal', 0);
+  b.addBox(armSpan * 0.25, deckY - 0.08, 0, armSpan * 0.5 + w * 0.5, 0.16, w, { materialRole: 'frame', layer: 'body' });
+  b.addBox(0, deckY - 0.08, armSpan * 0.25, w, 0.16, armSpan * 0.5 + w * 0.5, { materialRole: 'frame', layer: 'body' });
+  aceAddRailBarZ(b, -w * 0.47, deckY, -w * 0.47, armSpan * 0.5, railH, 'darkMetal', 'warningYellow');
+  aceAddRailBarX(b, -w * 0.47, armSpan * 0.5, deckY, -w * 0.47, railH, 'darkMetal', 'warningYellow');
+  meta.snapAnchors.push(
+    { id: 'catwalk_end_south', socketType: 'walkway_edge', position: [0, deckY, armSpan * 0.5], normal: [0, 0, 1] },
+    { id: 'catwalk_end_east', socketType: 'walkway_edge', position: [armSpan * 0.5, deckY, 0], normal: [1, 0, 0] },
+    { id: 'catwalk_corner_pivot', socketType: 'column_base', position: [0, 0, 0], normal: [0, 1, 0] },
+    { id: 'catwalk_deck_center', socketType: 'floor_surface', position: [0, deckY, 0], normal: [0, 1, 0] }
+  );
+}
+
+function aceAddEscalatorTruss(b, cx, w, h, len, opt = {}) {
+  const isFlat = Boolean(opt.isFlat);
+  const steps = isFlat ? 14 : Math.max(10, Math.round(h * 4.5));
+  const treadRole = opt.treadRole || 'darkMetal';
+  const bodyRole = opt.bodyRole || 'chrome';
+  const trimRole = opt.trimRole || 'warningYellow';
+  const glassSides = opt.glassSides !== false;
+  const lit = opt.lit !== false;
+
+  // Under-truss sloped beam + bottom/top comb landing decks
+  b.addBox(cx, 0.09, len * 0.42, w, 0.18, 0.72, { materialRole: bodyRole, layer: 'body' });
+  b.addBox(cx, h - 0.09, -len * 0.42, w, 0.18, 0.72, { materialRole: bodyRole, layer: 'body' });
+  if (h > 0.4) {
+    b.addSupportLegs(cx, 0, h - 0.18, w * 0.84, 0.52, 0.09, 'frame', -len * 0.42);
+  }
+  const slopeAngleDeg = isFlat ? 0 : (Math.atan2(h, len * 0.76) * 180) / Math.PI;
+  const diagLen = Math.hypot(h, len * 0.76);
+  b.addBox(cx, h * 0.45 + 0.08, 0, w * 0.94, 0.24, diagLen, { materialRole: bodyRole, layer: 'body', rotXDeg: -slopeAngleDeg });
+
+  for (let i = 0; i < steps; i++) {
+    const t = (i + 0.5) / steps;
+    const sy = isFlat ? 0.16 : h * t;
+    const sz = len * 0.36 - t * (len * 0.72);
+    b.addBox(cx, sy - 0.015, sz, w * 0.8, 0.036, (len * 0.72) / steps * 0.95, { materialRole: treadRole, layer: 'detail' });
+    if (i % 2 === 0) {
+      b.addBox(cx, sy + 0.005, sz + 0.04, w * 0.76, 0.01, 0.025, { materialRole: trimRole, layer: 'detail' });
+    }
+  }
+
+  for (const side of [-1, 1]) {
+    const bx = cx + side * (w * 0.47);
+    if (glassSides) {
+      b.addBox(bx, h * 0.5 + 0.48, 0, 0.022, 0.88, diagLen * 0.92, { materialRole: 'glass', layer: 'detail', rotXDeg: -slopeAngleDeg });
+    } else {
+      b.addBox(bx, h * 0.5 + 0.48, 0, 0.032, 0.88, diagLen * 0.92, { materialRole: bodyRole, layer: 'body', rotXDeg: -slopeAngleDeg });
+    }
+    b.addBox(bx, h * 0.5 + 0.94, 0, 0.068, 0.055, diagLen + 0.32, { materialRole: 'darkMetal', layer: 'detail', rotXDeg: -slopeAngleDeg });
+    b.addCylinder(bx, 0.54, len * 0.47, 0.035, 0.035, 0.72, 8, 'y', 'darkMetal', 'detail');
+    b.addCylinder(bx, h + 0.54, -len * 0.47, 0.035, 0.035, 0.72, 8, 'y', 'darkMetal', 'detail');
+    b.addBox(bx, 0.58, len * 0.52, 0.04, 0.1, 0.04, { materialRole: lit ? (opt.neon ? 'neonGlow' : 'signalGreen') : 'darkMetal', layer: 'detail' });
+  }
+}
+
+function aceBuildEscalatorsMovingWalkways(group, cfg, b, mats, meta) {
+  const mode = cfg.escalatorStyle || 'glass_mall_single_escalator';
+  const w = clamp(cfg.width || 1.4, 1.0, 3.6);
+  const h = clamp(cfg.height || 3.4, 0.9, 5.4);
+  const len = clamp(cfg.length || 6.4, 3.2, 9.6);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'ride_escalator' };
+
+  if (mode === 'dual_parallel_mall_escalators') {
+    const laneW = clamp(w * 0.46, 0.95, 1.55);
+    aceAddEscalatorTruss(b, -w * 0.26, laneW, h, len, { bodyRole: 'chrome', glassSides: true, lit });
+    aceAddEscalatorTruss(b, w * 0.26, laneW, h, len, { bodyRole: 'chrome', glassSides: true, lit });
+    meta.snapAnchors.push(
+      { id: 'escalator_left_entry', socketType: 'walkway_edge', position: [-w * 0.26, 0, len * 0.5], normal: [0, 0, 1] },
+      { id: 'escalator_right_entry', socketType: 'walkway_edge', position: [w * 0.26, 0, len * 0.5], normal: [0, 0, 1] },
+      { id: 'escalator_left_exit', socketType: 'walkway_edge', position: [-w * 0.26, h, -len * 0.5], normal: [0, 0, -1] },
+      { id: 'escalator_right_exit', socketType: 'walkway_edge', position: [w * 0.26, h, -len * 0.5], normal: [0, 0, -1] }
+    );
+    return;
+  }
+
+  if (mode === 'crisscross_atrium_escalators') {
+    const laneW = clamp(w * 0.44, 0.95, 1.45);
+    aceAddEscalatorTruss(b, -w * 0.26, laneW, h, len, { bodyRole: 'chrome', glassSides: true, lit });
+    // Reverse criss-cross X lane rising +z to -z vs -z to +z cleanly
+    b.addBox(w * 0.26, 0.09, -len * 0.42, laneW, 0.18, 0.72, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(w * 0.26, h - 0.09, len * 0.42, laneW, 0.18, 0.72, { materialRole: 'chrome', layer: 'body' });
+    b.addSupportLegs(w * 0.26, 0, h - 0.18, laneW * 0.84, 0.52, 0.09, 'frame', len * 0.42);
+    const diagLen = Math.hypot(h, len * 0.76);
+    const ang = (Math.atan2(h, len * 0.76) * 180) / Math.PI;
+    b.addBox(w * 0.26, h * 0.45 + 0.08, 0, laneW * 0.94, 0.24, diagLen, { materialRole: 'chrome', layer: 'body', rotXDeg: ang });
+    b.addBox(w * 0.26, h * 0.5 + 0.94, 0, laneW * 0.92, 0.05, diagLen + 0.3, { materialRole: 'darkMetal', layer: 'detail', rotXDeg: ang });
+    meta.snapAnchors.push(
+      { id: 'escalator_bottom_entry', socketType: 'walkway_edge', position: [-w * 0.26, 0, len * 0.5], normal: [0, 0, 1] },
+      { id: 'escalator_top_exit', socketType: 'walkway_edge', position: [-w * 0.26, h, -len * 0.5], normal: [0, 0, -1] },
+      { id: 'escalator_cross_entry', socketType: 'walkway_edge', position: [w * 0.26, 0, -len * 0.5], normal: [0, 0, -1] },
+      { id: 'escalator_cross_exit', socketType: 'walkway_edge', position: [w * 0.26, h, len * 0.5], normal: [0, 0, 1] }
+    );
+    return;
+  }
+
+  const isFlat = mode === 'airport_flat_moving_walkway';
+  const effH = isFlat ? 0.22 : h;
+  aceAddEscalatorTruss(b, 0, w, effH, len, {
+    isFlat,
+    bodyRole: mode === 'heavy_subway_stainless_escalator' ? 'frame' : 'chrome',
+    glassSides: mode !== 'heavy_subway_stainless_escalator',
+    neon: mode === 'neon_trimmed_modern_escalator',
+    lit
+  });
+  meta.snapAnchors.push(
+    { id: 'escalator_bottom_entry', socketType: 'walkway_edge', position: [0, 0, len * 0.5], normal: [0, 0, 1] },
+    { id: 'escalator_top_exit', socketType: 'walkway_edge', position: [0, isFlat ? 0 : effH, -len * 0.5], normal: [0, 0, -1] },
+    { id: 'escalator_left_rail', socketType: 'handrail_join', position: [-w * 0.47, isFlat ? 0 : effH, -len * 0.5], normal: [-1, 0, 0] },
+    { id: 'escalator_right_rail', socketType: 'handrail_join', position: [w * 0.47, isFlat ? 0 : effH, -len * 0.5], normal: [1, 0, 0] }
+  );
+}
+
+function aceBuildElevatorsAndLiftShafts(group, cfg, b, mats, meta) {
+  const mode = cfg.elevatorStyle || 'panoramic_glass_atrium_elevator';
+  const w = clamp(cfg.width || 2.1, 1.2, 3.6);
+  const h = clamp(cfg.height || 3.4, 1.6, 6.4);
+  const d = clamp(cfg.depth || 2.1, 1.2, 3.4);
+  const openAmt = clamp(cfg.doorOpenAmount ?? 0.35, 0, 1);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'call_elevator' };
+
+  if (mode === 'elevator_shaft_machine_cap') {
+    b.addBox(0, h * 0.5, 0, w, h, d, { materialRole: 'concrete', layer: 'body' });
+    b.addBox(0, h + 0.08, 0, w + 0.14, 0.16, d + 0.14, { materialRole: 'frame', layer: 'detail' });
+    b.addCylinder(0, h * 0.5 + 0.12, 0, 0.24, 0.24, 0.44, 10, 'x', 'chrome', 'detail');
+    b.addLouverGrille(0, h * 0.5, d * 0.506, w * 0.62, h * 0.46, 5, 'z', 'darkMetal', 'detail');
+    meta.snapAnchors.push(
+      { id: 'shaft_stack_bottom', socketType: 'shaft_vertical', position: [0, 0, 0], normal: [0, -1, 0] },
+      { id: 'shaft_stack_top', socketType: 'shaft_vertical', position: [0, h, 0], normal: [0, 1, 0] },
+      { id: 'wall_join_left', socketType: 'wall_edge', position: [-w * 0.5, 0, 0], normal: [-1, 0, 0] },
+      { id: 'wall_join_right', socketType: 'wall_edge', position: [w * 0.5, 0, 0], normal: [1, 0, 0] }
+    );
+    return;
+  }
+
+  if (mode === 'hydraulic_scissor_platform_lift') {
+    b.addBox(0, 0.04, 0, w * 0.94, 0.08, d * 0.94, { materialRole: 'darkMetal', layer: 'body' });
+    // Crisscross hydraulic scissor arms
+    for (const sx of [-w * 0.38, w * 0.38]) {
+      b.addPipeSegment(sx, 0.08, -d * 0.36, sx, h * 0.65, d * 0.36, 0.028, 6, 'safetyRed', 'body');
+      b.addPipeSegment(sx, 0.08, d * 0.36, sx, h * 0.65, -d * 0.36, 0.028, 6, 'safetyRed', 'body');
+    }
+    const deckY = h * 0.65;
+    b.addBox(0, deckY, 0, w, 0.1, d, { materialRole: 'frame', layer: 'body' });
+    aceAddRailBarZ(b, -w * 0.47, deckY + 0.05, -d * 0.47, d * 0.47, 1.0, 'darkMetal', 'warningYellow');
+    aceAddRailBarZ(b, w * 0.47, deckY + 0.05, -d * 0.47, d * 0.47, 1.0, 'darkMetal', 'warningYellow');
+    meta.snapAnchors.push(
+      { id: 'elevator_lobby_entry', socketType: 'door_entry', position: [0, deckY, d * 0.5], normal: [0, 0, 1] },
+      { id: 'shaft_stack_bottom', socketType: 'shaft_vertical', position: [0, 0, 0], normal: [0, -1, 0] },
+      { id: 'wall_join_left', socketType: 'wall_edge', position: [-w * 0.5, 0, 0], normal: [-1, 0, 0] },
+      { id: 'wall_join_right', socketType: 'wall_edge', position: [w * 0.5, 0, 0], normal: [1, 0, 0] }
+    );
+    return;
+  }
+
+  if (mode === 'pneumatic_glass_tube_home_lift') {
+    const r = Math.min(w, d) * 0.45;
+    b.addCylinder(0, 0.04, 0, r * 1.06, r * 1.08, 0.08, 16, 'y', 'chrome', 'body');
+    b.addCylinder(0, h - 0.06, 0, r * 1.06, r * 1.06, 0.12, 16, 'y', 'chrome', 'body');
+    b.addCylinder(0, h * 0.5, 0, r, r, h - 0.14, 16, 'y', 'glass', 'detail');
+    // Internal traveling cab suspended mid-shaft
+    const cabY = h * 0.48;
+    b.addCylinder(0, cabY - 0.5, 0, r * 0.84, r * 0.84, 0.08, 14, 'y', 'wood', 'body');
+    b.addCylinder(0, cabY + 0.5, 0, r * 0.84, r * 0.84, 0.08, 14, 'y', lit ? 'lampGlow' : 'chrome', 'detail');
+    meta.snapAnchors.push(
+      { id: 'elevator_lobby_entry', socketType: 'door_entry', position: [0, 0, r], normal: [0, 0, 1] },
+      { id: 'shaft_stack_bottom', socketType: 'shaft_vertical', position: [0, 0, 0], normal: [0, -1, 0] },
+      { id: 'shaft_stack_top', socketType: 'shaft_vertical', position: [0, h, 0], normal: [0, 1, 0] },
+      { id: 'wall_join_left', socketType: 'wall_edge', position: [-r, 0, 0], normal: [-1, 0, 0] }
+    );
+    return;
+  }
+
+  // Hoistway frame + open doorway front + parted doors + internal elevator cab
+  const isGlassShaft = mode === 'panoramic_glass_atrium_elevator';
+  const isFreight = mode === 'industrial_cargo_freight_elevator';
+  const isVintage = mode === 'vintage_brass_scissor_gate_lift';
+  const frameRole = isVintage ? 'darkMetal' : isFreight ? 'warningYellow' : isGlassShaft ? 'chrome' : 'primary';
+
+  // 4 structural hoistway corner columns + top collar
+  b.addSupportLegs(0, 0, h - 0.16, w * 0.92, d * 0.92, 0.12, frameRole, 0);
+  b.addBox(0, h - 0.08, 0, w, 0.16, d, { materialRole: frameRole, layer: 'body' });
+  b.addBox(0, 0.03, 0, w * 0.96, 0.06, d * 0.96, { materialRole: 'darkMetal', layer: 'body' });
+
+  // Shaft back & side walls (glass for panoramic atrium, solid for office/freight/hospital)
+  const wallRole = isGlassShaft ? 'glass' : isVintage ? 'glass' : 'secondary';
+  b.addBox(0, h * 0.5, -d * 0.47, w * 0.86, h * 0.88, 0.04, { materialRole: wallRole, layer: isGlassShaft ? 'detail' : 'body' });
+  b.addBox(-w * 0.47, h * 0.5, 0, 0.04, h * 0.88, d * 0.86, { materialRole: wallRole, layer: isGlassShaft ? 'detail' : 'body' });
+  b.addBox(w * 0.47, h * 0.5, 0, 0.04, h * 0.88, d * 0.86, { materialRole: wallRole, layer: isGlassShaft ? 'detail' : 'body' });
+
+  // Front doorway lintel & side jambs around parted doors
+  const doorW = w * 0.62;
+  const doorH = Math.min(2.25, h * 0.72);
+  b.addBox(-w * 0.42, h * 0.5, d * 0.47, w * 0.16, h * 0.9, 0.06, { materialRole: 'frame', layer: 'body' });
+  b.addBox(w * 0.42, h * 0.5, d * 0.47, w * 0.16, h * 0.9, 0.06, { materialRole: 'frame', layer: 'body' });
+  b.addBox(0, doorH + (h - doorH) * 0.5, d * 0.47, w * 0.72, Math.max(0.24, h - doorH), 0.06, { materialRole: 'frame', layer: 'body' });
+
+  // Bi-parting elevator doors + glass vision windows
+  const slideOffset = openAmt * (doorW * 0.24);
+  const panelW = doorW * 0.48;
+  const panelRole = isVintage ? 'brass' : isFreight ? 'warningYellow' : 'chrome';
+  for (const side of [-1, 1]) {
+    const px = side * (panelW * 0.5 + slideOffset);
+    b.addBox(px, doorH * 0.5, d * 0.45, panelW, doorH * 0.96, 0.032, { materialRole: panelRole, layer: 'detail' });
+    b.addBox(px, doorH * 0.62, d * 0.468, panelW * 0.42, doorH * 0.34, 0.014, { materialRole: 'glass', layer: 'detail' });
+  }
+
+  // Visible interior cab floor + illuminated ceiling panel + wall display
+  b.addBox(0, 0.09, -0.04, w * 0.76, 0.04, d * 0.76, { materialRole: 'wood', layer: 'detail' });
+  b.addBox(0, doorH - 0.1, -0.04, w * 0.74, 0.04, d * 0.74, { materialRole: lit ? 'lampGlow' : 'chrome', layer: 'detail' });
+  objCreateScreenPlane(group, 'elevator_floor', 0.22, 0.12, '#ffaa2b', cfg.condition, cfg.seed, {
+    x: 0,
+    y: doorH + 0.14,
+    z: d * 0.506
+  });
+  objCreateSignPlane(group, isFreight ? 'Freight Lift' : isVintage ? 'Floors 1-8' : 'Elevator', 0.42, 0.1, '#1e2530', '#f4f7fa', {
+    x: 0,
+    y: doorH + 0.3,
+    z: d * 0.506,
+    lit
+  });
+  if (lit) {
+    meta.lightSources.push({ id: 'elevator_cab_light', type: 'point', positionMeters: [0, doorH - 0.16, 0], color: '#fff3d6', intensity: 1.3, rangeMeters: 3.5, enabled: true });
+  }
+  meta.snapAnchors.push(
+    { id: 'elevator_lobby_entry', socketType: 'door_entry', position: [0, 0, d * 0.5], normal: [0, 0, 1] },
+    { id: 'shaft_stack_bottom', socketType: 'shaft_vertical', position: [0, 0, 0], normal: [0, -1, 0] },
+    { id: 'shaft_stack_top', socketType: 'shaft_vertical', position: [0, h, 0], normal: [0, 1, 0] },
+    { id: 'wall_join_left', socketType: 'wall_edge', position: [-w * 0.5, 0, 0], normal: [-1, 0, 0] },
+    { id: 'wall_join_right', socketType: 'wall_edge', position: [w * 0.5, 0, 0], normal: [1, 0, 0] }
+  );
+}
+
+function registerArchitectureCatwalksElevatorsEscalatorsFamilies() {
+  registerObjectFamily({
+    id: 'catwalks_and_hanging_walkways',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', '11_industrial', '26_trades_plumbing_electrical'],
+    subcategory: 'Catwalks & Hanging Walkways',
+    subcategories: ['Catwalks & Hanging Walkways'],
+    label: 'Catwalks & Ceiling-Suspended Walkways',
+    description: 'Industrial steel catwalks, ceiling-rod & cable-truss hanging catwalks, hanging glass skybridges, T-junctions, four-way crosses, corner spans, and theater lighting rigs with snapping sockets.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'ceiling_mounted', 'hanging'],
+    locationContext: 'both',
+    architecturalStyle: 'industrial',
+    sizeClass: 'large',
+    functionalRole: 'infrastructure',
+    environmentTags: ['warehouse', 'atrium', 'mezzanine', 'industrial_interior', 'commercial'],
+    tags: ['catwalk', 'hanging_catwalk', 'skybridge', 'walkway', 'ceiling_mounted', 'rigging', 'snap'],
+    materialSlots: ['frame', 'chrome', 'brass', 'glass', 'darkMetal', 'warningYellow', 'lampGlow'],
+    schema: [
+      { group: 'Catwalk Layout', tab: 'structure' },
+      {
+        key: 'catwalkStyle',
+        label: 'Catwalk Style',
+        type: 'select',
+        tab: 'structure',
+        default: 'industrial_grate_straight_catwalk',
+        options: [
+          ['industrial_grate_straight_catwalk', 'Straight Industrial Steel Catwalk'],
+          ['ceiling_suspended_hanging_catwalk', 'Hanging Rod-Suspended Catwalk'],
+          ['hanging_cable_truss_catwalk', 'Hanging Cable-Truss Catwalk'],
+          ['hanging_glass_atrium_skybridge', 'Hanging Glass Atrium Skybridge'],
+          ['catwalk_t_intersection_bridge', 'Catwalk T-Intersection Hub'],
+          ['catwalk_fourway_cross_hub', 'Catwalk Four-Way Cross Hub'],
+          ['catwalk_l_corner_turn_span', 'Catwalk L-Corner Turn Span'],
+          ['theater_hanging_lighting_catwalk', 'Theater Hanging Lighting Catwalk']
+        ]
+      },
+      { key: 'width', label: 'Walkway Width', type: 'range', tab: 'structure', min: 0.9, max: 3.2, step: 0.1, unit: 'm', default: 1.4 },
+      { key: 'length', label: 'Span Length', type: 'range', tab: 'structure', min: 1.6, max: 8.0, step: 0.2, unit: 'm', default: 4.0 },
+      { key: 'height', label: 'Railing Height', type: 'range', tab: 'details', min: 0.95, max: 2.4, step: 0.05, unit: 'm', default: 1.12 },
+      { key: 'dropHeight', label: 'Elevation / Drop Height', type: 'range', tab: 'structure', min: 0.8, max: 4.8, step: 0.1, unit: 'm', default: 2.2 },
+      {
+        key: 'railSide',
+        label: 'Guardrail Side',
+        type: 'select',
+        tab: 'details',
+        default: 'both',
+        options: [
+          ['both', 'Both Sides'],
+          ['left', 'Left Side Only'],
+          ['right', 'Right Side Only'],
+          ['none', 'Open Deck']
+        ]
+      },
+      { key: 'lampLit', label: 'Under-Deck Lights Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'steel_grate_straight_catwalk', label: 'Straight Industrial Steel Catwalk', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'industrial_alley', params: { catwalkStyle: 'industrial_grate_straight_catwalk', width: 1.3, length: 4.2, dropHeight: 2.8, height: 1.12 } },
+      { id: 'hanging_rod_suspended_catwalk', label: 'Hanging Rod-Suspended Catwalk', attachmentProfile: 'ceiling_mounted', locationContext: 'interior', paletteFamily: 'industrial_alley', params: { catwalkStyle: 'ceiling_suspended_hanging_catwalk', width: 1.35, length: 4.4, dropHeight: 2.4, height: 1.12, lampLit: true } },
+      { id: 'hanging_cable_truss_catwalk', label: 'Hanging Cable-Truss Catwalk', attachmentProfile: 'hanging', locationContext: 'both', paletteFamily: 'industrial_alley', params: { catwalkStyle: 'hanging_cable_truss_catwalk', width: 1.4, length: 4.8, dropHeight: 2.6, height: 1.12, lampLit: true } },
+      { id: 'hanging_glass_skybridge', label: 'Hanging Glass Atrium Skybridge', attachmentProfile: 'ceiling_mounted', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#ccf0ff', params: { catwalkStyle: 'hanging_glass_atrium_skybridge', width: 1.8, length: 5.2, dropHeight: 2.5, height: 1.15, lampLit: true } },
+      { id: 'catwalk_t_intersection_hub', label: 'Catwalk T-Intersection Hub', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'industrial_alley', params: { catwalkStyle: 'catwalk_t_intersection_bridge', width: 1.3, length: 4.2, dropHeight: 2.8, height: 1.12 } },
+      { id: 'catwalk_cross_fourway_hub', label: 'Catwalk Four-Way Cross Hub', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'industrial_alley', params: { catwalkStyle: 'catwalk_fourway_cross_hub', width: 1.3, length: 4.2, dropHeight: 2.8, height: 1.12 } },
+      { id: 'catwalk_l_corner_turn', label: 'Catwalk L-Corner Turn Span', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'industrial_alley', params: { catwalkStyle: 'catwalk_l_corner_turn_span', width: 1.3, length: 3.6, dropHeight: 2.8, height: 1.12 } },
+      { id: 'theater_rigging_lighting_catwalk', label: 'Theater Hanging Lighting Catwalk', attachmentProfile: 'hanging', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { catwalkStyle: 'theater_hanging_lighting_catwalk', width: 1.5, length: 4.8, dropHeight: 2.6, height: 1.1, lampLit: true } }
+    ],
+    buildGeometry: aceBuildCatwalksAndHangingWalkways
+  });
+
+  registerObjectFamily({
+    id: 'escalators_moving_walkways',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', '25_malls_libraries', '06_transit'],
+    subcategory: 'Escalators & Moving Walkways',
+    subcategories: ['Escalators & Moving Walkways'],
+    label: 'Escalators & Moving Walkways',
+    description: 'Glass mall escalators, dual parallel lanes, heavy subway stainless escalators, criss-cross atrium spans, airport flat walkways, inclined retail ramps, and neon modern escalators.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    architecturalStyle: 'modern',
+    sizeClass: 'large',
+    functionalRole: 'transit',
+    environmentTags: ['mall', 'atrium', 'subway_station', 'commercial', 'lobby'],
+    tags: ['escalator', 'moving_walkway', 'travellator', 'mall', 'transit', 'glass_escalator', 'snap'],
+    materialSlots: ['frame', 'chrome', 'glass', 'darkMetal', 'warningYellow', 'signalGreen', 'neonGlow'],
+    schema: [
+      { group: 'Escalator Dimensions', tab: 'structure' },
+      {
+        key: 'escalatorStyle',
+        label: 'Escalator Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'glass_mall_single_escalator',
+        options: [
+          ['glass_mall_single_escalator', 'Glass Mall Single Escalator'],
+          ['dual_parallel_mall_escalators', 'Dual Parallel Up/Down Escalators'],
+          ['heavy_subway_stainless_escalator', 'Heavy Subway Stainless Escalator'],
+          ['crisscross_atrium_escalators', 'Criss-Cross Atrium Escalators'],
+          ['airport_flat_moving_walkway', 'Airport Flat Moving Walkway'],
+          ['inclined_retail_cart_travellator', 'Inclined Retail Cart Travellator'],
+          ['neon_trimmed_modern_escalator', 'Illuminated Futuristic Escalator'],
+          ['compact_mezzanine_short_escalator', 'Compact Mezzanine Short Escalator']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 1.0, max: 3.6, step: 0.1, unit: 'm', default: 1.4 },
+      { key: 'height', label: 'Rise Height', type: 'range', tab: 'structure', min: 0.9, max: 5.4, step: 0.1, unit: 'm', default: 3.4 },
+      { key: 'length', label: 'Horizontal Span', type: 'range', tab: 'structure', min: 3.2, max: 9.6, step: 0.2, unit: 'm', default: 6.4 },
+      { key: 'lampLit', label: 'Step & Entry Lights Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'glass_mall_escalator_single', label: 'Glass Mall Single Escalator', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#ccf0ff', params: { escalatorStyle: 'glass_mall_single_escalator', width: 1.35, height: 3.4, length: 6.4, lampLit: true } },
+      { id: 'dual_parallel_up_down_escalator', label: 'Dual Parallel Up/Down Escalators', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#ccf0ff', params: { escalatorStyle: 'dual_parallel_mall_escalators', width: 2.75, height: 3.6, length: 6.8, lampLit: true } },
+      { id: 'heavy_subway_stainless_escalator', label: 'Heavy Subway Stainless Escalator', locationContext: 'both', paletteFamily: 'industrial_alley', params: { escalatorStyle: 'heavy_subway_stainless_escalator', width: 1.5, height: 4.0, length: 7.4, lampLit: true } },
+      { id: 'crisscross_atrium_escalator', label: 'Criss-Cross Atrium Escalators', locationContext: 'interior', paletteFamily: 'modern_corporate', glassColor: '#ccf0ff', params: { escalatorStyle: 'crisscross_atrium_escalators', width: 2.75, height: 3.6, length: 6.8, lampLit: true } },
+      { id: 'airport_flat_moving_walkway', label: 'Airport Flat Moving Walkway', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#ccf0ff', params: { escalatorStyle: 'airport_flat_moving_walkway', width: 1.65, height: 0.9, length: 8.4, lampLit: true } },
+      { id: 'inclined_retail_cart_ramp', label: 'Inclined Retail Cart Travellator', locationContext: 'interior', paletteFamily: 'modern_corporate', glassColor: '#ccf0ff', params: { escalatorStyle: 'inclined_retail_cart_travellator', width: 1.6, height: 2.4, length: 7.6, lampLit: true } },
+      { id: 'illuminated_futuristic_escalator', label: 'Illuminated Futuristic Escalator', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', emissiveColor: '#3af2ff', glassColor: '#b3ebff', params: { escalatorStyle: 'neon_trimmed_modern_escalator', width: 1.45, height: 3.5, length: 6.6, lampLit: true } },
+      { id: 'compact_mezzanine_short_escalator', label: 'Compact Mezzanine Short Escalator', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#ccf0ff', params: { escalatorStyle: 'compact_mezzanine_short_escalator', width: 1.25, height: 2.2, length: 4.6, lampLit: true } }
+    ],
+    buildGeometry: aceBuildEscalatorsMovingWalkways
+  });
+
+  registerObjectFamily({
+    id: 'elevators_and_lift_shafts',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', 'office_public_interiors', '25_malls_libraries'],
+    subcategory: 'Elevators & Lift Shafts',
+    subcategories: ['Elevators & Lift Shafts'],
+    label: 'Elevators, Hoistways & Lift Shafts',
+    description: 'Panoramic glass atrium elevators, office passenger shafts, industrial freight lifts, vintage brass scissor lifts, hospital stretchers, glass tube lifts, penthouses, and hydraulic lifts.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    architecturalStyle: 'modern',
+    sizeClass: 'large',
+    functionalRole: 'transit',
+    environmentTags: ['atrium', 'mall', 'office', 'warehouse', 'clinic', 'lobby', 'rooftop'],
+    tags: ['elevator', 'lift', 'hoistway', 'glass_elevator', 'freight_elevator', 'scissor_lift', 'snap'],
+    materialSlots: ['primary', 'secondary', 'frame', 'wood', 'concrete', 'glass', 'chrome', 'brass', 'darkMetal', 'safetyRed', 'warningYellow', 'lampGlow'],
+    schema: [
+      { group: 'Elevator Shaft Dimensions', tab: 'structure' },
+      {
+        key: 'elevatorStyle',
+        label: 'Elevator Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'panoramic_glass_atrium_elevator',
+        options: [
+          ['panoramic_glass_atrium_elevator', 'Panoramic Glass Atrium Elevator'],
+          ['modern_office_elevator_cab_shaft', 'Modern Office Passenger Elevator'],
+          ['industrial_cargo_freight_elevator', 'Heavy Industrial Freight Elevator'],
+          ['vintage_brass_scissor_gate_lift', 'Vintage Brass Scissor-Gate Lift'],
+          ['hospital_stretcher_service_elevator', 'Hospital Stretcher Service Elevator'],
+          ['pneumatic_glass_tube_home_lift', 'Residential Glass Tube Home Lift'],
+          ['elevator_shaft_machine_cap', 'Rooftop Elevator Machine Penthouse'],
+          ['hydraulic_scissor_platform_lift', 'Open Hydraulic Scissor Lift']
+        ]
+      },
+      { key: 'width', label: 'Shaft Width', type: 'range', tab: 'structure', min: 1.2, max: 3.6, step: 0.1, unit: 'm', default: 2.1 },
+      { key: 'height', label: 'Shaft Height', type: 'range', tab: 'structure', min: 1.6, max: 6.4, step: 0.2, unit: 'm', default: 3.4 },
+      { key: 'depth', label: 'Shaft Depth', type: 'range', tab: 'structure', min: 1.2, max: 3.4, step: 0.1, unit: 'm', default: 2.1 },
+      { key: 'doorOpenAmount', label: 'Door Open Amount', type: 'range', tab: 'details', min: 0.0, max: 1.0, step: 0.05, unit: '', default: 0.35 },
+      { key: 'lampLit', label: 'Cab & Floor Lights Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'panoramic_glass_atrium_elevator', label: 'Panoramic Glass Atrium Elevator', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#ccf0ff', params: { elevatorStyle: 'panoramic_glass_atrium_elevator', width: 2.2, height: 3.8, depth: 2.2, doorOpenAmount: 0.45, lampLit: true } },
+      { id: 'modern_office_elevator_cab_shaft', label: 'Modern Office Passenger Elevator', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { elevatorStyle: 'modern_office_elevator_cab_shaft', width: 2.1, height: 3.4, depth: 2.0, doorOpenAmount: 0.4, lampLit: true } },
+      { id: 'heavy_industrial_freight_elevator', label: 'Heavy Industrial Freight Elevator', locationContext: 'both', paletteFamily: 'industrial_alley', params: { elevatorStyle: 'industrial_cargo_freight_elevator', width: 3.0, height: 3.8, depth: 2.8, doorOpenAmount: 0.3, lampLit: true } },
+      { id: 'vintage_brass_scissor_gate_lift', label: 'Vintage Brass Scissor-Gate Lift', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { elevatorStyle: 'vintage_brass_scissor_gate_lift', width: 1.9, height: 3.4, depth: 1.9, doorOpenAmount: 0.35, lampLit: true } },
+      { id: 'hospital_bed_service_elevator', label: 'Hospital Stretcher Service Elevator', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { elevatorStyle: 'hospital_stretcher_service_elevator', width: 2.4, height: 3.4, depth: 3.0, doorOpenAmount: 0.5, lampLit: true } },
+      { id: 'residential_home_glass_tube_lift', label: 'Residential Glass Tube Home Lift', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#d9f4ff', params: { elevatorStyle: 'pneumatic_glass_tube_home_lift', width: 1.4, height: 3.4, depth: 1.4, lampLit: true } },
+      { id: 'rooftop_elevator_machine_penthouse', label: 'Rooftop Elevator Machine Penthouse', locationContext: 'exterior', paletteFamily: 'industrial_alley', params: { elevatorStyle: 'elevator_shaft_machine_cap', width: 2.4, height: 2.2, depth: 2.4 } },
+      { id: 'open_hydraulic_scissor_platform_lift', label: 'Open Hydraulic Scissor Lift', locationContext: 'both', paletteFamily: 'industrial_alley', params: { elevatorStyle: 'hydraulic_scissor_platform_lift', width: 1.6, height: 2.2, depth: 1.8 } }
+    ],
+    buildGeometry: aceBuildElevatorsAndLiftShafts
+  });
+}
+
+  // --- Module: generators/architecture-modular-wall-panes.js ---
+function mwpPushStandardWallAnchors(meta, w, h, d, extra = []) {
+  meta.snapAnchors.push(
+    { id: 'wall_edge_left', socketType: 'wall_edge', position: [-w * 0.5, h * 0.5, 0], normal: [-1, 0, 0] },
+    { id: 'wall_edge_right', socketType: 'wall_edge', position: [w * 0.5, h * 0.5, 0], normal: [1, 0, 0] },
+    { id: 'wall_edge_left_base', socketType: 'wall_base_corner', position: [-w * 0.5, 0, 0], normal: [-1, 0, 0] },
+    { id: 'wall_edge_right_base', socketType: 'wall_base_corner', position: [w * 0.5, 0, 0], normal: [1, 0, 0] },
+    { id: 'wall_top_stack', socketType: 'wall_stack', position: [0, h, 0], normal: [0, 1, 0] },
+    { id: 'wall_bottom_stack', socketType: 'wall_stack', position: [0, 0, 0], normal: [0, -1, 0] },
+    { id: 'wall_face_front', socketType: 'wall_mount_surface', position: [0, h * 0.5, d * 0.5], normal: [0, 0, 1] },
+    { id: 'wall_face_back', socketType: 'wall_mount_surface', position: [0, h * 0.5, -d * 0.5], normal: [0, 0, -1] },
+    ...extra
+  );
+}
+
+function mwpBuildModularSolidWalls(group, cfg, b, mats, meta) {
+  const mode = cfg.wallPaneStyle || 'drywall_interior_standard';
+  const w = clamp(cfg.width || 2.0, 0.5, 6.0);
+  const h = clamp(cfg.height || 3.0, 0.9, 6.0);
+  const d = clamp(cfg.depth || 0.18, 0.08, 0.6);
+  const baseTrim = cfg.includeBaseTrim !== false;
+  const crownTrim = cfg.includeCrownTrim !== false;
+  meta.interaction = { interactable: false, actionType: 'modular_wall_segment' };
+
+  if (mode === 'doorway_arch_wall_pane') {
+    const doorW = clamp(w * 0.48, 0.88, Math.min(1.35, w - 0.36));
+    const doorH = Math.min(2.24, h * 0.8);
+    const pierW = Math.max(0.18, (w - doorW) * 0.5);
+    const lintelH = Math.max(0.22, h - doorH);
+
+    // Left pier, right pier, and lintel header leaving a genuine hollow walk-through doorway
+    b.addBox(-w * 0.5 + pierW * 0.5, h * 0.5, 0, pierW, h, d, { materialRole: 'primary', layer: 'body' });
+    b.addBox(w * 0.5 - pierW * 0.5, h * 0.5, 0, pierW, h, d, { materialRole: 'primary', layer: 'body' });
+    b.addBox(0, doorH + lintelH * 0.5, 0, doorW, lintelH, d, { materialRole: 'primary', layer: 'body' });
+
+    // Door casing jamb trim around opening
+    b.addBox(-doorW * 0.5 + 0.025, doorH * 0.5, 0, 0.05, doorH, d + 0.03, { materialRole: 'wood', layer: 'detail' });
+    b.addBox(doorW * 0.5 - 0.025, doorH * 0.5, 0, 0.05, doorH, d + 0.03, { materialRole: 'wood', layer: 'detail' });
+    b.addBox(0, doorH + 0.025, 0, doorW + 0.08, 0.05, d + 0.03, { materialRole: 'wood', layer: 'detail' });
+
+    if (baseTrim) {
+      b.addBox(-w * 0.5 + pierW * 0.5, 0.06, 0, pierW, 0.12, d + 0.02, { materialRole: 'whiteTrim', layer: 'detail' });
+      b.addBox(w * 0.5 - pierW * 0.5, 0.06, 0, pierW, 0.12, d + 0.02, { materialRole: 'whiteTrim', layer: 'detail' });
+    }
+    if (crownTrim) {
+      b.addBox(0, h - 0.05, 0, w, 0.1, d + 0.028, { materialRole: 'whiteTrim', layer: 'detail' });
+    }
+    mwpPushStandardWallAnchors(meta, w, h, d, [
+      { id: 'doorway_threshold', socketType: 'door_entry', position: [0, 0, 0], normal: [0, 0, 1] }
+    ]);
+    return;
+  }
+
+  if (mode === 'corner_pillar_l_wall_pane') {
+    const legZ = clamp(w * 0.68, 0.7, 3.2);
+    const pillarX = -w * 0.5 + d * 0.5;
+    b.addBox(0, h * 0.5, 0, w, h, d, { materialRole: 'primary', layer: 'body' });
+    b.addBox(pillarX, h * 0.5, legZ * 0.5, d, h, legZ, { materialRole: 'primary', layer: 'body' });
+    b.addBox(pillarX, h * 0.5, 0, d + 0.024, h, d + 0.024, { materialRole: 'secondary', layer: 'detail' });
+    if (baseTrim) {
+      b.addBox(0, 0.06, 0, w + 0.01, 0.12, d + 0.02, { materialRole: 'whiteTrim', layer: 'detail' });
+      b.addBox(pillarX, 0.06, legZ * 0.5, d + 0.02, 0.12, legZ, { materialRole: 'whiteTrim', layer: 'detail' });
+    }
+    if (crownTrim) {
+      b.addBox(0, h - 0.05, 0, w + 0.015, 0.1, d + 0.028, { materialRole: 'whiteTrim', layer: 'detail' });
+      b.addBox(pillarX, h - 0.05, legZ * 0.5, d + 0.028, 0.1, legZ, { materialRole: 'whiteTrim', layer: 'detail' });
+    }
+    meta.snapAnchors.push(
+      { id: 'wall_edge_left', socketType: 'wall_edge', position: [pillarX, h * 0.5, legZ], normal: [0, 0, 1] },
+      { id: 'wall_edge_right', socketType: 'wall_edge', position: [w * 0.5, h * 0.5, 0], normal: [1, 0, 0] },
+      { id: 'wall_edge_left_base', socketType: 'wall_base_corner', position: [pillarX, 0, legZ], normal: [0, 0, 1] },
+      { id: 'wall_edge_right_base', socketType: 'wall_base_corner', position: [w * 0.5, 0, 0], normal: [1, 0, 0] },
+      { id: 'wall_top_stack', socketType: 'wall_stack', position: [0, h, 0], normal: [0, 1, 0] },
+      { id: 'wall_bottom_stack', socketType: 'wall_stack', position: [0, 0, 0], normal: [0, -1, 0] },
+      { id: 'wall_face_front', socketType: 'wall_mount_surface', position: [0, h * 0.5, d * 0.5], normal: [0, 0, 1] },
+      { id: 'wall_face_back', socketType: 'wall_mount_surface', position: [0, h * 0.5, -d * 0.5], normal: [0, 0, -1] }
+    );
+    return;
+  }
+
+  const bodyRole = mode === 'exposed_brick_loft_wall'
+    ? 'brick'
+    : mode === 'corrugated_industrial_wall'
+      ? 'frame'
+      : mode === 'concrete_brutalist_wall'
+        ? 'concrete'
+        : 'primary';
+
+  b.addBox(0, h * 0.5, 0, w, h, d, { materialRole: bodyRole, layer: 'body' });
+
+  if (mode === 'exposed_brick_loft_wall') {
+    b.addBox(0, h * 0.5, 0, w * 0.99, h * 0.98, d + 0.01, { materialRole: 'brick', layer: 'detail' });
+    b.addBox(-w * 0.5 + 0.1, h * 0.5, 0, 0.2, h, d + 0.05, { materialRole: 'stone', layer: 'detail' });
+    b.addBox(w * 0.5 - 0.1, h * 0.5, 0, 0.2, h, d + 0.05, { materialRole: 'stone', layer: 'detail' });
+  } else if (mode === 'corrugated_industrial_wall') {
+    const ribs = Math.max(4, Math.round(w * 3.5));
+    b.addSlattedArray(0, h * 0.5, 0, w * 0.88, ribs, 0.045, h * 0.94, d + 0.025, 'x', 'darkMetal', 'detail', 0);
+    b.addBox(0, h * 0.5, 0, w, 0.08, d + 0.04, { materialRole: 'warningYellow', layer: 'detail' });
+  } else if (mode === 'wood_wainscot_hall_wall') {
+    const wainH = Math.min(h * 0.82, 0.96);
+    b.addBox(0, wainH * 0.5, 0, w, wainH, d + 0.022, { materialRole: 'wood', layer: 'detail' });
+    b.addBox(0, wainH + 0.03, 0, w, 0.055, d + 0.04, { materialRole: 'wood', layer: 'detail' });
+  } else if (mode === 'concrete_brutalist_wall') {
+    b.addBox(0, 0.18, 0, w, 0.36, d + 0.04, { materialRole: 'stone', layer: 'detail' });
+    const cols = Math.max(2, Math.round(w / 1.2) + 1);
+    for (let i = 0; i < cols; i++) {
+      const rx = -w * 0.45 + (i / (cols - 1)) * (w * 0.9);
+      b.addBox(rx, h * 0.5, 0, 0.06, h * 0.92, d + 0.028, { materialRole: 'darkMetal', layer: 'detail' });
+    }
+  }
+
+  if (baseTrim) {
+    b.addBox(0, 0.065, 0, w, 0.13, d + 0.024, { materialRole: mode === 'concrete_brutalist_wall' ? 'stone' : 'whiteTrim', layer: 'detail' });
+  }
+  if (crownTrim) {
+    b.addBox(0, h - 0.05, 0, w, 0.1, d + 0.03, { materialRole: mode === 'exposed_brick_loft_wall' ? 'stone' : 'whiteTrim', layer: 'detail' });
+  }
+  mwpPushStandardWallAnchors(meta, w, h, d);
+}
+
+function mwpBuildModularGlassWalls(group, cfg, b, mats, meta) {
+  const mode = cfg.glassPaneStyle || 'full_height_curtain_glass_pane';
+  const w = clamp(cfg.width || 2.4, 0.6, 6.0);
+  const h = clamp(cfg.height || 3.0, 1.2, 6.0);
+  const d = clamp(cfg.depth || 0.18, 0.08, 0.5);
+  const cols = clamp(Math.round(cfg.mullionCols || 2), 1, 5);
+  const sillH = clamp(cfg.sillHeight || 0.85, 0.2, 1.4);
+  meta.interaction = { interactable: false, actionType: 'modular_glass_wall' };
+
+  const isPassThrough = mode === 'service_pass_through_window_wall';
+  const isPicture = mode === 'framed_picture_window_wall';
+  const isFactory = mode === 'industrial_factory_mullion_pane';
+  const isStorefront = mode === 'storefront_display_glass_wall';
+  const isSliding = mode === 'sliding_glass_patio_wall_pane';
+
+  const frameRole = isFactory ? 'darkMetal' : isPicture ? 'wood' : 'chrome';
+  const wallFillRole = isPicture ? 'primary' : isFactory ? 'brick' : isPassThrough ? 'secondary' : 'frame';
+
+  const hasLowerWall = isPicture || isFactory || isStorefront || isPassThrough;
+  const bottomGlassY = hasLowerWall ? Math.min(sillH, h * 0.45) : 0.08;
+  const topGlassY = h - 0.12;
+  const openH = Math.max(0.45, topGlassY - bottomGlassY);
+
+  // Outer perimeter piers & top header beam
+  const sidePierW = isPicture || isFactory ? Math.max(0.16, w * 0.11) : 0.08;
+  const innerW = Math.max(0.3, w - sidePierW * 2);
+
+  b.addBox(-w * 0.5 + sidePierW * 0.5, h * 0.5, 0, sidePierW, h, d, { materialRole: hasLowerWall ? wallFillRole : frameRole, layer: 'body' });
+  b.addBox(w * 0.5 - sidePierW * 0.5, h * 0.5, 0, sidePierW, h, d, { materialRole: hasLowerWall ? wallFillRole : frameRole, layer: 'body' });
+  b.addBox(0, h - 0.06, 0, w, 0.12, d, { materialRole: frameRole, layer: 'body' });
+
+  if (hasLowerWall) {
+    b.addBox(0, bottomGlassY * 0.5, 0, innerW, bottomGlassY, d, { materialRole: wallFillRole, layer: 'body' });
+    b.addBox(0, bottomGlassY + 0.02, 0, innerW + 0.04, 0.04, d + (isPassThrough ? 0.22 : 0.05), {
+      materialRole: isPassThrough ? 'wood' : 'stone',
+      layer: 'detail'
+    });
+  } else {
+    b.addBox(0, 0.04, 0, w, 0.08, d, { materialRole: frameRole, layer: 'body' });
+  }
+
+  // Translucent glass panels & vertical mullions cleanly framing each bay
+  const glassCenterY = bottomGlassY + openH * 0.5;
+  if (isSliding) {
+    // Twin overlapping patio glass leaves inside track
+    b.addBox(-innerW * 0.24, glassCenterY, -0.02, innerW * 0.52, openH, 0.02, { materialRole: 'glass', layer: 'detail' });
+    b.addBox(innerW * 0.18, glassCenterY, 0.02, innerW * 0.52, openH, 0.02, { materialRole: 'glass', layer: 'detail' });
+    b.addBox(0, glassCenterY, 0, 0.045, openH, 0.05, { materialRole: frameRole, layer: 'detail' });
+  } else if (isPassThrough) {
+    // Half glass slider open at bottom for pass-through counter service
+    b.addBox(-innerW * 0.24, glassCenterY, 0, innerW * 0.5, openH, 0.02, { materialRole: 'glass', layer: 'detail' });
+    b.addBox(innerW * 0.24, glassCenterY + openH * 0.24, 0, innerW * 0.5, openH * 0.52, 0.02, { materialRole: 'glass', layer: 'detail' });
+  } else {
+    b.addBox(0, glassCenterY, 0, innerW * 0.99, openH * 0.99, 0.02, { materialRole: 'glass', layer: 'detail' });
+  }
+
+  // Interior grid mullions (vertical cols + horizontal transom bars when factory/atrium)
+  if (cols > 1) {
+    for (let c = 1; c < cols; c++) {
+      const mx = -innerW * 0.5 + (c / cols) * innerW;
+      b.addBox(mx, glassCenterY, 0, 0.042, openH, d * 0.65, { materialRole: frameRole, layer: 'detail' });
+    }
+  }
+  if (isFactory || mode === 'double_story_atrium_curtain_wall') {
+    const rows = mode === 'double_story_atrium_curtain_wall' ? 3 : 2;
+    for (let r = 1; r < rows; r++) {
+      const ry = bottomGlassY + (r / rows) * openH;
+      b.addBox(0, ry, 0, innerW, 0.036, d * 0.6, { materialRole: frameRole, layer: 'detail' });
+    }
+  }
+
+  mwpPushStandardWallAnchors(meta, w, h, d);
+}
+
+function registerArchitectureModularWallPanesFamilies() {
+  registerObjectFamily({
+    id: 'modular_solid_architectural_walls',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', 'office_public_interiors', '29_residential_household'],
+    subcategory: 'Modular Wall Panes & Partitions',
+    subcategories: ['Modular Wall Panes & Partitions'],
+    label: 'Modular Solid Wall Panes & Doorways',
+    description: 'Snap-ready modular interior and exterior walls in narrow, standard, wide, half-height, tall, thick concrete, hollow doorway, and L-corner configurations.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    architecturalStyle: 'modern',
+    sizeClass: 'large',
+    functionalRole: 'infrastructure',
+    environmentTags: ['office', 'residential_interior', 'warehouse', 'commercial', 'atrium', 'lobby'],
+    tags: ['wall_pane', 'modular_wall', 'partition', 'brick_wall', 'doorway', 'l_corner', 'snap'],
+    materialSlots: ['primary', 'secondary', 'frame', 'wood', 'brick', 'concrete', 'stone', 'darkMetal', 'whiteTrim', 'warningYellow'],
+    schema: [
+      { group: 'Wall Pane Dimensions', tab: 'structure' },
+      {
+        key: 'wallPaneStyle',
+        label: 'Wall Style',
+        type: 'select',
+        tab: 'structure',
+        default: 'drywall_interior_standard',
+        options: [
+          ['drywall_interior_standard', 'Drywall Interior Panel'],
+          ['exposed_brick_loft_wall', 'Exposed Brick Loft Wall'],
+          ['corrugated_industrial_wall', 'Corrugated Industrial Steel Wall'],
+          ['wood_wainscot_hall_wall', 'Wood Wainscot Half/Full Wall'],
+          ['concrete_brutalist_wall', 'Thick Structural Concrete Wall'],
+          ['doorway_arch_wall_pane', 'Hollow Doorway Frame Wall Pane'],
+          ['corner_pillar_l_wall_pane', '90-Degree L-Corner Wall Pane']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.5, max: 6.0, step: 0.1, unit: 'm', default: 2.0 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.9, max: 6.0, step: 0.1, unit: 'm', default: 3.0 },
+      { key: 'depth', label: 'Thickness / Depth', type: 'range', tab: 'structure', min: 0.08, max: 0.6, step: 0.02, unit: 'm', default: 0.18 },
+      { key: 'includeBaseTrim', label: 'Include Baseboard Trim', type: 'toggle', tab: 'details', default: true },
+      { key: 'includeCrownTrim', label: 'Include Crown Trim', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'narrow_1m_drywall_wall_pane', label: 'Narrow 1m Drywall Wall Pane', locationContext: 'interior', paletteFamily: 'clean_medical_office', primaryColor: '#e8ebef', params: { wallPaneStyle: 'drywall_interior_standard', width: 1.0, height: 3.0, depth: 0.16 } },
+      { id: 'standard_2m_drywall_wall_pane', label: 'Standard 2m Drywall Wall Pane', locationContext: 'interior', paletteFamily: 'clean_medical_office', primaryColor: '#e2e6eb', params: { wallPaneStyle: 'drywall_interior_standard', width: 2.0, height: 3.0, depth: 0.16 } },
+      { id: 'wide_4m_brick_loft_wall_pane', label: 'Wide 4m Exposed Brick Loft Wall', locationContext: 'both', paletteFamily: 'industrial_alley', brickColor: '#9c4332', params: { wallPaneStyle: 'exposed_brick_loft_wall', width: 4.0, height: 3.2, depth: 0.24 } },
+      { id: 'tall_industrial_steel_wall_pane', label: 'Tall 4.4m Corrugated Steel Wall', locationContext: 'both', paletteFamily: 'industrial_alley', params: { wallPaneStyle: 'corrugated_industrial_wall', width: 3.0, height: 4.4, depth: 0.2 } },
+      { id: 'half_height_wainscot_pony_wall', label: 'Half-Height Wainscot Pony Wall', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7a4f2b', primaryColor: '#dce2e8', params: { wallPaneStyle: 'wood_wainscot_hall_wall', width: 2.4, height: 1.2, depth: 0.18 } },
+      { id: 'thick_concrete_structural_wall', label: 'Thick Structural Concrete Wall', locationContext: 'both', paletteFamily: 'modern_corporate', params: { wallPaneStyle: 'concrete_brutalist_wall', width: 2.4, height: 3.2, depth: 0.36 } },
+      { id: 'single_doorway_wall_pane', label: 'Hollow Doorway Arch Wall Pane', locationContext: 'interior', paletteFamily: 'clean_medical_office', primaryColor: '#e4e7ec', woodColor: '#754b29', params: { wallPaneStyle: 'doorway_arch_wall_pane', width: 2.4, height: 3.0, depth: 0.18 } },
+      { id: 'corner_90_l_wall_pane', label: '90-Degree L-Corner Wall Pane', locationContext: 'both', paletteFamily: 'modern_corporate', primaryColor: '#dfe3e8', params: { wallPaneStyle: 'corner_pillar_l_wall_pane', width: 2.0, height: 3.0, depth: 0.2 } }
+    ],
+    buildGeometry: mwpBuildModularSolidWalls
+  });
+
+  registerObjectFamily({
+    id: 'modular_glass_window_wall_panes',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', 'office_public_interiors', '09_commercial'],
+    subcategory: 'Modular Wall Panes & Partitions',
+    subcategories: ['Modular Wall Panes & Partitions'],
+    label: 'Modular Glass, Curtain & Window Wall Panes',
+    description: 'Translucent glass office partitions, full-height curtain walls, wide storefront glass bays, picture windows, factory mullions, tall atrium panes, patio sliders, and pass-through service windows.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    architecturalStyle: 'modern',
+    sizeClass: 'large',
+    functionalRole: 'infrastructure',
+    environmentTags: ['office', 'atrium', 'mall', 'commercial', 'residential_interior', 'warehouse'],
+    tags: ['glass_wall', 'curtain_wall', 'window_wall', 'partition', 'storefront_glass', 'mullion', 'snap'],
+    materialSlots: ['primary', 'secondary', 'frame', 'wood', 'brick', 'stone', 'chrome', 'glass', 'darkMetal'],
+    schema: [
+      { group: 'Glass Wall Dimensions', tab: 'structure' },
+      {
+        key: 'glassPaneStyle',
+        label: 'Glazed Wall Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'full_height_curtain_glass_pane',
+        options: [
+          ['frosted_office_partition_pane', 'Frosted Office Glass Partition'],
+          ['full_height_curtain_glass_pane', 'Full-Height Curtain Glass Wall'],
+          ['storefront_display_glass_wall', 'Storefront Display Glass Wall'],
+          ['framed_picture_window_wall', 'Framed Picture Window Wall'],
+          ['industrial_factory_mullion_pane', 'Industrial Factory Mullion Wall'],
+          ['double_story_atrium_curtain_wall', 'Tall Atrium Curtain Glass Wall'],
+          ['sliding_glass_patio_wall_pane', 'Sliding Glass Patio Wall Pane'],
+          ['pass_through_service_window_wall', 'Pass-Through Service Counter Window']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.6, max: 6.0, step: 0.1, unit: 'm', default: 2.4 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 1.2, max: 6.0, step: 0.1, unit: 'm', default: 3.0 },
+      { key: 'depth', label: 'Thickness / Depth', type: 'range', tab: 'structure', min: 0.08, max: 0.5, step: 0.02, unit: 'm', default: 0.18 },
+      { key: 'mullionCols', label: 'Window Bay Columns', type: 'range', tab: 'details', min: 1, max: 5, step: 1, unit: 'bays', default: 2 },
+      { key: 'sillHeight', label: 'Lower Sill Height', type: 'range', tab: 'details', min: 0.2, max: 1.4, step: 0.05, unit: 'm', default: 0.85 }
+    ],
+    presets: [
+      { id: 'narrow_1m_glass_partition_pane', label: 'Narrow 1m Office Glass Partition', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#dcf2fc', params: { glassPaneStyle: 'frosted_office_partition_pane', width: 1.0, height: 2.8, depth: 0.1, mullionCols: 1 } },
+      { id: 'standard_2m_office_curtain_glass', label: 'Standard 2m Curtain Glass Wall', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#c9ecff', params: { glassPaneStyle: 'full_height_curtain_glass_pane', width: 2.0, height: 3.0, depth: 0.14, mullionCols: 2 } },
+      { id: 'wide_4m_storefront_glass_wall', label: 'Wide 4m Storefront Glass Wall', locationContext: 'both', paletteFamily: 'modern_corporate', glassColor: '#c9ecff', params: { glassPaneStyle: 'storefront_display_glass_wall', width: 4.0, height: 3.2, depth: 0.22, mullionCols: 3, sillHeight: 0.55 } },
+      { id: 'framed_picture_window_wall_pane', label: 'Framed Picture Window Wall Pane', locationContext: 'both', paletteFamily: 'clean_medical_office', primaryColor: '#e4e8ed', woodColor: '#7a4f2b', params: { glassPaneStyle: 'framed_picture_window_wall', width: 2.4, height: 3.0, depth: 0.24, mullionCols: 2, sillHeight: 0.9 } },
+      { id: 'factory_grid_loft_window_wall', label: 'Industrial Factory Mullion Wall', locationContext: 'both', paletteFamily: 'industrial_alley', brickColor: '#8d3c2d', params: { glassPaneStyle: 'industrial_factory_mullion_pane', width: 3.0, height: 3.6, depth: 0.24, mullionCols: 4, sillHeight: 1.0 } },
+      { id: 'tall_atrium_curtain_glass_wall', label: 'Tall 5m Atrium Curtain Glass Wall', locationContext: 'both', paletteFamily: 'clean_medical_office', glassColor: '#c2e9ff', params: { glassPaneStyle: 'double_story_atrium_curtain_wall', width: 3.2, height: 5.0, depth: 0.24, mullionCols: 3 } },
+      { id: 'sliding_patio_glass_wall_pane', label: 'Sliding Glass Patio Wall Pane', locationContext: 'both', paletteFamily: 'clean_medical_office', glassColor: '#d0effc', params: { glassPaneStyle: 'sliding_glass_patio_wall_pane', width: 2.8, height: 2.8, depth: 0.2, mullionCols: 2 } },
+      { id: 'service_pass_through_window_wall', label: 'Service Pass-Through Window Wall', locationContext: 'interior', paletteFamily: 'modern_corporate', secondaryColor: '#dce2e8', woodColor: '#8f5d32', params: { glassPaneStyle: 'pass_through_service_window_wall', width: 2.4, height: 3.0, depth: 0.34, mullionCols: 2, sillHeight: 1.0 } }
+    ],
+    buildGeometry: mwpBuildModularGlassWalls
+  });
+}
+
   // --- Module: generators/composite-assemblies.js ---
 const ASM_COMMON_SCHEMA = [
   { group: 'Layout & Composition', tab: 'structure' },
@@ -31178,6 +35742,322 @@ function registerCompositeAssemblies() {
       { id: 'asm_concession_vending_wall', label: 'Cinema Concession & Vending Alcove', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
     ]
   });
+
+  registerObjectFamily({
+    id: 'trophy_den_game_lounge',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '29_residential_household', '27_sims_everyday_misc'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Wall Trophies, Plaques & Art', 'Game Room & Breakroom Fun', 'Hobbies, Music & Arts'],
+    label: 'Trophy Den, Home Bar & Game Lounge',
+    description: 'Illuminated home dry bar, brass bar cart, octagonal felt poker table with chess board, acoustic guitar stand, lava lamp & plasma globe, neon bar sign, moose mount, and cabinet dartboard.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['residential_interior', 'game_room', 'living_room', 'recreation_room', 'music_room'],
+    architecturalStyle: 'residential',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'game_room', 'bar', 'poker', 'trophy', 'neon', 'guitar', 'dartboard'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'dry_bar', familyId: 'cabinetry_bars_storage', presetId: 'illuminated_home_dry_bar', pos: [-1.45, 0, -1.25], rotDeg: [0, 0, 0] },
+        { componentId: 'bar_cart', familyId: 'cabinetry_bars_storage', presetId: 'rolling_brass_bar_cart', pos: [-2.55, 0, -0.55], rotDeg: [0, 26, 0] },
+        { componentId: 'poker_table', familyId: 'tabletop_parlor_games', presetId: 'octagonal_poker_table_chips', pos: [0.65, 0, 0.25], rotDeg: [0, 0, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'neon_sign', familyId: 'wall_signs_clocks_art', presetId: 'neon_open_bar_sign', pos: [-1.45, 2.35, -1.65], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'wall_mounted' } },
+          { componentId: 'moose_trophy', familyId: 'wall_novelty_taxidermy', presetId: 'mounted_moose_head_trophy', pos: [0.65, 2.05, -1.65], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'wall_mounted' } },
+          { componentId: 'dart_cabinet', familyId: 'wall_signs_clocks_art', presetId: 'wood_cabinet_dartboard_set', pos: [2.15, 1.68, -1.65], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'wall_mounted' } },
+          { componentId: 'acoustic_guitar', familyId: 'music_instruments_audio', presetId: 'acoustic_guitar_floor_stand', pos: [2.35, 0, -0.85], rotDeg: [0, -32, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'chess_board', familyId: 'tabletop_parlor_games', presetId: 'chess_checkers_board_pieces', pos: [0.65, 0.78, 0.25], rotDeg: [0, 12, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'lava_lamp', familyId: 'curiosities_desk_collectibles', presetId: 'lava_lamp_plasma_globe', pos: [-1.45, 1.01, -0.98], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_trophy_den_game_lounge', label: 'Trophy Den, Home Bar & Game Lounge', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'gourmet_appliances_utility_suite',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '29_residential_household', '09_commercial'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Kitchen Appliances & Counters', 'Small & Utility Appliances', 'Bathroom & Laundry Fixtures'],
+    label: 'Gourmet Kitchen & Laundry Utility Suite',
+    description: 'Pro double-oven gas range, stainless prep island under a ceiling range hood, wine cubby hutch, pedestal washer & dryer, laundry sink, robotic vacuum, and countertop coffee bar.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['residential_interior', 'kitchen', 'laundry_room', 'utility_room'],
+    architecturalStyle: 'residential',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'kitchen', 'laundry', 'appliances', 'range', 'hood', 'washer', 'coffee_bar'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'gas_range', familyId: 'kitchen_major_appliances', presetId: 'pro_double_oven_gas_range', pos: [-0.85, 0, -1.25], rotDeg: [0, 0, 0] },
+        { componentId: 'prep_table', familyId: 'display_entry_craft_tables', presetId: 'commercial_stainless_prep_table', pos: [-0.85, 0, 0.45], rotDeg: [0, 0, 0] },
+        { componentId: 'wine_hutch', familyId: 'cabinetry_bars_storage', presetId: 'wine_cubby_microwave_hutch', pos: [0.75, 0, -1.25], rotDeg: [0, 0, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'island_hood', familyId: 'kitchen_major_appliances', presetId: 'island_ceiling_range_hood', pos: [-0.85, 2.55, 0.45], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'ceiling_mounted' } },
+          { componentId: 'washer_dryer', familyId: 'laundry_utility_appliances', presetId: 'pedestal_washer_dryer_pair', pos: [2.35, 0, -1.2], rotDeg: [0, 0, 0] },
+          { componentId: 'utility_sink', familyId: 'laundry_utility_appliances', presetId: 'deep_utility_laundry_sink', pos: [2.25, 0, 0.35], rotDeg: [0, -90, 0] },
+          { componentId: 'robot_vac', familyId: 'household_care_appliances', presetId: 'robotic_vacuum_charging_dock', pos: [-2.15, 0, -1.05], rotDeg: [0, 20, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'small_bar', familyId: 'small_kitchen_appliances', presetId: 'coffee_grinder_kettle_carbonator', pos: [-0.85, 0.9, 0.45], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'cake_lazy_susan', familyId: 'dining_furniture_tabletop', presetId: 'lazy_susan_tiered_cake_stand', pos: [-1.45, 0.9, 0.45], rotDeg: [0, 15, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_gourmet_appliances_utility_suite', label: 'Gourmet Kitchen & Laundry Utility Suite', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'sports_rec_garage_camp_bay',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '27_sims_everyday_misc', '29_residential_household'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Sports, Camping & Recreation', 'Pets, Kids & Workshop Clutter'],
+    label: 'Garage Workshop, Sports & Outdoor Bay',
+    description: 'Steel garage workbench & pegboard topped with red toolbox and drills, rolling multi-sport ball rack, touring kayak, golf clubs, skateboard rack, floor jack & spare tire, and wall basketball hoop.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['garage', 'residential_interior', 'sports_field', 'campground'],
+    architecturalStyle: 'residential',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'garage', 'sports', 'workbench', 'kayak', 'toolbox', 'basketball', 'golf'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'workbench', familyId: 'accent_utility_tables', presetId: 'garage_steel_workbench_pegboard', pos: [-1.25, 0, -1.25], rotDeg: [0, 0, 0] },
+        { componentId: 'ball_rack', familyId: 'sports_balls_racks_goals', presetId: 'rolling_sports_ball_cage_rack', pos: [0.65, 0, -1.15], rotDeg: [0, 0, 0] },
+        { componentId: 'kayak_rig', familyId: 'action_outdoor_camping_sports', presetId: 'recreation_kayak_canoe_paddle', pos: [0.25, 0, 0.85], rotDeg: [0, 8, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'wall_hoop', familyId: 'sports_balls_racks_goals', presetId: 'wall_mounted_basketball_hoop', pos: [1.95, 2.25, -1.6], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'wall_mounted' } },
+          { componentId: 'golf_bag', familyId: 'sports_balls_racks_goals', presetId: 'pro_golf_bag_full_clubs', pos: [2.15, 0, -0.45], rotDeg: [0, -25, 0] },
+          { componentId: 'skate_rack', familyId: 'action_outdoor_camping_sports', presetId: 'skateboard_longboard_scooter_rack', pos: [-2.25, 0, 0.25], rotDeg: [0, 35, 0] },
+          { componentId: 'car_jack_tire', familyId: 'sideline_gear_tools_clutter', presetId: 'garage_car_jack_spare_tire', pos: [-2.15, 0, -1.05], rotDeg: [0, 15, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'red_toolbox', familyId: 'sideline_gear_tools_clutter', presetId: 'red_toolbox_power_tools_set', pos: [-1.25, 0.94, -1.2], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_sports_rec_garage_camp_bay', label: 'Garage Workshop, Sports & Outdoor Bay', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'family_pet_playroom_corner',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '29_residential_household', '27_sims_everyday_misc'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Pets, Kids & Workshop Clutter', 'Home Lighting, Decor & Clutter'],
+    label: 'Family Living, Pet & Playroom Corner',
+    description: 'Live-edge wood coffee table topped with a wooden toy train set and terrarium fishbowl, flanked by a multi-tier cat tree, wire dog crate & bed, toy chest with teddy, rocking horse, and tiered plant stand.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['residential_interior', 'living_room', 'playroom', 'pet_friendly'],
+    architecturalStyle: 'residential',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'pet', 'playroom', 'cat_tree', 'dog_crate', 'toy_chest', 'train', 'rocking_horse'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'cat_tree', familyId: 'pet_and_kid_items', presetId: 'multi_tier_cat_tree_condo', pos: [-1.65, 0, -1.05], rotDeg: [0, 18, 0] },
+        { componentId: 'live_edge_table', familyId: 'accent_utility_tables', presetId: 'live_edge_wood_coffee_table', pos: [0.05, 0, 0.15], rotDeg: [0, 0, 0] },
+        { componentId: 'toy_chest', familyId: 'pet_and_kid_items', presetId: 'toy_chest_blocks_teddy_bear', pos: [1.55, 0, -0.95], rotDeg: [0, -16, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'dog_crate', familyId: 'pet_and_kid_items', presetId: 'wire_dog_crate_plush_bed', pos: [-1.55, 0, 0.75], rotDeg: [0, 25, 0] },
+          { componentId: 'rocking_horse', familyId: 'pet_and_kid_items', presetId: 'carved_wooden_rocking_horse', pos: [1.45, 0, 0.65], rotDeg: [0, -32, 0] },
+          { componentId: 'plant_stand', familyId: 'display_entry_craft_tables', presetId: 'tiered_indoor_plant_stand', pos: [0.05, 0, -1.25], rotDeg: [0, 0, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'train_set', familyId: 'pet_and_kid_items', presetId: 'wooden_toy_train_oval_set', pos: [0.05, 0.44, 0.15], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'terrarium_bowl', familyId: 'curiosities_desk_collectibles', presetId: 'glass_terrarium_fishbowl', pos: [-0.35, 0.44, 0.08], rotDeg: [0, 12, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_family_pet_playroom_corner', label: 'Family Living, Pet & Playroom Corner', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'industrial_catwalk_mezzanine_system',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '31_architecture_structural', '11_industrial'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Alley & Service', 'Architectural Assemblies', 'Platforms & Mezzanines', 'Catwalks & Hanging Walkways', 'Staircases & Landings'],
+    label: 'Industrial Catwalk, Mezzanine & Freight Lift System',
+    description: 'Steel I-beam mezzanine platform linked to straight industrial steel stairs, elevated catwalk span, overhead rod-suspended hanging catwalk, freight elevator, and yellow safety gates.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    environmentTags: ['warehouse', 'mezzanine', 'industrial_interior', 'commercial'],
+    architecturalStyle: 'industrial',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'catwalk', 'mezzanine', 'stairs', 'freight_elevator', 'hanging_catwalk', 'snap'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'mezzanine_deck', familyId: 'modular_platforms_mezzanines', presetId: 'steel_mezzanine_deck', pos: [0, 0, -1.6], rotDeg: [0, 0, 0] },
+        { componentId: 'access_stairs', familyId: 'modular_staircases', presetId: 'straight_steel_industrial', pos: [-1.1, 0, 1.9], rotDeg: [0, 0, 0] },
+        { componentId: 'catwalk_span', familyId: 'catwalks_and_hanging_walkways', presetId: 'steel_grate_straight_catwalk', pos: [3.9, 0, -1.6], rotDeg: [0, 90, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'hanging_catwalk', familyId: 'catwalks_and_hanging_walkways', presetId: 'hanging_rod_suspended_catwalk', pos: [0, 5.4, -5.4], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'ceiling_mounted' } },
+          { componentId: 'freight_lift', familyId: 'elevators_and_lift_shafts', presetId: 'heavy_industrial_freight_elevator', pos: [-3.4, 0, -1.6], rotDeg: [0, 0, 0] },
+          { componentId: 'front_guardrail', familyId: 'architectural_railings_guards', presetId: 'industrial_safety_yellow_rail', pos: [0.8, 3.0, -0.05], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'safety_gate', familyId: 'architectural_railings_guards', presetId: 'safety_swing_access_gate', pos: [-1.1, 3.0, -0.05], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'corner_guard', familyId: 'architectural_railings_guards', presetId: 'corner_90_return_guardrail', pos: [1.75, 3.0, -3.15], rotDeg: [0, 180, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_industrial_catwalk_mezzanine_system', label: 'Industrial Catwalk, Mezzanine & Lift System', condition: 'clean', paletteFamily: 'industrial_alley', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'mall_atrium_escalator_elevator_hub',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '31_architecture_structural', '25_malls_libraries'],
+    subcategory: 'Sidewalk & Commerce',
+    subcategories: ['Sidewalk & Commerce', 'Architectural Assemblies', 'Escalators & Moving Walkways', 'Elevators & Lift Shafts', 'Catwalks & Hanging Walkways'],
+    label: 'Mall Atrium Escalator, Glass Lift & Skybridge Hub',
+    description: 'Dual glass mall escalators ascending to a glass atrium mezzanine flanked by a panoramic glass elevator, ceiling-suspended glass skybridge, and tall curtain glass walls.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['mall', 'atrium', 'mezzanine', 'lobby', 'commercial'],
+    architecturalStyle: 'modern',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'escalator', 'glass_elevator', 'skybridge', 'atrium', 'curtain_wall', 'snap'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'atrium_escalator', familyId: 'escalators_moving_walkways', presetId: 'dual_parallel_up_down_escalator', pos: [-1.15, 0, 1.4], rotDeg: [0, 0, 0] },
+        { componentId: 'panoramic_lift', familyId: 'elevators_and_lift_shafts', presetId: 'panoramic_glass_atrium_elevator', pos: [2.45, 0, -2.4], rotDeg: [0, 0, 0] },
+        { componentId: 'atrium_balcony', familyId: 'modular_platforms_mezzanines', presetId: 'glass_atrium_mezzanine', pos: [-0.85, 0, -3.4], rotDeg: [0, 0, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'glass_skybridge', familyId: 'catwalks_and_hanging_walkways', presetId: 'hanging_glass_skybridge', pos: [-0.85, 5.5, -7.4], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'ceiling_mounted' } },
+          { componentId: 'curtain_wall_left', familyId: 'modular_glass_window_wall_panes', presetId: 'tall_atrium_curtain_glass_wall', pos: [-3.9, 0, -3.4], rotDeg: [0, 90, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'glass_balustrade', familyId: 'architectural_railings_guards', presetId: 'frameless_glass_balustrade', pos: [0.1, 3.0, -2.05], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'top_machine_cap', familyId: 'elevators_and_lift_shafts', presetId: 'rooftop_elevator_machine_penthouse', pos: [2.45, 3.8, -2.4], rotDeg: [0, 0, 0] }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_mall_atrium_escalator_elevator_hub', label: 'Mall Atrium Escalator & Glass Lift Hub', condition: 'clean', paletteFamily: 'clean_medical_office', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'modular_interior_loft_wall_stair_bay',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '31_architecture_structural', '29_residential_household', 'office_public_interiors'],
+    subcategory: 'Office & Public Interiors',
+    subcategories: ['Office & Public Interiors', 'Residential & Rooftop', 'Architectural Assemblies', 'Modular Wall Panes & Partitions', 'Staircases & Landings'],
+    label: 'Modular Loft Wall, Doorway & Floating Stair Bay',
+    description: 'Snapped modular enclosure combining exposed brick wall pane, hollow doorway wall, 90-degree corner pane, factory & office curtain glass bays, floating staircase, and sloped cable rails.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['office', 'residential_interior', 'atrium', 'lobby', 'commercial'],
+    architecturalStyle: 'modern',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'wall_pane', 'doorway', 'curtain_wall', 'floating_stairs', 'loft', 'snap'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'brick_wall', familyId: 'modular_solid_architectural_walls', presetId: 'wide_4m_brick_loft_wall_pane', pos: [0, 0, -2.2], rotDeg: [0, 0, 0] },
+        { componentId: 'doorway_wall', familyId: 'modular_solid_architectural_walls', presetId: 'single_doorway_wall_pane', pos: [-3.2, 0, -2.2], rotDeg: [0, 0, 0] },
+        { componentId: 'loft_stairs', familyId: 'modular_staircases', presetId: 'floating_modern_cantilever', pos: [0.65, 0, 0.2], rotDeg: [0, 0, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'corner_wall', familyId: 'modular_solid_architectural_walls', presetId: 'corner_90_l_wall_pane', pos: [3.0, 0, -2.2], rotDeg: [0, 180, 0] },
+          { componentId: 'window_wall', familyId: 'modular_glass_window_wall_panes', presetId: 'factory_grid_loft_window_wall', pos: [3.9, 0, 0.25], rotDeg: [0, 90, 0] },
+          { componentId: 'office_glass', familyId: 'modular_glass_window_wall_panes', presetId: 'standard_2m_office_curtain_glass', pos: [-3.2, 0, 0.25], rotDeg: [0, 90, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'stair_railing', familyId: 'architectural_railings_guards', presetId: 'sloped_stair_handrail_run', pos: [-0.95, 0, 0.1], rotDeg: [0, 90, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'cable_railing', familyId: 'architectural_railings_guards', presetId: 'horizontal_cable_modern_rail', pos: [0.65, 3.1, -1.7], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_modular_interior_loft_wall_stair_bay', label: 'Modular Loft Wall & Floating Stair Bay', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
 }
 
   // --- Module: core/blueprints.js ---
@@ -31263,6 +36143,7 @@ function computeObjectPlacementAndBounds(cfg, stats, runtimeMeta = {}) {
   const anchors = Array.isArray(runtimeMeta.snapAnchors)
     ? runtimeMeta.snapAnchors.map((a) => ({
       id: a.id,
+      ...(a.socketType ? { socketType: a.socketType } : {}),
       positionMeters: (a.position || [0, 0, 0]).map((v) => roundNum(v, 4)),
       bGamePosition: bpVecToBUnits(a.position?.[0] || 0, a.position?.[1] || 0, a.position?.[2] || 0),
       normal: a.normal || [0, 1, 0]
@@ -31869,6 +36750,14 @@ function ensureCityObjectRegistry() {
   registerHolidayThanksgivingFamilies();
   registerHolidayHanukkahFamilies();
   registerConcessionsAndVendingExpansionFamilies();
+  registerWallTrophiesDecorFamilies();
+  registerAppliancesMajorSmallFamilies();
+  registerCabinetryTablesSurfacesFamilies();
+  registerEntertainmentMusicCollectiblesFamilies();
+  registerSportsRecreationClutterFamilies();
+  registerArchitectureStairsPlatformsRailingsFamilies();
+  registerArchitectureCatwalksElevatorsEscalatorsFamilies();
+  registerArchitectureModularWallPanesFamilies();
   registerCompositeAssemblies();
   runRegisteredGeneratorModules();
   asmRegistryInitialized = true;
@@ -32461,6 +37350,27 @@ function rebuildObjectDebugOverlay(debugGroup, objectGroup, view = {}) {
       comp.localPositionMeters?.[2] || 0
     );
     debugGroup.add(cm);
+  }
+
+  // Snap anchor sockets & alignment direction arrows
+  for (const anchor of bp.placement?.anchors || []) {
+    const pos = anchor.positionMeters || [0, 0, 0];
+    const norm = anchor.normal || [0, 1, 0];
+    const sm = prevMakeOwnedMesh(new THREE.SphereGeometry(0.055, 10, 8), '#38f2ff', { roughness: 0.25 });
+    sm.position.set(pos[0] || 0, pos[1] || 0, pos[2] || 0);
+    debugGroup.add(sm);
+    const dirVec = new THREE.Vector3(norm[0] || 0, norm[1] || 0, norm[2] || 0);
+    if (dirVec.lengthSq() < 1e-6) dirVec.set(0, 1, 0);
+    dirVec.normalize();
+    const anchorArrow = new THREE.ArrowHelper(
+      dirVec,
+      new THREE.Vector3(pos[0] || 0, pos[1] || 0, pos[2] || 0),
+      0.32,
+      0x38f2ff,
+      0.1,
+      0.07
+    );
+    debugGroup.add(anchorArrow);
   }
 }
 
@@ -33796,6 +38706,18 @@ function renderObjectControlsPanel(state, view, locks, activeTab, blueprint, cal
 
     const dim = blueprint?.dimensions || { widthMeters: 0, heightMeters: 0, depthMeters: 0 };
     const col = blueprint?.placement?.collisionProxy;
+    const anchors = blueprint?.placement?.anchors || [];
+    const anchorListHtml = anchors.length > 0
+      ? `<div class="ctrl-group-title">Snap Anchors (${anchors.length})</div>
+         <div class="bp-comp-list">
+           ${anchors.slice(0, 12).map((a) => `
+             <div class="bp-comp-row">
+               <strong>${ctrlEscapeHtml(a.id)}${a.socketType ? ` (${ctrlEscapeHtml(a.socketType)})` : ''}</strong>
+               <span>(${(a.positionMeters || [0, 0, 0]).map((v) => roundNum(v, 2)).join(', ')})m · N[${(a.normal || [0, 1, 0]).join(', ')}]</span>
+             </div>
+           `).join('')}
+         </div>`
+      : '';
     const compListHtml = Array.isArray(blueprint?.components)
       ? `<div class="ctrl-group-title">Assembly Children (${blueprint.components.length})</div>
          <div class="bp-comp-list">
@@ -33837,12 +38759,13 @@ function renderObjectControlsPanel(state, view, locks, activeTab, blueprint, cal
         <div><span>Meters (W×H×D)</span><strong>${roundNum(dim.widthMeters, 2)} × ${roundNum(dim.heightMeters, 2)} × ${roundNum(dim.depthMeters, 2)} m</strong></div>
         <div><span>B Units</span><strong>${roundNum(dim.bGameUnits?.width || 0, 1)} × ${roundNum(dim.bGameUnits?.height || 0, 1)} × ${roundNum(dim.bGameUnits?.depth || 0, 1)}</strong></div>
         <div><span>Location Context</span><strong>${ctrlEscapeHtml(blueprint?.identity?.locationContext || 'exterior')}</strong></div>
-        <div><span>Snap Anchors</span><strong>${blueprint?.placement?.anchors?.length || 0}</strong></div>
+        <div><span>Snap Anchors</span><strong>${anchors.length}</strong></div>
         <div><span>Collision</span><strong>${col?.passable ? 'Passable' : 'Solid Proxy'}</strong></div>
         <div><span>Interaction</span><strong>${ctrlEscapeHtml(blueprint?.interaction?.actionType || 'none')}</strong></div>
         <div><span>Light Emitters</span><strong>${blueprint?.lighting?.lightCount || 0}</strong></div>
         <div><span>Revision Hash</span><code>${ctrlEscapeHtml(blueprint?.identity?.revisionHash || '')}</code></div>
       </div>
+      ${anchorListHtml}
       ${compListHtml}
     `;
   } else if (activeTab === 'export') {

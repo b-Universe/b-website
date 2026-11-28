@@ -91,6 +91,7 @@ export function computeObjectPlacementAndBounds(cfg, stats, runtimeMeta = {}) {
   const anchors = Array.isArray(runtimeMeta.snapAnchors)
     ? runtimeMeta.snapAnchors.map((a) => ({
       id: a.id,
+      ...(a.socketType ? { socketType: a.socketType } : {}),
       positionMeters: (a.position || [0, 0, 0]).map((v) => roundNum(v, 4)),
       bGamePosition: bpVecToBUnits(a.position?.[0] || 0, a.position?.[1] || 0, a.position?.[2] || 0),
       normal: a.normal || [0, 1, 0]
