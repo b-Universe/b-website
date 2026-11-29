@@ -314,13 +314,17 @@ function srcBuildPetAndKidItems(group, cfg, b, mats, meta) {
 
   if (mode === 'multi_tier_cat_tree') {
     b.addBox(0, 0.025, 0, w * 0.86, 0.05, d * 0.84, { materialRole: 'carpet', layer: 'body' });
-    b.addCylinder(-w * 0.22, 0.34, 0, 0.055, 0.055, 0.58, 10, 'y', 'secondary', 'body');
-    b.addCylinder(w * 0.22, 0.28, 0.1, 0.055, 0.055, 0.46, 10, 'y', 'secondary', 'body');
-    b.addBox(0, 0.66, 0, w * 0.72, 0.045, d * 0.64, { materialRole: 'carpet', layer: 'body' });
-    b.addBox(-w * 0.16, 0.88, -0.06, 0.34, 0.34, 0.34, { materialRole: 'carpet', layer: 'body' });
-    b.addCylinder(-w * 0.16, 0.88, 0.115, 0.1, 0.1, 0.02, 12, 'z', 'darkMetal', 'detail');
-    b.addCylinder(w * 0.2, 1.0, 0.08, 0.05, 0.05, 0.66, 10, 'y', 'secondary', 'body');
-    b.addCylinder(w * 0.2, 1.36, 0.08, 0.2, 0.18, 0.09, 12, 'y', 'carpet', 'detail');
+    b.addCylinder(-w * 0.22, 0.3425, 0, 0.055, 0.055, 0.595, 10, 'y', 'secondary', 'body');
+    b.addCylinder(w * 0.22, 0.3425, 0.1, 0.055, 0.055, 0.595, 10, 'y', 'secondary', 'body');
+    b.addPipeSegment(0, 0.045, d * 0.34, 0, 0.645, d * 0.12, 0.065, 6, 'secondary', 'detail');
+    b.addBox(0, 0.6575, 0, w * 0.72, 0.045, d * 0.64, { materialRole: 'carpet', layer: 'body' });
+    b.addBox(-w * 0.16, 0.845, -0.06, 0.34, 0.34, 0.34, { materialRole: 'carpet', layer: 'body' });
+    b.addBox(-w * 0.16, 1.022, -0.06, 0.36, 0.025, 0.36, { materialRole: 'carpet', layer: 'detail' });
+    b.addCylinder(-w * 0.16, 0.845, 0.112, 0.1, 0.1, 0.022, 12, 'z', 'darkMetal', 'detail');
+    b.addCylinder(w * 0.2, 1.0, 0.08, 0.052, 0.052, 0.65, 10, 'y', 'secondary', 'body');
+    b.addCylinder(w * 0.2, 1.365, 0.08, 0.2, 0.18, 0.09, 12, 'y', 'carpet', 'detail');
+    b.addPipeSegment(w * 0.04, 1.33, 0.16, w * 0.04, 1.12, 0.16, 0.008, 6, 'secondary', 'detail');
+    b.addCylinder(w * 0.04, 1.09, 0.16, 0.028, 0.028, 0.045, 8, 'y', 'safetyRed', 'detail');
     return;
   }
 

@@ -9149,6 +9149,10 @@ function createSpecialtyPreview(canvasEl) {
 
   resize();
   window.addEventListener('resize', resize);
+  if (typeof ResizeObserver !== 'undefined' && canvasEl.parentElement) {
+    const resizeObserver = new ResizeObserver(() => resize());
+    resizeObserver.observe(canvasEl.parentElement);
+  }
   requestAnimationFrame(animate);
 
   return {
@@ -10046,11 +10050,99 @@ async function initSpecialtyBuildingStudio() {
     }
   });
 
+  const studioEl = $('#specialty-studio') || $('.spec-shell');
+  const cardEl = $('.specialty-project-card') || document.documentElement;
+  const btnTheatre = $('#spec-btn-theatre');
+  const btnTopTheatre = $('#spec-top-theatre');
+  const btnFullscreen = $('#spec-fullscreen');
+  const btnTopFullscreen = $('#spec-top-fullscreen');
+  let theatreActive = false;
+
+  const schedulePreviewResize = () => {
+    setTimeout(() => preview.resize(), 40);
+    setTimeout(() => preview.resize(), 220);
+  };
+
+  const setTheatreMode = (active, notify = true) => {
+    theatreActive = Boolean(active);
+    if (studioEl) studioEl.classList.toggle('theatre-mode', theatreActive);
+    document.body.classList.toggle('studio-theatre-mode', theatreActive);
+    if (btnTheatre) {
+      btnTheatre.classList.toggle('is-active', theatreActive);
+      btnTheatre.innerHTML = theatreActive
+        ? '<i class="fas fa-columns"></i> <span>Standard</span>'
+        : '<i class="fas fa-film"></i> <span>Theatre</span>';
+      btnTheatre.title = theatreActive ? 'Exit Theatre Mode' : 'Toggle Theatre Mode';
+    }
+    if (btnTopTheatre) {
+      btnTopTheatre.classList.toggle('is-active', theatreActive);
+      btnTopTheatre.innerHTML = theatreActive
+        ? '<i class="fas fa-columns"></i> <span>Standard Layout</span>'
+        : '<i class="fas fa-film"></i> <span>Theatre</span>';
+      btnTopTheatre.title = theatreActive ? 'Exit Theatre Mode' : 'Toggle Theatre Mode';
+    }
+    if (notify) {
+      showToast(theatreActive ? 'Theatre Mode On' : 'Standard Layout Restored');
+    }
+    schedulePreviewResize();
+  };
+
+  const isFullscreenActive = () => Boolean(
+    document.fullscreenElement || (cardEl && cardEl.classList && cardEl.classList.contains('is-fullscreen'))
+  );
+
+  const updateFullscreenUi = (active) => {
+    const isFull = Boolean(active);
+    if (cardEl && cardEl.classList) cardEl.classList.toggle('is-fullscreen', isFull);
+    document.body.classList.toggle('studio-fullscreen-active', isFull);
+    const title = isFull ? 'Exit Fullscreen Mode (Esc)' : 'Toggle Fullscreen Mode';
+    const labelHtml = isFull
+      ? '<i class="fas fa-compress"></i> <span>Exit Fullscreen</span>'
+      : '<i class="fas fa-expand"></i> <span>Fullscreen</span>';
+    if (btnFullscreen) {
+      btnFullscreen.classList.toggle('is-active', isFull);
+      btnFullscreen.innerHTML = labelHtml;
+      btnFullscreen.title = title;
+    }
+    if (btnTopFullscreen) {
+      btnTopFullscreen.classList.toggle('is-active', isFull);
+      btnTopFullscreen.innerHTML = labelHtml;
+      btnTopFullscreen.title = title;
+    }
+    schedulePreviewResize();
+  };
+
+  const enterFullscreen = () => {
+    updateFullscreenUi(true);
+    if (cardEl && !document.fullscreenElement && cardEl.requestFullscreen) {
+      cardEl.requestFullscreen().catch(() => {});
+    }
+    showToast('Fullscreen Mode Active (Esc To Exit)');
+  };
+
+  const exitFullscreen = () => {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    updateFullscreenUi(false);
+    showToast('Exited Fullscreen Mode');
+  };
+
+  const toggleFullscreen = () => {
+    if (isFullscreenActive()) {
+      exitFullscreen();
+    } else {
+      enterFullscreen();
+    }
+  };
+
   // Preview Toolbar & Top Quick Actions
   const bindClick = (sel, fn) => {
     const el = $(sel);
     if (el) el.addEventListener('click', fn);
   };
+  bindClick('#spec-top-theatre', () => setTheatreMode(!theatreActive, true));
+  bindClick('#spec-top-fullscreen', toggleFullscreen);
   bindClick('#spec-top-rand', () => {
     const next = randomizeSettings(state, state.seed + 37, locks);
     Object.assign(state, next);
@@ -10064,14 +10156,8 @@ async function initSpecialtyBuildingStudio() {
   });
   bindClick('#spec-top-bp', () => exportSpecialtyBlueprint(currentBuilding, state, showToast));
   bindClick('#spec-top-glb', () => exportSpecialtyGLB(currentBuilding, state, showToast));
-  bindClick('#spec-fullscreen', () => {
-    const el = $('.specialty-project-card') || document.documentElement;
-    if (!document.fullscreenElement) {
-      el.requestFullscreen?.().catch(() => {});
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-    }
-  });
+  bindClick('#spec-btn-theatre', () => setTheatreMode(!theatreActive, true));
+  bindClick('#spec-fullscreen', toggleFullscreen);
   bindClick('#spec-cam-full', () => preview.frameCamera('full'));
   bindClick('#spec-cam-street', () => preview.frameCamera('street'));
   bindClick('#spec-cam-building', () => preview.frameCamera('building'));
@@ -10091,13 +10177,13 @@ async function initSpecialtyBuildingStudio() {
   const chkSil = $('#spec-toggle-sil');
   if (chkSil) chkSil.addEventListener('change', () => preview.setSilhouette(chkSil.checked));
 
-  const btnTheatre = $('#spec-btn-theatre');
-  if (btnTheatre) {
-    btnTheatre.addEventListener('click', () => {
-      document.body.classList.toggle('studio-theatre-mode');
-      setTimeout(() => preview.resize(), 60);
-    });
-  }
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) {
+      updateFullscreenUi(true);
+    } else if (cardEl && cardEl.classList && cardEl.classList.contains('is-fullscreen')) {
+      updateFullscreenUi(false);
+    }
+  });
 
   document.addEventListener('keydown', (e) => {
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
@@ -10117,9 +10203,12 @@ async function initSpecialtyBuildingStudio() {
       preview.captureSnapshot(state);
     } else if (k === 'e') {
       exportSpecialtyGLB(currentBuilding, state, showToast);
-    } else if (k === 'escape' && document.body.classList.contains('studio-theatre-mode')) {
-      document.body.classList.remove('studio-theatre-mode');
-      setTimeout(() => preview.resize(), 60);
+    } else if (k === 'escape') {
+      if (isFullscreenActive()) {
+        exitFullscreen();
+      } else if (theatreActive) {
+        setTheatreMode(false, true);
+      }
     }
   });
 

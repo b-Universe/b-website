@@ -54,6 +54,8 @@ import { registerSportsRecreationClutterFamilies } from '../generators/sports-re
 import { registerArchitectureStairsPlatformsRailingsFamilies } from '../generators/architecture-stairs-platforms-railings.js';
 import { registerArchitectureCatwalksElevatorsEscalatorsFamilies } from '../generators/architecture-catwalks-elevators-escalators.js';
 import { registerArchitectureModularWallPanesFamilies } from '../generators/architecture-modular-wall-panes.js';
+import { registerPetsBirdsAndToysFamilies } from '../generators/pets-birds-and-toys.js';
+import { registerInteriorDesignPlantsFamilies } from '../generators/interior-design-plants.js';
 import { registerCompositeAssemblies } from '../generators/composite-assemblies.js';
 
 export { registerCompositeAssemblies, registerGeneratorModule, runRegisteredGeneratorModules };
@@ -105,6 +107,8 @@ export function ensureCityObjectRegistry() {
   registerArchitectureStairsPlatformsRailingsFamilies();
   registerArchitectureCatwalksElevatorsEscalatorsFamilies();
   registerArchitectureModularWallPanesFamilies();
+  registerPetsBirdsAndToysFamilies();
+  registerInteriorDesignPlantsFamilies();
   registerCompositeAssemblies();
   runRegisteredGeneratorModules();
   asmRegistryInitialized = true;

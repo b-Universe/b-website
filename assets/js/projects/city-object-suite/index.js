@@ -54,6 +54,7 @@ import {
   disposeObjectGroup,
   rebuildObjectEnvironment,
   rebuildObjectDebugOverlay,
+  updateAnimatedCityObject,
   resetObjectCameraForFocus,
   snapshotObjectPreview,
   toggleObjTheatreMode,
@@ -112,6 +113,7 @@ export {
   reapplyObjectMaterials,
   rebuildObjectEnvironment,
   rebuildObjectDebugOverlay,
+  updateAnimatedCityObject,
   OBJECT_CATEGORIES,
   ATTACHMENT_PROFILES,
   ARCHITECTURAL_STYLES,
@@ -775,6 +777,7 @@ async function objAppInitScene() {
   const tick = () => {
     requestAnimationFrame(tick);
     if (objOrbit) objOrbit.update();
+    if (objPropRoot) updateAnimatedCityObject(objPropRoot, performance.now() * 0.001);
     if (objRenderer && objScene && objCamera) {
       objRenderer.render(objScene, objCamera);
     }
@@ -802,6 +805,7 @@ if (typeof window !== 'undefined') {
     buildDefaultConfigForFamily,
     sanitiseObjectConfig,
     buildCityObject,
+    updateAnimatedCityObject,
     generateObjectBlueprint,
     validateObjectBlueprint,
     checkBlueprintCompatibility,

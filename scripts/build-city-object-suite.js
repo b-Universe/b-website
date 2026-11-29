@@ -53,6 +53,8 @@ const moduleOrder = [
   'generators/architecture-stairs-platforms-railings.js',
   'generators/architecture-catwalks-elevators-escalators.js',
   'generators/architecture-modular-wall-panes.js',
+  'generators/pets-birds-and-toys.js',
+  'generators/interior-design-plants.js',
   'generators/composite-assemblies.js',
   'core/blueprints.js',
   'core/variation.js',

@@ -172,6 +172,8 @@ function aceBuildCatwalksAndHangingWalkways(group, cfg, b, mats, meta) {
 
 function aceAddEscalatorTruss(b, cx, w, h, len, opt = {}) {
   const isFlat = Boolean(opt.isFlat);
+  const rev = Boolean(opt.reverseZ);
+  const dir = rev ? -1 : 1;
   const steps = isFlat ? 14 : Math.max(10, Math.round(h * 4.5));
   const treadRole = opt.treadRole || 'darkMetal';
   const bodyRole = opt.bodyRole || 'chrome';
@@ -180,36 +182,37 @@ function aceAddEscalatorTruss(b, cx, w, h, len, opt = {}) {
   const lit = opt.lit !== false;
 
   // Under-truss sloped beam + bottom/top comb landing decks
-  b.addBox(cx, 0.09, len * 0.42, w, 0.18, 0.72, { materialRole: bodyRole, layer: 'body' });
-  b.addBox(cx, h - 0.09, -len * 0.42, w, 0.18, 0.72, { materialRole: bodyRole, layer: 'body' });
+  b.addBox(cx, 0.09, dir * len * 0.42, w, 0.18, 0.72, { materialRole: bodyRole, layer: 'body' });
+  b.addBox(cx, h - 0.09, -dir * len * 0.42, w, 0.18, 0.72, { materialRole: bodyRole, layer: 'body' });
   if (h > 0.4) {
-    b.addSupportLegs(cx, 0, h - 0.18, w * 0.84, 0.52, 0.09, 'frame', -len * 0.42);
+    b.addSupportLegs(cx, 0, h - 0.18, w * 0.84, 0.52, 0.09, 'frame', -dir * len * 0.42);
   }
   const slopeAngleDeg = isFlat ? 0 : (Math.atan2(h, len * 0.76) * 180) / Math.PI;
+  const pitchDeg = dir * slopeAngleDeg;
   const diagLen = Math.hypot(h, len * 0.76);
-  b.addBox(cx, h * 0.45 + 0.08, 0, w * 0.94, 0.24, diagLen, { materialRole: bodyRole, layer: 'body', rotXDeg: -slopeAngleDeg });
+  b.addBox(cx, h * 0.45 + 0.08, 0, w * 0.94, 0.24, diagLen, { materialRole: bodyRole, layer: 'body', rotXDeg: pitchDeg });
 
   for (let i = 0; i < steps; i++) {
     const t = (i + 0.5) / steps;
     const sy = isFlat ? 0.16 : h * t;
-    const sz = len * 0.36 - t * (len * 0.72);
+    const sz = dir * (len * 0.36 - t * (len * 0.72));
     b.addBox(cx, sy - 0.015, sz, w * 0.8, 0.036, (len * 0.72) / steps * 0.95, { materialRole: treadRole, layer: 'detail' });
     if (i % 2 === 0) {
-      b.addBox(cx, sy + 0.005, sz + 0.04, w * 0.76, 0.01, 0.025, { materialRole: trimRole, layer: 'detail' });
+      b.addBox(cx, sy + 0.005, sz + dir * 0.04, w * 0.76, 0.01, 0.025, { materialRole: trimRole, layer: 'detail' });
     }
   }
 
   for (const side of [-1, 1]) {
     const bx = cx + side * (w * 0.47);
     if (glassSides) {
-      b.addBox(bx, h * 0.5 + 0.48, 0, 0.022, 0.88, diagLen * 0.92, { materialRole: 'glass', layer: 'detail', rotXDeg: -slopeAngleDeg });
+      b.addBox(bx, h * 0.5 + 0.48, 0, 0.022, 0.88, diagLen * 0.92, { materialRole: 'glass', layer: 'detail', rotXDeg: pitchDeg });
     } else {
-      b.addBox(bx, h * 0.5 + 0.48, 0, 0.032, 0.88, diagLen * 0.92, { materialRole: bodyRole, layer: 'body', rotXDeg: -slopeAngleDeg });
+      b.addBox(bx, h * 0.5 + 0.48, 0, 0.032, 0.88, diagLen * 0.92, { materialRole: bodyRole, layer: 'body', rotXDeg: pitchDeg });
     }
-    b.addBox(bx, h * 0.5 + 0.94, 0, 0.068, 0.055, diagLen + 0.32, { materialRole: 'darkMetal', layer: 'detail', rotXDeg: -slopeAngleDeg });
-    b.addCylinder(bx, 0.54, len * 0.47, 0.035, 0.035, 0.72, 8, 'y', 'darkMetal', 'detail');
-    b.addCylinder(bx, h + 0.54, -len * 0.47, 0.035, 0.035, 0.72, 8, 'y', 'darkMetal', 'detail');
-    b.addBox(bx, 0.58, len * 0.52, 0.04, 0.1, 0.04, { materialRole: lit ? (opt.neon ? 'neonGlow' : 'signalGreen') : 'darkMetal', layer: 'detail' });
+    b.addBox(bx, h * 0.5 + 0.94, 0, 0.068, 0.055, diagLen + 0.32, { materialRole: 'darkMetal', layer: 'detail', rotXDeg: pitchDeg });
+    b.addCylinder(bx, 0.54, dir * len * 0.47, 0.035, 0.035, 0.72, 8, 'y', 'darkMetal', 'detail');
+    b.addCylinder(bx, h + 0.54, -dir * len * 0.47, 0.035, 0.035, 0.72, 8, 'y', 'darkMetal', 'detail');
+    b.addBox(bx, 0.58, dir * len * 0.52, 0.04, 0.1, 0.04, { materialRole: lit ? (opt.neon ? 'neonGlow' : 'signalGreen') : 'darkMetal', layer: 'detail' });
   }
 }
 
@@ -236,15 +239,8 @@ function aceBuildEscalatorsMovingWalkways(group, cfg, b, mats, meta) {
 
   if (mode === 'crisscross_atrium_escalators') {
     const laneW = clamp(w * 0.44, 0.95, 1.45);
-    aceAddEscalatorTruss(b, -w * 0.26, laneW, h, len, { bodyRole: 'chrome', glassSides: true, lit });
-    // Reverse criss-cross X lane rising +z to -z vs -z to +z cleanly
-    b.addBox(w * 0.26, 0.09, -len * 0.42, laneW, 0.18, 0.72, { materialRole: 'chrome', layer: 'body' });
-    b.addBox(w * 0.26, h - 0.09, len * 0.42, laneW, 0.18, 0.72, { materialRole: 'chrome', layer: 'body' });
-    b.addSupportLegs(w * 0.26, 0, h - 0.18, laneW * 0.84, 0.52, 0.09, 'frame', len * 0.42);
-    const diagLen = Math.hypot(h, len * 0.76);
-    const ang = (Math.atan2(h, len * 0.76) * 180) / Math.PI;
-    b.addBox(w * 0.26, h * 0.45 + 0.08, 0, laneW * 0.94, 0.24, diagLen, { materialRole: 'chrome', layer: 'body', rotXDeg: ang });
-    b.addBox(w * 0.26, h * 0.5 + 0.94, 0, laneW * 0.92, 0.05, diagLen + 0.3, { materialRole: 'darkMetal', layer: 'detail', rotXDeg: ang });
+    aceAddEscalatorTruss(b, -w * 0.26, laneW, h, len, { bodyRole: 'chrome', glassSides: true, lit, reverseZ: false });
+    aceAddEscalatorTruss(b, w * 0.26, laneW, h, len, { bodyRole: 'chrome', glassSides: true, lit, reverseZ: true });
     meta.snapAnchors.push(
       { id: 'escalator_bottom_entry', socketType: 'walkway_edge', position: [-w * 0.26, 0, len * 0.5], normal: [0, 0, 1] },
       { id: 'escalator_top_exit', socketType: 'walkway_edge', position: [-w * 0.26, h, -len * 0.5], normal: [0, 0, -1] },

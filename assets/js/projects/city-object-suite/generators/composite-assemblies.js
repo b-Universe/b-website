@@ -2563,15 +2563,15 @@ export function registerCompositeAssemblies() {
     subcategory: 'Residential & Rooftop',
     subcategories: ['Residential & Rooftop', 'Pets, Kids & Workshop Clutter', 'Home Lighting, Decor & Clutter'],
     label: 'Family Living, Pet & Playroom Corner',
-    description: 'Live-edge wood coffee table topped with a wooden toy train set and terrarium fishbowl, flanked by a multi-tier cat tree, wire dog crate & bed, toy chest with teddy, rocking horse, and tiered plant stand.',
+    description: 'Live-edge wood coffee table topped with a wooden toy train set, toy mice, chew bones, and terrarium, flanked by a multi-tier cat tree, dog crate & bed, parakeet cage, monstera plant, toy chest with teddy, and rocking horse.',
     attachmentProfile: 'ground_standing',
     supportedAttachments: ['ground_standing'],
     locationContext: 'interior',
-    environmentTags: ['residential_interior', 'living_room', 'playroom', 'pet_friendly'],
+    environmentTags: ['residential_interior', 'living_room', 'playroom', 'pet_friendly', 'indoor_garden', 'aviary'],
     architecturalStyle: 'residential',
     sizeClass: 'assembly',
     functionalRole: 'assembly',
-    tags: ['assembly', 'pet', 'playroom', 'cat_tree', 'dog_crate', 'toy_chest', 'train', 'rocking_horse'],
+    tags: ['assembly', 'pet', 'playroom', 'cat_tree', 'dog_crate', 'toy_chest', 'train', 'toy_mouse', 'birdcage', 'plant'],
     schema: ASM_COMMON_SCHEMA,
     getComponents: (cfg) => {
       const list = [
@@ -2583,13 +2583,16 @@ export function registerCompositeAssemblies() {
         list.push(
           { componentId: 'dog_crate', familyId: 'pet_and_kid_items', presetId: 'wire_dog_crate_plush_bed', pos: [-1.55, 0, 0.75], rotDeg: [0, 25, 0] },
           { componentId: 'rocking_horse', familyId: 'pet_and_kid_items', presetId: 'carved_wooden_rocking_horse', pos: [1.45, 0, 0.65], rotDeg: [0, -32, 0] },
-          { componentId: 'plant_stand', familyId: 'display_entry_craft_tables', presetId: 'tiered_indoor_plant_stand', pos: [0.05, 0, -1.25], rotDeg: [0, 0, 0] }
+          { componentId: 'plant_stand', familyId: 'display_entry_craft_tables', presetId: 'tiered_indoor_plant_stand', pos: [0.05, 0, -1.25], rotDeg: [0, 0, 0] },
+          { componentId: 'monstera_pot', familyId: 'tall_floor_indoor_plants', presetId: 'monstera_deliciosa_woven_basket', pos: [2.25, 0, -0.25], rotDeg: [0, 12, 0] }
         );
       }
       if (cfg.includeClutter !== false) {
         list.push(
           { componentId: 'train_set', familyId: 'pet_and_kid_items', presetId: 'wooden_toy_train_oval_set', pos: [0.05, 0.44, 0.15], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } },
-          { componentId: 'terrarium_bowl', familyId: 'curiosities_desk_collectibles', presetId: 'glass_terrarium_fishbowl', pos: [-0.35, 0.44, 0.08], rotDeg: [0, 12, 0], overrides: { attachmentProfile: 'surface_placed' } }
+          { componentId: 'toy_mice', familyId: 'pet_toys_mice_chews_accessories', presetId: 'plush_toy_mice_catnip_set', pos: [-0.95, 0.0, 0.35], rotDeg: [0, 24, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'chew_toys', familyId: 'pet_toys_mice_chews_accessories', presetId: 'dog_chew_bones_rope_tug_set', pos: [-0.75, 0.0, 1.05], rotDeg: [0, -14, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'parakeet_cage', familyId: 'birdcages_and_animated_aviaries', presetId: 'tabletop_parakeet_dome_cage', pos: [-0.38, 0.44, -0.05], rotDeg: [0, 14, 0], overrides: { attachmentProfile: 'surface_placed' } }
         );
       }
       return list;
@@ -2665,20 +2668,20 @@ export function registerCompositeAssemblies() {
     schema: ASM_COMMON_SCHEMA,
     getComponents: (cfg) => {
       const list = [
-        { componentId: 'atrium_escalator', familyId: 'escalators_moving_walkways', presetId: 'dual_parallel_up_down_escalator', pos: [-1.15, 0, 1.4], rotDeg: [0, 0, 0] },
-        { componentId: 'panoramic_lift', familyId: 'elevators_and_lift_shafts', presetId: 'panoramic_glass_atrium_elevator', pos: [2.45, 0, -2.4], rotDeg: [0, 0, 0] },
-        { componentId: 'atrium_balcony', familyId: 'modular_platforms_mezzanines', presetId: 'glass_atrium_mezzanine', pos: [-0.85, 0, -3.4], rotDeg: [0, 0, 0] }
+        { componentId: 'atrium_escalator', familyId: 'escalators_moving_walkways', presetId: 'dual_parallel_up_down_escalator', pos: [-0.85, 0, 1.2], rotDeg: [0, 0, 0], overrides: { height: 3.0, length: 6.4, variationMode: 'none' } },
+        { componentId: 'panoramic_lift', familyId: 'elevators_and_lift_shafts', presetId: 'panoramic_glass_atrium_elevator', pos: [2.45, 0, -2.4], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } },
+        { componentId: 'atrium_balcony', familyId: 'modular_platforms_mezzanines', presetId: 'glass_atrium_mezzanine', pos: [-0.85, 0, -3.4], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } }
       ];
       if (cfg.includeSecondaryProps !== false) {
         list.push(
-          { componentId: 'glass_skybridge', familyId: 'catwalks_and_hanging_walkways', presetId: 'hanging_glass_skybridge', pos: [-0.85, 5.5, -7.4], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'ceiling_mounted' } },
-          { componentId: 'curtain_wall_left', familyId: 'modular_glass_window_wall_panes', presetId: 'tall_atrium_curtain_glass_wall', pos: [-3.9, 0, -3.4], rotDeg: [0, 90, 0] }
+          { componentId: 'glass_skybridge', familyId: 'catwalks_and_hanging_walkways', presetId: 'hanging_glass_skybridge', pos: [-0.85, 5.5, -7.4], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'ceiling_mounted', variationMode: 'none' } },
+          { componentId: 'curtain_wall_left', familyId: 'modular_glass_window_wall_panes', presetId: 'tall_atrium_curtain_glass_wall', pos: [-3.9, 0, -3.4], rotDeg: [0, 90, 0], overrides: { variationMode: 'none' } }
         );
       }
       if (cfg.includeClutter !== false) {
         list.push(
-          { componentId: 'glass_balustrade', familyId: 'architectural_railings_guards', presetId: 'frameless_glass_balustrade', pos: [0.1, 3.0, -2.05], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } },
-          { componentId: 'top_machine_cap', familyId: 'elevators_and_lift_shafts', presetId: 'rooftop_elevator_machine_penthouse', pos: [2.45, 3.8, -2.4], rotDeg: [0, 0, 0] }
+          { componentId: 'glass_balustrade', familyId: 'architectural_railings_guards', presetId: 'frameless_glass_balustrade', pos: [0.75, 3.0, -3.4], rotDeg: [0, 90, 0], overrides: { attachmentProfile: 'surface_placed', variationMode: 'none' } },
+          { componentId: 'top_machine_cap', familyId: 'elevators_and_lift_shafts', presetId: 'rooftop_elevator_machine_penthouse', pos: [2.45, 3.8, -2.4], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } }
         );
       }
       return list;
@@ -2731,6 +2734,97 @@ export function registerCompositeAssemblies() {
     buildGeometry: () => {},
     presets: [
       { id: 'asm_modular_interior_loft_wall_stair_bay', label: 'Modular Loft Wall & Floating Stair Bay', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'deluxe_pet_playroom_sanctuary',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '29_residential_household', '27_sims_everyday_misc'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Pets, Kids & Workshop Clutter', 'Indoor Plants & Botanicals'],
+    label: 'Deluxe Pet Playroom & Aviary Sanctuary',
+    description: 'Deluxe castle cat tower, cactus scratcher, modern flight aviary cabinet with live animated parakeets, cat crinkle tunnel, plush toy mice, dog chew toys, water fountain, and fiddle leaf fig.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['residential_interior', 'living_room', 'playroom', 'pet_friendly', 'aviary', 'indoor_garden'],
+    architecturalStyle: 'residential',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'pet', 'cat_tower', 'toy_mice', 'chew_toys', 'birdcage', 'aviary', 'plant'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'castle_cat_tower', familyId: 'cat_trees_and_condos', presetId: 'deluxe_castle_cat_tower', pos: [-1.45, 0, -1.05], rotDeg: [0, 14, 0] },
+        { componentId: 'flight_aviary', familyId: 'birdcages_and_animated_aviaries', presetId: 'modern_flight_birdcage_cabinet', pos: [1.35, 0, -1.05], rotDeg: [0, -18, 0] },
+        { componentId: 'cat_tunnel', familyId: 'pet_toys_mice_chews_accessories', presetId: 'feather_wand_cat_tunnel_set', pos: [-0.05, 0, 0.35], rotDeg: [0, 22, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'cactus_scratcher', familyId: 'cat_trees_and_condos', presetId: 'cactus_themed_cat_scratcher', pos: [-2.15, 0, 0.45], rotDeg: [0, 25, 0] },
+          { componentId: 'toy_basket', familyId: 'pet_toys_mice_chews_accessories', presetId: 'plush_squeaky_dog_toys_basket', pos: [0.95, 0, 0.75], rotDeg: [0, -28, 0] },
+          { componentId: 'fiddle_plant', familyId: 'tall_floor_indoor_plants', presetId: 'fiddle_leaf_fig_ceramic_planter', pos: [2.25, 0, -0.35], rotDeg: [0, 0, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'toy_mice', familyId: 'pet_toys_mice_chews_accessories', presetId: 'plush_toy_mice_catnip_set', pos: [-0.85, 0, 0.95], rotDeg: [0, 18, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'dog_chews', familyId: 'pet_toys_mice_chews_accessories', presetId: 'dog_chew_bones_rope_tug_set', pos: [0.15, 0, 1.05], rotDeg: [0, -15, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'water_fountain', familyId: 'pet_toys_mice_chews_accessories', presetId: 'luxury_pet_feeding_mat_fountain', pos: [0.05, 0, -1.15], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_deluxe_pet_playroom_sanctuary', label: 'Deluxe Pet Playroom & Aviary Sanctuary', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'botanical_indoor_plant_sanctuary',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '29_residential_household', 'office_public_interiors'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Indoor Plants & Botanicals', 'Home Lighting, Decor & Clutter'],
+    label: 'Botanical Indoor Garden & Sunroom Conservatory',
+    description: 'Lighted glass greenhouse plant shelf surrounded by a fiddle leaf fig, Monstera basket, terracotta olive tree, jade bonsai, glass propagation station, hanging macrame pothos, and vertical moss wall.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['residential_interior', 'living_room', 'atrium', 'office', 'indoor_garden'],
+    architecturalStyle: 'modern',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'indoor_garden', 'plants', 'botanical', 'bonsai', 'moss_wall', 'macrame', 'fiddle_leaf'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'plant_shelf', familyId: 'hanging_and_wall_indoor_plants', presetId: 'botanical_greenhouse_plant_shelf', pos: [0, 0, -1.05], rotDeg: [0, 0, 0] },
+        { componentId: 'fiddle_fig', familyId: 'tall_floor_indoor_plants', presetId: 'fiddle_leaf_fig_ceramic_planter', pos: [-1.45, 0, -0.75], rotDeg: [0, 18, 0] },
+        { componentId: 'monstera_basket', familyId: 'tall_floor_indoor_plants', presetId: 'monstera_deliciosa_woven_basket', pos: [1.45, 0, -0.65], rotDeg: [0, -24, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'olive_tree', familyId: 'tall_floor_indoor_plants', presetId: 'potted_olive_tree_terracotta', pos: [-1.35, 0, 0.75], rotDeg: [0, 32, 0] },
+          { componentId: 'moss_wall', familyId: 'hanging_and_wall_indoor_plants', presetId: 'living_moss_vertical_plant_wall', pos: [1.55, 1.55, -1.45], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'wall_mounted' } },
+          { componentId: 'macrame_hang', familyId: 'hanging_and_wall_indoor_plants', presetId: 'macrame_hanging_pothos_planter', pos: [-0.95, 2.55, 0.15], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'hanging' } }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'jade_bonsai', familyId: 'tabletop_shelf_indoor_plants', presetId: 'sculpted_jade_bonsai_tree', pos: [1.15, 0, 0.75], rotDeg: [0, -14, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'prop_station', familyId: 'tabletop_shelf_indoor_plants', presetId: 'glass_propagation_plant_station', pos: [0.35, 0, 0.85], rotDeg: [0, 8, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_botanical_indoor_plant_sanctuary', label: 'Botanical Indoor Garden & Sunroom', condition: 'clean', paletteFamily: 'clean_medical_office', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
     ]
   });
 }

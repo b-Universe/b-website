@@ -10,6 +10,7 @@
 .specialty-suite-page .wrap {
   width: 96%;
   max-width: 1850px;
+  transition: max-width 0.25s ease;
 }
 
 .specialty-suite-page .main-content {
@@ -36,6 +37,15 @@
   gap: 14px;
   flex-wrap: wrap;
   margin-bottom: 12px;
+}
+
+.spec-fs-brand {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--suite-text);
 }
 
 .spec-topline .breadcrumbs {
@@ -80,6 +90,17 @@
   font-size: 12px;
 }
 
+.spec-btn.is-active,
+.spec-btn.is-active:hover {
+  border-color: var(--suite-accent);
+  background: var(--suite-accent);
+  color: #031520;
+}
+
+.spec-btn.is-active i {
+  color: #031520;
+}
+
 .spec-heading {
   display: flex;
   align-items: flex-end;
@@ -120,12 +141,13 @@
 
 .spec-shell {
   display: grid;
-  grid-template-columns: 332px minmax(0, 1fr) 332px;
-  gap: 14px;
-  align-items: stretch;
+  grid-template-columns: minmax(270px, 320px) minmax(420px, 1fr) minmax(270px, 320px);
+  gap: 12px;
+  align-items: start;
 }
 
 .spec-panel {
+  min-width: 0;
   background: var(--suite-panel);
   border: 1px solid var(--suite-border);
   border-radius: 12px;
@@ -133,7 +155,7 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
-  max-height: clamp(680px, 82vh, 880px);
+  max-height: clamp(640px, calc(100vh - 240px), 880px);
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(77, 226, 255, 0.35) rgba(7, 13, 22, 0.6);
@@ -343,6 +365,7 @@
 
 /* Center Stage */
 .spec-stage {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -350,12 +373,13 @@
 
 .spec-canvas-wrap {
   position: relative;
-  min-height: 500px;
-  height: clamp(500px, 64vh, 660px);
+  min-height: 460px;
+  height: clamp(480px, calc(100vh - 340px), 720px);
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--suite-border);
   background: #101722;
+  transition: height 0.2s ease;
 }
 
 #specialty-canvas {
@@ -596,25 +620,12 @@
   pointer-events: none;
   transform: translateY(8px);
   transition: opacity 0.2s ease, transform 0.2s ease;
-  z-index: 1200;
+  z-index: 1000005;
 }
 
 .spec-toast.is-visible {
   opacity: 1;
   transform: translateY(0);
-}
-
-body.studio-theatre-mode .spec-shell {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-body.studio-theatre-mode .spec-catalog-panel,
-body.studio-theatre-mode .spec-inspector-panel {
-  display: none;
-}
-
-body.studio-theatre-mode .spec-canvas-wrap {
-  height: 760px;
 }
 
 .spec-panel::-webkit-scrollbar,
@@ -637,15 +648,370 @@ body.studio-theatre-mode .spec-canvas-wrap {
   border-radius: 999px;
 }
 
-@media (max-width: 1180px) {
-  .spec-shell {
+/* Progressive Widescreen & High-Res Scaling */
+@media (min-width: 1280px) and (min-height: 800px) {
+  .spec-canvas-wrap {
+    height: clamp(560px, calc(100vh - 310px), 860px);
+  }
+
+  .spec-panel {
+    max-height: clamp(650px, calc(100vh - 240px), 940px);
+  }
+}
+
+@media (min-width: 1600px) {
+  .specialty-suite-page .wrap {
+    max-width: min(96vw, 2200px);
+  }
+
+  .spec-shell:not(.theatre-mode) {
+    grid-template-columns: minmax(295px, 340px) minmax(520px, 1fr) minmax(295px, 340px);
+  }
+}
+
+@media (min-width: 1600px) and (min-height: 920px) {
+  .spec-canvas-wrap {
+    height: clamp(660px, calc(100vh - 290px), 1080px);
+  }
+
+  .spec-panel {
+    max-height: clamp(750px, calc(100vh - 220px), 1180px);
+  }
+}
+
+@media (min-width: 2200px) {
+  .specialty-suite-page .wrap {
+    max-width: min(96vw, 2800px);
+  }
+
+  .spec-shell:not(.theatre-mode) {
+    grid-template-columns: minmax(320px, 370px) minmax(650px, 1fr) minmax(320px, 370px);
+  }
+}
+
+@media (min-width: 2200px) and (min-height: 1100px) {
+  .spec-canvas-wrap {
+    height: clamp(800px, calc(100vh - 270px), 1400px);
+  }
+
+  .spec-panel {
+    max-height: clamp(880px, calc(100vh - 200px), 1500px);
+  }
+}
+
+@media (min-width: 2800px) {
+  .specialty-suite-page .wrap {
+    max-width: min(96vw, 3400px);
+  }
+}
+
+@media (min-width: 2800px) and (min-height: 1300px) {
+  .spec-canvas-wrap {
+    height: clamp(940px, calc(100vh - 260px), 1700px);
+  }
+
+  .spec-panel {
+    max-height: clamp(1000px, calc(100vh - 190px), 1800px);
+  }
+}
+
+/* Responsive Downscaling (Standard Mode) */
+@media (max-width: 1330px) {
+  .spec-shell:not(.theatre-mode) {
+    grid-template-columns: minmax(255px, 305px) minmax(360px, 1fr);
+  }
+
+  .spec-shell:not(.theatre-mode) .spec-inspector-panel {
+    grid-column: 1 / -1;
+    max-height: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .spec-shell:not(.theatre-mode) {
     grid-template-columns: 1fr;
   }
+
+  .spec-shell:not(.theatre-mode) .spec-inspector-panel {
+    grid-column: auto;
+  }
+
   .spec-panel {
     max-height: none;
   }
+
   .spec-canvas-wrap {
-    height: 460px;
+    height: min(76vw, 540px);
     min-height: 360px;
+  }
+}
+
+@media (max-width: 520px) {
+  .specialty-suite-page .wrap {
+    width: 100%;
+  }
+
+  .specialty-project-card {
+    padding: 8px;
+  }
+}
+
+/* Theatre Mode (Keeps Both Building Library & Controls Visible) */
+body.studio-theatre-mode.specialty-suite-page .wrap {
+  width: 98%;
+  max-width: min(98vw, 3400px);
+}
+
+.spec-shell.theatre-mode {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "stage stage"
+    "catalog inspector";
+  gap: 16px;
+  align-items: start;
+}
+
+.spec-shell.theatre-mode .spec-stage {
+  grid-area: stage;
+  width: 100%;
+}
+
+.spec-shell.theatre-mode .spec-catalog-panel {
+  grid-area: catalog;
+  display: flex;
+  max-height: clamp(620px, 78vh, 960px);
+}
+
+.spec-shell.theatre-mode .spec-inspector-panel {
+  grid-area: inspector;
+  display: flex;
+  grid-column: auto;
+  max-height: clamp(620px, 78vh, 960px);
+}
+
+.spec-shell.theatre-mode .spec-canvas-wrap {
+  height: clamp(560px, calc(100vh - 280px), 1150px);
+}
+
+.spec-shell.theatre-mode .spec-family-list,
+.spec-shell.theatre-mode .spec-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+}
+
+.spec-shell.theatre-mode .spec-tabs-bar {
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+}
+
+@media (min-width: 1600px) and (min-height: 920px) {
+  .spec-shell.theatre-mode .spec-canvas-wrap {
+    height: clamp(700px, calc(100vh - 260px), 1250px);
+  }
+}
+
+@media (min-width: 2200px) and (min-height: 1100px) {
+  .spec-shell.theatre-mode .spec-canvas-wrap {
+    height: clamp(840px, calc(100vh - 240px), 1520px);
+  }
+}
+
+@media (min-width: 2800px) and (min-height: 1300px) {
+  .spec-shell.theatre-mode .spec-canvas-wrap {
+    height: clamp(960px, calc(100vh - 230px), 1780px);
+  }
+}
+
+@media (max-width: 980px) {
+  .spec-shell.theatre-mode {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "stage"
+      "catalog"
+      "inspector";
+  }
+
+  .spec-shell.theatre-mode .spec-family-list,
+  .spec-shell.theatre-mode .spec-preset-grid {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .spec-shell.theatre-mode .spec-catalog-panel,
+  .spec-shell.theatre-mode .spec-inspector-panel {
+    max-height: none;
+  }
+}
+
+/* Fullscreen Mode (Keeps Both Building Library & Controls Visible) */
+body.studio-fullscreen-active {
+  overflow: hidden !important;
+}
+
+.specialty-project-card.is-fullscreen,
+.specialty-project-card:fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  padding: 10px 14px !important;
+  z-index: 999999 !important;
+  background: #07101a !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+
+.specialty-project-card.is-fullscreen .spec-heading,
+.specialty-project-card:fullscreen .spec-heading {
+  display: none;
+}
+
+.specialty-project-card.is-fullscreen .spec-topline .breadcrumbs,
+.specialty-project-card:fullscreen .spec-topline .breadcrumbs {
+  display: none;
+}
+
+.specialty-project-card.is-fullscreen .spec-fs-brand,
+.specialty-project-card:fullscreen .spec-fs-brand {
+  display: inline-flex;
+}
+
+.specialty-project-card.is-fullscreen .spec-topline,
+.specialty-project-card:fullscreen .spec-topline {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.specialty-project-card.is-fullscreen .spec-shell:not(.theatre-mode),
+.specialty-project-card:fullscreen .spec-shell:not(.theatre-mode) {
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
+  align-items: stretch;
+  gap: 12px;
+  grid-template-columns: minmax(290px, 345px) minmax(0, 1fr) minmax(290px, 355px);
+}
+
+@media (min-width: 2000px) {
+  .specialty-project-card.is-fullscreen .spec-shell:not(.theatre-mode),
+  .specialty-project-card:fullscreen .spec-shell:not(.theatre-mode) {
+    grid-template-columns: minmax(330px, 385px) minmax(0, 1fr) minmax(330px, 395px);
+  }
+}
+
+.specialty-project-card.is-fullscreen .spec-shell:not(.theatre-mode) .spec-catalog-panel,
+.specialty-project-card:fullscreen .spec-shell:not(.theatre-mode) .spec-catalog-panel,
+.specialty-project-card.is-fullscreen .spec-shell:not(.theatre-mode) .spec-inspector-panel,
+.specialty-project-card:fullscreen .spec-shell:not(.theatre-mode) .spec-inspector-panel {
+  display: flex;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  overflow-y: auto;
+  grid-column: auto;
+}
+
+.specialty-project-card.is-fullscreen .spec-shell:not(.theatre-mode) .spec-family-list,
+.specialty-project-card:fullscreen .spec-shell:not(.theatre-mode) .spec-family-list {
+  height: 24vh;
+  min-height: 170px;
+  max-height: 290px;
+}
+
+.specialty-project-card.is-fullscreen .spec-shell:not(.theatre-mode) .spec-preset-grid,
+.specialty-project-card:fullscreen .spec-shell:not(.theatre-mode) .spec-preset-grid {
+  min-height: 190px;
+  max-height: 34vh;
+}
+
+.specialty-project-card.is-fullscreen .spec-shell:not(.theatre-mode) .spec-stage,
+.specialty-project-card:fullscreen .spec-shell:not(.theatre-mode) .spec-stage {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.specialty-project-card.is-fullscreen .spec-shell:not(.theatre-mode) .spec-canvas-wrap,
+.specialty-project-card:fullscreen .spec-shell:not(.theatre-mode) .spec-canvas-wrap {
+  flex: 1 1 0%;
+  height: auto !important;
+  min-height: 260px;
+}
+
+.specialty-project-card.is-fullscreen .spec-viewport-bar,
+.specialty-project-card:fullscreen .spec-viewport-bar,
+.specialty-project-card.is-fullscreen .spec-bp-box,
+.specialty-project-card:fullscreen .spec-bp-box {
+  flex-shrink: 0;
+}
+
+.specialty-project-card.is-fullscreen #spec-blueprint-preview,
+.specialty-project-card:fullscreen #spec-blueprint-preview {
+  max-height: 20vh;
+}
+
+/* Fullscreen + Theatre Combined */
+body.studio-theatre-mode .specialty-project-card.is-fullscreen,
+body.studio-theatre-mode .specialty-project-card:fullscreen,
+.specialty-project-card.is-fullscreen:has(.spec-shell.theatre-mode),
+.specialty-project-card:fullscreen:has(.spec-shell.theatre-mode) {
+  overflow-y: auto !important;
+}
+
+.specialty-project-card.is-fullscreen .spec-shell.theatre-mode,
+.specialty-project-card:fullscreen .spec-shell.theatre-mode {
+  flex: 0 0 auto;
+  height: auto;
+}
+
+.specialty-project-card.is-fullscreen .spec-shell.theatre-mode .spec-canvas-wrap,
+.specialty-project-card:fullscreen .spec-shell.theatre-mode .spec-canvas-wrap {
+  flex: 0 0 auto;
+  height: calc(100vh - 155px) !important;
+  min-height: 460px;
+}
+
+.specialty-project-card.is-fullscreen .spec-shell.theatre-mode .spec-catalog-panel,
+.specialty-project-card:fullscreen .spec-shell.theatre-mode .spec-catalog-panel,
+.specialty-project-card.is-fullscreen .spec-shell.theatre-mode .spec-inspector-panel,
+.specialty-project-card:fullscreen .spec-shell.theatre-mode .spec-inspector-panel {
+  height: auto;
+  max-height: clamp(520px, 72vh, 860px);
+}
+
+@media (max-width: 1100px) {
+  .specialty-project-card.is-fullscreen,
+  .specialty-project-card:fullscreen {
+    overflow-y: auto !important;
+  }
+
+  .specialty-project-card.is-fullscreen .spec-shell:not(.theatre-mode),
+  .specialty-project-card:fullscreen .spec-shell:not(.theatre-mode) {
+    flex: 0 0 auto;
+    height: auto;
+    grid-template-columns: 1fr;
+  }
+
+  .specialty-project-card.is-fullscreen .spec-shell:not(.theatre-mode) .spec-canvas-wrap,
+  .specialty-project-card:fullscreen .spec-shell:not(.theatre-mode) .spec-canvas-wrap {
+    flex: 0 0 auto;
+    height: 55vh !important;
+    min-height: 320px;
+  }
+
+  .specialty-project-card.is-fullscreen .spec-shell:not(.theatre-mode) .spec-panel,
+  .specialty-project-card:fullscreen .spec-shell:not(.theatre-mode) .spec-panel {
+    height: auto;
+    max-height: none;
   }
 }

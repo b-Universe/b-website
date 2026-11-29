@@ -580,3 +580,39 @@ export function handleObjStudioKeydown(e, actions) {
     actions.exitFullscreen();
   }
 }
+
+export function updateAnimatedCityObject(root, elapsedSec = 0) {
+  if (!root || typeof root.traverse !== 'function') return;
+  const t = Number(elapsedSec) || 0;
+  root.traverse((obj) => {
+    const anim = obj?.userData?.proceduralAnimation;
+    if (!anim || anim.kind !== 'perch_bird') return;
+    if (!obj.userData._animBasePos) {
+      obj.userData._animBasePos = [obj.position.x, obj.position.y, obj.position.z];
+      obj.userData._animBaseRotY = obj.rotation.y;
+    }
+    const base = obj.userData._animBasePos;
+    const phase = Number(anim.phase || 0);
+    const speed = Number(anim.bobSpeed || 2.4);
+    const hopHeight = Number(anim.hopHeight || 0.016);
+    const bob = Math.sin(t * speed + phase) * 0.003;
+    const hopWave = Math.sin(t * 1.35 + phase * 1.7);
+    const hop = hopWave > 0.78 ? Math.sin(((hopWave - 0.78) / 0.22) * Math.PI) * hopHeight : 0;
+
+    obj.position.set(base[0], base[1] + bob + hop, base[2]);
+    obj.rotation.y = (obj.userData._animBaseRotY || 0) + Math.sin(t * 0.7 + phase) * 0.22;
+
+    if (Array.isArray(obj.children)) {
+      for (const child of obj.children) {
+        if (child?.userData?.birdHead) {
+          child.rotation.y = Math.sin(t * 1.9 + phase * 2.1) * 0.38;
+          child.rotation.x = Math.sin(t * 2.7 + phase) * 0.14;
+        } else if (child?.userData?.birdWing === 'left') {
+          child.rotation.z = hop > 0.001 ? 0.36 + Math.sin(t * 24 + phase) * 0.35 : Math.sin(t * speed + phase) * 0.04;
+        } else if (child?.userData?.birdWing === 'right') {
+          child.rotation.z = hop > 0.001 ? -0.36 - Math.sin(t * 24 + phase) * 0.35 : -Math.sin(t * speed + phase) * 0.04;
+        }
+      }
+    }
+  });
+}

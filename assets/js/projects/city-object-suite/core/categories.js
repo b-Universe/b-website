@@ -388,6 +388,7 @@ export const OBJECT_CATEGORIES = [
       'Patio & Outdoor Living',
       'Wall Trophies, Plaques & Art',
       'Home Lighting, Decor & Clutter',
+      'Indoor Plants & Botanicals',
       'Pets, Kids & Workshop Clutter'
     ]
   },
@@ -672,5 +673,7 @@ export const ENVIRONMENT_TAGS = [
   'mezzanine',
   'warehouse',
   'subway_station',
-  'rooftop'
+  'rooftop',
+  'indoor_garden',
+  'aviary'
 ];

@@ -471,6 +471,7 @@ const OBJECT_CATEGORIES = [
       'Patio & Outdoor Living',
       'Wall Trophies, Plaques & Art',
       'Home Lighting, Decor & Clutter',
+      'Indoor Plants & Botanicals',
       'Pets, Kids & Workshop Clutter'
     ]
   },
@@ -755,7 +756,9 @@ const ENVIRONMENT_TAGS = [
   'mezzanine',
   'warehouse',
   'subway_station',
-  'rooftop'
+  'rooftop',
+  'indoor_garden',
+  'aviary'
 ];
 
   // --- Module: materials/palettes.js ---
@@ -31493,13 +31496,17 @@ function srcBuildPetAndKidItems(group, cfg, b, mats, meta) {
 
   if (mode === 'multi_tier_cat_tree') {
     b.addBox(0, 0.025, 0, w * 0.86, 0.05, d * 0.84, { materialRole: 'carpet', layer: 'body' });
-    b.addCylinder(-w * 0.22, 0.34, 0, 0.055, 0.055, 0.58, 10, 'y', 'secondary', 'body');
-    b.addCylinder(w * 0.22, 0.28, 0.1, 0.055, 0.055, 0.46, 10, 'y', 'secondary', 'body');
-    b.addBox(0, 0.66, 0, w * 0.72, 0.045, d * 0.64, { materialRole: 'carpet', layer: 'body' });
-    b.addBox(-w * 0.16, 0.88, -0.06, 0.34, 0.34, 0.34, { materialRole: 'carpet', layer: 'body' });
-    b.addCylinder(-w * 0.16, 0.88, 0.115, 0.1, 0.1, 0.02, 12, 'z', 'darkMetal', 'detail');
-    b.addCylinder(w * 0.2, 1.0, 0.08, 0.05, 0.05, 0.66, 10, 'y', 'secondary', 'body');
-    b.addCylinder(w * 0.2, 1.36, 0.08, 0.2, 0.18, 0.09, 12, 'y', 'carpet', 'detail');
+    b.addCylinder(-w * 0.22, 0.3425, 0, 0.055, 0.055, 0.595, 10, 'y', 'secondary', 'body');
+    b.addCylinder(w * 0.22, 0.3425, 0.1, 0.055, 0.055, 0.595, 10, 'y', 'secondary', 'body');
+    b.addPipeSegment(0, 0.045, d * 0.34, 0, 0.645, d * 0.12, 0.065, 6, 'secondary', 'detail');
+    b.addBox(0, 0.6575, 0, w * 0.72, 0.045, d * 0.64, { materialRole: 'carpet', layer: 'body' });
+    b.addBox(-w * 0.16, 0.845, -0.06, 0.34, 0.34, 0.34, { materialRole: 'carpet', layer: 'body' });
+    b.addBox(-w * 0.16, 1.022, -0.06, 0.36, 0.025, 0.36, { materialRole: 'carpet', layer: 'detail' });
+    b.addCylinder(-w * 0.16, 0.845, 0.112, 0.1, 0.1, 0.022, 12, 'z', 'darkMetal', 'detail');
+    b.addCylinder(w * 0.2, 1.0, 0.08, 0.052, 0.052, 0.65, 10, 'y', 'secondary', 'body');
+    b.addCylinder(w * 0.2, 1.365, 0.08, 0.2, 0.18, 0.09, 12, 'y', 'carpet', 'detail');
+    b.addPipeSegment(w * 0.04, 1.33, 0.16, w * 0.04, 1.12, 0.16, 0.008, 6, 'secondary', 'detail');
+    b.addCylinder(w * 0.04, 1.09, 0.16, 0.028, 0.028, 0.045, 8, 'y', 'safetyRed', 'detail');
     return;
   }
 
@@ -32620,6 +32627,8 @@ function aceBuildCatwalksAndHangingWalkways(group, cfg, b, mats, meta) {
 
 function aceAddEscalatorTruss(b, cx, w, h, len, opt = {}) {
   const isFlat = Boolean(opt.isFlat);
+  const rev = Boolean(opt.reverseZ);
+  const dir = rev ? -1 : 1;
   const steps = isFlat ? 14 : Math.max(10, Math.round(h * 4.5));
   const treadRole = opt.treadRole || 'darkMetal';
   const bodyRole = opt.bodyRole || 'chrome';
@@ -32628,36 +32637,37 @@ function aceAddEscalatorTruss(b, cx, w, h, len, opt = {}) {
   const lit = opt.lit !== false;
 
   // Under-truss sloped beam + bottom/top comb landing decks
-  b.addBox(cx, 0.09, len * 0.42, w, 0.18, 0.72, { materialRole: bodyRole, layer: 'body' });
-  b.addBox(cx, h - 0.09, -len * 0.42, w, 0.18, 0.72, { materialRole: bodyRole, layer: 'body' });
+  b.addBox(cx, 0.09, dir * len * 0.42, w, 0.18, 0.72, { materialRole: bodyRole, layer: 'body' });
+  b.addBox(cx, h - 0.09, -dir * len * 0.42, w, 0.18, 0.72, { materialRole: bodyRole, layer: 'body' });
   if (h > 0.4) {
-    b.addSupportLegs(cx, 0, h - 0.18, w * 0.84, 0.52, 0.09, 'frame', -len * 0.42);
+    b.addSupportLegs(cx, 0, h - 0.18, w * 0.84, 0.52, 0.09, 'frame', -dir * len * 0.42);
   }
   const slopeAngleDeg = isFlat ? 0 : (Math.atan2(h, len * 0.76) * 180) / Math.PI;
+  const pitchDeg = dir * slopeAngleDeg;
   const diagLen = Math.hypot(h, len * 0.76);
-  b.addBox(cx, h * 0.45 + 0.08, 0, w * 0.94, 0.24, diagLen, { materialRole: bodyRole, layer: 'body', rotXDeg: -slopeAngleDeg });
+  b.addBox(cx, h * 0.45 + 0.08, 0, w * 0.94, 0.24, diagLen, { materialRole: bodyRole, layer: 'body', rotXDeg: pitchDeg });
 
   for (let i = 0; i < steps; i++) {
     const t = (i + 0.5) / steps;
     const sy = isFlat ? 0.16 : h * t;
-    const sz = len * 0.36 - t * (len * 0.72);
+    const sz = dir * (len * 0.36 - t * (len * 0.72));
     b.addBox(cx, sy - 0.015, sz, w * 0.8, 0.036, (len * 0.72) / steps * 0.95, { materialRole: treadRole, layer: 'detail' });
     if (i % 2 === 0) {
-      b.addBox(cx, sy + 0.005, sz + 0.04, w * 0.76, 0.01, 0.025, { materialRole: trimRole, layer: 'detail' });
+      b.addBox(cx, sy + 0.005, sz + dir * 0.04, w * 0.76, 0.01, 0.025, { materialRole: trimRole, layer: 'detail' });
     }
   }
 
   for (const side of [-1, 1]) {
     const bx = cx + side * (w * 0.47);
     if (glassSides) {
-      b.addBox(bx, h * 0.5 + 0.48, 0, 0.022, 0.88, diagLen * 0.92, { materialRole: 'glass', layer: 'detail', rotXDeg: -slopeAngleDeg });
+      b.addBox(bx, h * 0.5 + 0.48, 0, 0.022, 0.88, diagLen * 0.92, { materialRole: 'glass', layer: 'detail', rotXDeg: pitchDeg });
     } else {
-      b.addBox(bx, h * 0.5 + 0.48, 0, 0.032, 0.88, diagLen * 0.92, { materialRole: bodyRole, layer: 'body', rotXDeg: -slopeAngleDeg });
+      b.addBox(bx, h * 0.5 + 0.48, 0, 0.032, 0.88, diagLen * 0.92, { materialRole: bodyRole, layer: 'body', rotXDeg: pitchDeg });
     }
-    b.addBox(bx, h * 0.5 + 0.94, 0, 0.068, 0.055, diagLen + 0.32, { materialRole: 'darkMetal', layer: 'detail', rotXDeg: -slopeAngleDeg });
-    b.addCylinder(bx, 0.54, len * 0.47, 0.035, 0.035, 0.72, 8, 'y', 'darkMetal', 'detail');
-    b.addCylinder(bx, h + 0.54, -len * 0.47, 0.035, 0.035, 0.72, 8, 'y', 'darkMetal', 'detail');
-    b.addBox(bx, 0.58, len * 0.52, 0.04, 0.1, 0.04, { materialRole: lit ? (opt.neon ? 'neonGlow' : 'signalGreen') : 'darkMetal', layer: 'detail' });
+    b.addBox(bx, h * 0.5 + 0.94, 0, 0.068, 0.055, diagLen + 0.32, { materialRole: 'darkMetal', layer: 'detail', rotXDeg: pitchDeg });
+    b.addCylinder(bx, 0.54, dir * len * 0.47, 0.035, 0.035, 0.72, 8, 'y', 'darkMetal', 'detail');
+    b.addCylinder(bx, h + 0.54, -dir * len * 0.47, 0.035, 0.035, 0.72, 8, 'y', 'darkMetal', 'detail');
+    b.addBox(bx, 0.58, dir * len * 0.52, 0.04, 0.1, 0.04, { materialRole: lit ? (opt.neon ? 'neonGlow' : 'signalGreen') : 'darkMetal', layer: 'detail' });
   }
 }
 
@@ -32684,15 +32694,8 @@ function aceBuildEscalatorsMovingWalkways(group, cfg, b, mats, meta) {
 
   if (mode === 'crisscross_atrium_escalators') {
     const laneW = clamp(w * 0.44, 0.95, 1.45);
-    aceAddEscalatorTruss(b, -w * 0.26, laneW, h, len, { bodyRole: 'chrome', glassSides: true, lit });
-    // Reverse criss-cross X lane rising +z to -z vs -z to +z cleanly
-    b.addBox(w * 0.26, 0.09, -len * 0.42, laneW, 0.18, 0.72, { materialRole: 'chrome', layer: 'body' });
-    b.addBox(w * 0.26, h - 0.09, len * 0.42, laneW, 0.18, 0.72, { materialRole: 'chrome', layer: 'body' });
-    b.addSupportLegs(w * 0.26, 0, h - 0.18, laneW * 0.84, 0.52, 0.09, 'frame', len * 0.42);
-    const diagLen = Math.hypot(h, len * 0.76);
-    const ang = (Math.atan2(h, len * 0.76) * 180) / Math.PI;
-    b.addBox(w * 0.26, h * 0.45 + 0.08, 0, laneW * 0.94, 0.24, diagLen, { materialRole: 'chrome', layer: 'body', rotXDeg: ang });
-    b.addBox(w * 0.26, h * 0.5 + 0.94, 0, laneW * 0.92, 0.05, diagLen + 0.3, { materialRole: 'darkMetal', layer: 'detail', rotXDeg: ang });
+    aceAddEscalatorTruss(b, -w * 0.26, laneW, h, len, { bodyRole: 'chrome', glassSides: true, lit, reverseZ: false });
+    aceAddEscalatorTruss(b, w * 0.26, laneW, h, len, { bodyRole: 'chrome', glassSides: true, lit, reverseZ: true });
     meta.snapAnchors.push(
       { id: 'escalator_bottom_entry', socketType: 'walkway_edge', position: [-w * 0.26, 0, len * 0.5], normal: [0, 0, 1] },
       { id: 'escalator_top_exit', socketType: 'walkway_edge', position: [-w * 0.26, h, -len * 0.5], normal: [0, 0, -1] },
@@ -33321,6 +33324,1097 @@ function registerArchitectureModularWallPanesFamilies() {
       { id: 'service_pass_through_window_wall', label: 'Service Pass-Through Window Wall', locationContext: 'interior', paletteFamily: 'modern_corporate', secondaryColor: '#dce2e8', woodColor: '#8f5d32', params: { glassPaneStyle: 'pass_through_service_window_wall', width: 2.4, height: 3.0, depth: 0.34, mullionCols: 2, sillHeight: 1.0 } }
     ],
     buildGeometry: mwpBuildModularGlassWalls
+  });
+}
+
+  // --- Module: generators/pets-birds-and-toys.js ---
+function pbtMakeMesh(geo, mat, materialRole = 'accent', layer = 'body') {
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  m.userData = { layer, materialRole };
+  return m;
+}
+
+function pbtAddAnimatedBird(parentGroup, mats, x, y, z, opt = {}) {
+  const s = clamp(opt.scale || 1.0, 0.55, 2.4);
+  const bodyRole = opt.bodyRole || 'warningYellow';
+  const wingRole = opt.wingRole || 'accent';
+  const bellyRole = opt.bellyRole || 'whiteTrim';
+  const rotY = opt.rotY || 0;
+  const phase = opt.phase ?? 0;
+
+  const bodyMat = mats[bodyRole] || mats.accent;
+  const wingMat = mats[wingRole] || mats.primary;
+  const bellyMat = mats[bellyRole] || mats.whiteTrim;
+  const beakMat = mats.warningYellow || mats.brass;
+  const eyeMat = mats.darkMetal || mats.frame;
+
+  const bird = new THREE.Group();
+  bird.name = opt.name || 'AnimatedPerchBird';
+  bird.position.set(x, y, z);
+  bird.rotation.y = rotY;
+  bird.userData = {
+    proceduralAnimation: {
+      kind: 'perch_bird',
+      phase,
+      hopHeight: opt.hopHeight || 0.014,
+      bobSpeed: opt.bobSpeed || 2.4
+    }
+  };
+
+  // Plump stylized low-poly bird torso + breast + angled tail feathers
+  const torso = pbtMakeMesh(new THREE.BoxGeometry(0.052 * s, 0.056 * s, 0.088 * s), bodyMat, bodyRole, 'body');
+  torso.position.set(0, 0.036 * s, 0);
+  torso.rotation.x = 0.22;
+  bird.add(torso);
+
+  const breast = pbtMakeMesh(new THREE.BoxGeometry(0.044 * s, 0.042 * s, 0.046 * s), bellyMat, bellyRole, 'body');
+  breast.position.set(0, 0.03 * s, 0.028 * s);
+  bird.add(breast);
+
+  const tail = pbtMakeMesh(new THREE.BoxGeometry(0.026 * s, 0.012 * s, 0.072 * s), wingMat, wingRole, 'body');
+  tail.position.set(0, 0.02 * s, -0.068 * s);
+  tail.rotation.x = -0.34;
+  bird.add(tail);
+
+  // Legs gripped on perch at local y = 0
+  for (const lx of [-0.014 * s, 0.014 * s]) {
+    const leg = pbtMakeMesh(new THREE.BoxGeometry(0.006 * s, 0.024 * s, 0.006 * s), beakMat, 'warningYellow', 'detail');
+    leg.position.set(lx, 0.012 * s, 0.004 * s);
+    bird.add(leg);
+  }
+
+  // Articulated wing pair that flutters lightly during perch hops
+  for (const [side, key] of [[-1, 'left'], [1, 'right']]) {
+    const wing = pbtMakeMesh(new THREE.BoxGeometry(0.014 * s, 0.036 * s, 0.068 * s), wingMat, wingRole, 'body');
+    wing.position.set(side * 0.03 * s, 0.042 * s, -0.006 * s);
+    wing.userData.birdWing = key;
+    bird.add(wing);
+  }
+
+  // Head pivot group with beak, eyes, and optional crest plume
+  const head = new THREE.Group();
+  head.position.set(0, 0.068 * s, 0.034 * s);
+  head.userData = { birdHead: true };
+  const skull = pbtMakeMesh(new THREE.BoxGeometry(0.04 * s, 0.038 * s, 0.042 * s), bodyMat, bodyRole, 'body');
+  head.add(skull);
+
+  const beak = pbtMakeMesh(new THREE.BoxGeometry(0.014 * s, 0.014 * s, 0.024 * s), beakMat, 'warningYellow', 'detail');
+  beak.position.set(0, -0.004 * s, 0.028 * s);
+  beak.rotation.x = 0.25;
+  head.add(beak);
+
+  for (const side of [-1, 1]) {
+    const eye = pbtMakeMesh(new THREE.BoxGeometry(0.006 * s, 0.008 * s, 0.008 * s), eyeMat, 'darkMetal', 'detail');
+    eye.position.set(side * 0.02 * s, 0.005 * s, 0.012 * s);
+    head.add(eye);
+  }
+  if (opt.crested) {
+    const crest = pbtMakeMesh(new THREE.BoxGeometry(0.008 * s, 0.028 * s, 0.016 * s), wingMat, wingRole, 'detail');
+    crest.position.set(0, 0.028 * s, -0.006 * s);
+    crest.rotation.x = -0.35;
+    head.add(crest);
+  }
+  bird.add(head);
+
+  if (parentGroup) parentGroup.add(bird);
+  return bird;
+}
+
+function pbtAddConnectedPost(b, x, yBot, yTop, z, r = 0.045, role = 'secondary') {
+  const h = yTop - yBot + 0.01;
+  b.addCylinder(x, (yBot + yTop) * 0.5, z, r, r, h, 10, 'y', role, 'body');
+}
+
+function pbtBuildCatTreesAndCondos(group, cfg, b, mats, meta) {
+  const mode = cfg.catTreeStyle || 'deluxe_castle_cat_tower';
+  const w = clamp(cfg.width || 0.96, 0.48, 1.65);
+  const h = clamp(cfg.height || 1.68, 0.65, 2.55);
+  const d = clamp(cfg.depth || 0.68, 0.36, 1.15);
+  meta.interaction = { interactable: true, actionType: 'cat_play_tower' };
+
+  if (mode === 'wall_mounted_cat_climbing_shelves') {
+    // Wall-mounted cat highway flush at z = 0 extending into +z
+    const stepCoords = [[-w * 0.34, -h * 0.28], [0, -h * 0.04], [w * 0.34, h * 0.22]];
+    for (const [sx, sy] of stepCoords) {
+      b.addBox(sx, sy, 0.14, 0.34, 0.036, 0.28, { materialRole: 'wood', layer: 'body' });
+      b.addBox(sx, sy + 0.022, 0.14, 0.31, 0.014, 0.25, { materialRole: 'carpet', layer: 'detail' });
+      b.addBox(sx - 0.12, sy - 0.055, 0.09, 0.026, 0.09, 0.16, { materialRole: 'darkMetal', layer: 'detail' });
+      b.addBox(sx + 0.12, sy - 0.055, 0.09, 0.026, 0.09, 0.16, { materialRole: 'darkMetal', layer: 'detail' });
+    }
+    b.addPipeSegment(-w * 0.18, -h * 0.26, 0.14, -0.1, -h * 0.02, 0.14, 0.022, 6, 'secondary', 'detail');
+    // Wall cat condo box upper-left
+    b.addBox(-w * 0.26, h * 0.24, 0.17, 0.38, 0.32, 0.34, { materialRole: 'wood', layer: 'body' });
+    b.addCylinder(-w * 0.26, h * 0.24, 0.342, 0.095, 0.095, 0.02, 12, 'z', 'darkMetal', 'detail');
+    meta.snapAnchors.push({ id: 'wall_back_mount', socketType: 'wall_mount_surface', position: [0, 0, 0], normal: [0, 0, -1] });
+    return;
+  }
+
+  if (mode === 'cactus_themed_cat_scratcher') {
+    b.addCylinder(0, 0.028, 0, w * 0.42, w * 0.44, 0.056, 14, 'y', 'secondary', 'body');
+    b.addCylinder(0, h * 0.48, 0, 0.095, 0.105, h * 0.88, 12, 'y', 'signalGreen', 'body');
+    b.addCylinder(0, h * 0.92, 0, 0.088, 0.095, 0.06, 12, 'y', 'signalGreen', 'detail');
+    // Connected cactus arms branching smoothly out of main trunk
+    for (const [side, ay, ah] of [[-1, h * 0.44, h * 0.28], [1, h * 0.56, h * 0.26]]) {
+      b.addBox(side * 0.12, ay, 0, 0.18, 0.085, 0.085, { materialRole: 'signalGreen', layer: 'body' });
+      b.addCylinder(side * 0.2, ay + ah * 0.5, 0, 0.06, 0.068, ah, 10, 'y', 'signalGreen', 'body');
+      b.addCylinder(side * 0.2, ay + ah + 0.025, 0, 0.048, 0.022, 0.05, 8, 'y', 'warningYellow', 'detail');
+    }
+    b.addCylinder(0, h * 0.98, 0, 0.065, 0.032, 0.06, 10, 'y', 'warningYellow', 'detail');
+    b.addPipeSegment(0.16, h * 0.72, 0.05, 0.16, h * 0.52, 0.05, 0.008, 6, 'secondary', 'detail');
+    b.addCylinder(0.16, h * 0.49, 0.05, 0.028, 0.028, 0.045, 8, 'y', 'safetyRed', 'detail');
+    return;
+  }
+
+  if (mode === 'floor_to_ceiling_cat_climber') {
+    b.addCylinder(0, 0.025, 0, w * 0.4, w * 0.42, 0.05, 14, 'y', 'wood', 'body');
+    b.addCylinder(0, h * 0.5, 0, 0.055, 0.06, h - 0.04, 12, 'y', 'secondary', 'body');
+    b.addCylinder(0, h - 0.025, 0, 0.16, 0.18, 0.05, 12, 'y', 'rubber', 'detail');
+    for (let i = 0; i < 4; i++) {
+      const a = i * 1.45;
+      const ly = 0.45 + i * ((h - 0.85) / 3);
+      const px = Math.cos(a) * 0.16;
+      const pz = Math.sin(a) * 0.16;
+      b.addBox(px, ly, pz, 0.36, 0.038, 0.28, { materialRole: 'wood', layer: 'body', rotYDeg: (a * 180) / Math.PI });
+      b.addBox(px, ly + 0.024, pz, 0.32, 0.014, 0.24, { materialRole: 'carpet', layer: 'detail', rotYDeg: (a * 180) / Math.PI });
+    }
+    return;
+  }
+
+  if (mode === 'barrel_scratching_post_tower') {
+    b.addCylinder(0, 0.025, 0, w * 0.45, w * 0.46, 0.05, 14, 'y', 'carpet', 'body');
+    b.addCylinder(-w * 0.1, 0.46, 0, 0.22, 0.22, 0.84, 14, 'y', 'secondary', 'body');
+    for (const py of [0.24, 0.54]) {
+      b.addCylinder(-w * 0.1, py, 0.215, 0.095, 0.095, 0.024, 12, 'z', 'darkMetal', 'detail');
+    }
+    b.addCylinder(-w * 0.1, 0.89, 0, 0.24, 0.24, 0.04, 14, 'y', 'carpet', 'body');
+    pbtAddConnectedPost(b, w * 0.18, 0.04, 1.32, 0.06, 0.052, 'secondary');
+    b.addCylinder(w * 0.18, 1.34, 0.06, 0.2, 0.18, 0.085, 12, 'y', 'carpet', 'detail');
+    return;
+  }
+
+  // Deluxe Castle / Modern Wood / Twin Condo / Window Hammock multi-column connected architecture
+  const isWood = mode === 'modern_wood_curved_cat_tree' || mode === 'window_perch_cat_hammock_tree';
+  const baseRole = isWood ? 'wood' : 'carpet';
+  const deckRole = isWood ? 'wood' : 'carpet';
+
+  b.addBox(0, 0.03, 0, w, 0.06, d, { materialRole: baseRole, layer: 'body' });
+  pbtAddConnectedPost(b, -w * 0.3, 0.055, 0.62, -d * 0.14, 0.048, 'secondary');
+  pbtAddConnectedPost(b, -w * 0.3, 0.055, 0.62, d * 0.14, 0.048, 'secondary');
+  pbtAddConnectedPost(b, w * 0.28, 0.055, 0.62, 0.04, 0.052, 'secondary');
+
+  // Connected slanted scratching ramp from base front into lower deck
+  b.addPipeSegment(w * 0.04, 0.055, d * 0.4, w * 0.04, 0.62, d * 0.14, 0.075, 6, 'secondary', 'detail');
+  // Mid full deck joining all lower columns cleanly
+  b.addBox(0, 0.635, 0, w * 0.9, 0.048, d * 0.86, { materialRole: deckRole, layer: 'body' });
+
+  // Lower condo box sitting flush on mid deck (y = 0.655..1.015)
+  b.addBox(-w * 0.22, 0.835, -0.02, w * 0.4, 0.36, d * 0.62, { materialRole: baseRole, layer: 'body' });
+  b.addCylinder(-w * 0.22, 0.835, d * 0.295, 0.1, 0.1, 0.024, 12, 'z', 'darkMetal', 'detail');
+  b.addBox(-w * 0.22, 1.028, -0.02, w * 0.44, 0.032, d * 0.66, { materialRole: deckRole, layer: 'detail' });
+
+  // Right column rising continuously from mid deck through upper deck up to crown perch
+  const upperY = Math.min(1.18, h * 0.7);
+  pbtAddConnectedPost(b, w * 0.26, 0.655, upperY, 0.04, 0.048, 'secondary');
+  pbtAddConnectedPost(b, -w * 0.22, 1.03, upperY, -0.02, 0.046, 'secondary');
+  b.addBox(w * 0.04, upperY + 0.02, 0, w * 0.72, 0.045, d * 0.68, { materialRole: deckRole, layer: 'body' });
+
+  if (mode === 'luxury_twin_condo_cat_palace' || mode === 'deluxe_castle_cat_tower') {
+    b.addBox(w * 0.18, upperY + 0.2, 0, 0.34, 0.32, 0.34, { materialRole: baseRole, layer: 'body' });
+    b.addCylinder(w * 0.18, upperY + 0.2, 0.175, 0.09, 0.09, 0.02, 12, 'z', 'darkMetal', 'detail');
+    pbtAddConnectedPost(b, -w * 0.14, upperY + 0.04, h - 0.08, -0.04, 0.045, 'secondary');
+    b.addCylinder(-w * 0.14, h - 0.045, -0.04, 0.21, 0.18, 0.09, 12, 'y', 'upholstery', 'detail');
+  } else if (mode === 'modern_wood_curved_cat_tree') {
+    pbtAddConnectedPost(b, w * 0.16, upperY + 0.04, h - 0.12, 0, 0.046, 'wood');
+    b.addCylinder(w * 0.16, h - 0.06, 0, 0.2, 0.14, 0.12, 14, 'y', 'glass', 'detail');
+  } else {
+    pbtAddConnectedPost(b, w * 0.14, upperY + 0.04, h - 0.08, 0, 0.046, 'secondary');
+    b.addBox(w * 0.14, h - 0.045, 0, 0.42, 0.085, 0.36, { materialRole: 'upholstery', layer: 'detail' });
+  }
+  b.addPipeSegment(w * 0.28, upperY, 0.18, w * 0.28, upperY - 0.2, 0.18, 0.008, 6, 'secondary', 'detail');
+  b.addCylinder(w * 0.28, upperY - 0.22, 0.18, 0.026, 0.026, 0.04, 8, 'y', 'safetyRed', 'detail');
+}
+
+function pbtBuildPetToysMiceChewsAccessories(group, cfg, b, mats, meta) {
+  const mode = cfg.petToyStyle || 'plush_toy_mice_catnip_set';
+  const w = clamp(cfg.width || 0.56, 0.28, 1.55);
+  const h = clamp(cfg.height || 0.24, 0.1, 0.85);
+  const d = clamp(cfg.depth || 0.44, 0.22, 1.45);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'toss_pet_toy' };
+
+  if (mode === 'plush_toy_mice_catnip_set') {
+    const mice = [[-0.14, 0.04, 18, 'secondary'], [0.06, -0.06, -32, 'whiteTrim'], [0.16, 0.1, 140, 'accent']];
+    for (const [mx, mz, ry, bodyRole] of mice) {
+      b.addCylinder(mx, 0.032, mz, 0.016, 0.032, 0.095, 10, 'z', bodyRole, 'body', (ry * Math.PI) / 180);
+      b.addCylinder(mx - 0.016, 0.058, mz + 0.012, 0.014, 0.014, 0.008, 8, 'x', 'safetyRed', 'detail');
+      b.addCylinder(mx + 0.016, 0.058, mz + 0.012, 0.014, 0.014, 0.008, 8, 'x', 'safetyRed', 'detail');
+      b.addPipeSegment(mx, 0.026, mz - 0.04, mx + 0.05, 0.018, mz - 0.12, 0.005, 5, 'safetyRed', 'detail');
+    }
+    b.addBox(-0.14, 0.02, -0.1, 0.1, 0.034, 0.075, { materialRole: 'signalGreen', layer: 'detail', rotYDeg: -14 });
+    return;
+  }
+
+  if (mode === 'feather_wand_cat_tunnel_set') {
+    b.addCylinder(0, 0.14, 0, 0.14, 0.14, w * 0.72, 12, 'x', 'accent', 'body');
+    b.addCylinder(0, 0.14, d * 0.24, 0.13, 0.13, d * 0.44, 12, 'z', 'warningYellow', 'body');
+    b.addCylinder(0, 0.14, d * 0.46, 0.115, 0.115, 0.018, 12, 'z', 'darkMetal', 'detail');
+    b.addPipeSegment(-w * 0.34, 0.04, 0.12, w * 0.18, 0.44, 0.2, 0.008, 6, 'wood', 'detail');
+    b.addPipeSegment(w * 0.18, 0.44, 0.2, w * 0.2, 0.18, 0.22, 0.004, 5, 'whiteTrim', 'detail');
+    b.addCone(w * 0.2, 0.13, 0.22, 0.032, -0.09, 7, 'safetyRed', 'detail');
+    return;
+  }
+
+  if (mode === 'dog_chew_bones_rope_tug_set') {
+    // Classic dog bone + tug rope + spiky rubber ring + chew Kong + tennis ball
+    b.addCylinder(-0.14, 0.032, 0.08, 0.02, 0.02, 0.18, 8, 'x', 'whiteTrim', 'body');
+    for (const [bx, bz] of [[-0.23, 0.06], [-0.23, 0.1], [-0.05, 0.06], [-0.05, 0.1]]) {
+      b.addCylinder(bx, 0.034, bz, 0.024, 0.024, 0.04, 8, 'y', 'whiteTrim', 'detail');
+    }
+    b.addPipeSegment(-0.14, 0.026, -0.1, 0.18, 0.026, -0.06, 0.02, 7, 'accent', 'body');
+    b.addCylinder(-0.15, 0.03, -0.1, 0.034, 0.034, 0.055, 8, 'x', 'whiteTrim', 'detail');
+    b.addCylinder(0.18, 0.03, -0.06, 0.034, 0.034, 0.055, 8, 'x', 'safetyRed', 'detail');
+    b.addPrismRing(0.08, 0.025, 0.1, 0.075, 0.045, 0.032, 12, 'y', 'safetyRed', 'detail');
+    b.addCylinder(0.22, 0.045, 0.09, 0.036, 0.036, 0.072, 10, 'y', 'signalGreen', 'detail');
+    return;
+  }
+
+  if (mode === 'plush_squeaky_dog_toys_basket') {
+    b.addCylinder(0, 0.15, 0, w * 0.44, w * 0.36, 0.28, 12, 'y', 'wood', 'body');
+    b.addCylinder(0, 0.26, -0.04, 0.065, 0.08, 0.16, 10, 'y', 'warningYellow', 'detail');
+    b.addPrismRing(-0.09, 0.28, 0.05, 0.07, 0.042, 0.03, 10, 'z', 'safetyRed', 'detail');
+    b.addCylinder(0.1, 0.29, 0.06, 0.024, 0.024, 0.18, 8, 'y', 'whiteTrim', 'detail');
+    return;
+  }
+
+  if (mode === 'interactive_cat_ball_track_tower') {
+    const radii = [0.16, 0.13, 0.1];
+    const ballRoles = ['safetyRed', 'accent', 'warningYellow'];
+    for (let i = 0; i < 3; i++) {
+      const ty = 0.03 + i * 0.055;
+      b.addPrismRing(0, ty, 0, radii[i], radii[i] - 0.032, 0.048, 14, 'y', i % 2 === 0 ? 'accent' : 'whiteTrim', 'body');
+      b.addCylinder(radii[i] - 0.02, ty + 0.01, 0, 0.018, 0.018, 0.034, 8, 'y', ballRoles[i], 'detail');
+    }
+    b.addPipeSegment(0, 0.16, 0, 0.02, 0.28, 0, 0.006, 6, 'chrome', 'detail');
+    b.addCylinder(0.02, 0.29, 0, 0.028, 0.028, 0.04, 8, 'y', 'safetyRed', 'detail');
+    return;
+  }
+
+  if (mode === 'dog_agility_hoop_ramp_kit') {
+    b.addBox(-w * 0.26, 0.02, 0, 0.48, 0.036, 0.32, { materialRole: 'accent', layer: 'body' });
+    b.addCylinder(-w * 0.46, 0.36, 0, 0.018, 0.018, 0.68, 8, 'y', 'whiteTrim', 'body');
+    b.addCylinder(-w * 0.06, 0.36, 0, 0.018, 0.018, 0.68, 8, 'y', 'whiteTrim', 'body');
+    b.addPrismRing(-w * 0.26, 0.38, 0, 0.18, 0.135, 0.048, 14, 'z', 'safetyRed', 'detail');
+    // Miniature wooden agility ramp + cones right
+    b.addBox(w * 0.24, 0.16, 0, 0.44, 0.032, 0.48, { materialRole: 'wood', layer: 'body', rotXDeg: 24 });
+    b.addCone(w * 0.42, 0.12, 0.22, 0.06, 0.24, 8, 'warningYellow', 'detail');
+    return;
+  }
+
+  if (mode === 'pet_grooming_leash_treat_caddy') {
+    b.addBox(0, 0.08, 0, w * 0.84, 0.14, d * 0.68, { materialRole: 'wood', layer: 'body' });
+    b.addCylinder(-w * 0.22, 0.18, 0, 0.068, 0.068, 0.18, 12, 'y', 'glass', 'detail');
+    b.addCylinder(-w * 0.22, 0.28, 0, 0.072, 0.072, 0.03, 12, 'y', 'wood', 'detail');
+    b.addPrismRing(0.06, 0.16, 0.02, 0.06, 0.038, 0.04, 12, 'y', 'safetyRed', 'detail');
+    b.addBox(w * 0.26, 0.18, -0.02, 0.09, 0.18, 0.04, { materialRole: 'accent', layer: 'detail' });
+    return;
+  }
+
+  // luxury_pet_feeding_mat_fountain
+  b.addBox(0, 0.01, 0, w * 0.94, 0.02, d * 0.84, { materialRole: 'frame', layer: 'body' });
+  b.addCylinder(-w * 0.22, 0.08, 0, 0.1, 0.11, 0.12, 12, 'y', 'whiteTrim', 'body');
+  b.addCone(-w * 0.22, 0.18, 0, 0.06, 0.12, 12, 'glass', 'detail');
+  if (lit) {
+    b.addPrismRing(-w * 0.22, 0.142, 0, 0.08, 0.068, 0.014, 12, 'y', 'holoEnergy', 'detail');
+  }
+  b.addCylinder(w * 0.14, 0.045, 0, 0.075, 0.082, 0.065, 12, 'y', 'chrome', 'detail');
+  b.addCylinder(w * 0.34, 0.045, 0, 0.075, 0.082, 0.065, 12, 'y', 'chrome', 'detail');
+}
+
+function pbtAddCageWireFrame(b, cx, cy, cz, rx, rz, cageH, bars, role = 'brass', isGlassBase = false) {
+  const stepX = (rx * 2) / Math.max(2, bars);
+  const stepZ = (rz * 2) / Math.max(2, bars);
+  for (let i = 0; i <= bars; i++) {
+    const bx = cx - rx + i * stepX;
+    const bz = cz - rz + i * stepZ;
+    b.addCylinder(bx, cy, cz + rz, 0.0045, 0.0045, cageH, 5, 'y', role, 'detail');
+    b.addCylinder(bx, cy, cz - rz, 0.0045, 0.0045, cageH, 5, 'y', role, 'detail');
+    b.addCylinder(cx - rx, cy, bz, 0.0045, 0.0045, cageH, 5, 'y', role, 'detail');
+    b.addCylinder(cx + rx, cy, bz, 0.0045, 0.0045, cageH, 5, 'y', role, 'detail');
+  }
+  if (isGlassBase) {
+    b.addBox(cx, cy - cageH * 0.36, cz + rz + 0.004, rx * 2, cageH * 0.24, 0.01, { materialRole: 'glass', layer: 'detail' });
+  }
+}
+
+function pbtBuildBirdcagesAndAnimatedAviaries(group, cfg, b, mats, meta) {
+  const mode = cfg.birdcageStyle || 'ornate_victorian_aviary_stand';
+  const w = clamp(cfg.width || 0.72, 0.34, 1.45);
+  const h = clamp(cfg.height || 1.64, 0.42, 2.25);
+  const d = clamp(cfg.depth || 0.62, 0.3, 1.25);
+  let animatedCount = 0;
+
+  if (mode === 'hanging_brass_songbird_cage' || mode === 'bamboo_zen_teahouse_birdcage') {
+    const isBamboo = mode === 'bamboo_zen_teahouse_birdcage';
+    const cageRole = isBamboo ? 'wood' : 'brass';
+    const r = Math.min(w, d) * 0.42;
+    b.addPrismRing(0, -0.02, 0, 0.025, 0.014, 0.016, 8, 'z', cageRole, 'detail');
+    b.addPipeSegment(0, -0.03, 0, 0, -0.16, 0, 0.007, 6, cageRole, 'detail');
+    const topY = -0.18;
+    const cageH = clamp(h * 0.65, 0.36, 0.72);
+    const botY = topY - cageH;
+    b.addCone(0, topY - 0.04, 0, r * 0.96, 0.14, 12, cageRole, 'body');
+    b.addCylinder(0, botY, 0, r, r * 0.92, 0.065, 12, 'y', isBamboo ? 'wood' : 'darkMetal', 'body');
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      b.addCylinder(Math.cos(a) * r * 0.92, (topY + botY) * 0.5, Math.sin(a) * r * 0.92, 0.0045, 0.0045, cageH, 5, 'y', cageRole, 'detail');
+    }
+    const perchY = botY + cageH * 0.42;
+    b.addPipeSegment(-r * 0.78, perchY, 0, r * 0.78, perchY, 0, 0.008, 6, 'wood', 'detail');
+    pbtAddAnimatedBird(group, mats, 0, perchY + 0.006, 0, {
+      scale: 1.05,
+      bodyRole: isBamboo ? 'accent' : 'warningYellow',
+      wingRole: isBamboo ? 'whiteTrim' : 'copper',
+      rotY: 0.35,
+      phase: 0.4,
+      crested: true
+    });
+    animatedCount = 1;
+    meta.snapAnchors.push({ id: 'ceiling_hook', socketType: 'ceiling_hanger', position: [0, 0, 0], normal: [0, 1, 0] });
+    meta.interaction = { interactable: true, actionType: 'watch_animated_birds', animatedParts: animatedCount };
+    return;
+  }
+
+  if (mode === 'wooden_parrot_playstand_gym') {
+    b.addCasterWheels(0, 0, w * 0.76, d * 0.76, 0.036, 'rubber', 'darkMetal', 0);
+    b.addBox(0, 0.56, 0, w * 0.86, 0.04, d * 0.82, { materialRole: 'chrome', layer: 'body' });
+    b.addCylinder(0, 0.3, 0, 0.024, 0.028, 0.5, 8, 'y', 'darkMetal', 'body');
+    b.addCylinder(0, 0.98, 0, 0.022, 0.026, 0.86, 8, 'y', 'wood', 'body');
+    b.addPipeSegment(-w * 0.34, 1.38, 0, w * 0.34, 1.38, 0, 0.016, 7, 'wood', 'detail');
+    b.addCylinder(-w * 0.36, 1.4, 0, 0.048, 0.042, 0.05, 10, 'y', 'chrome', 'detail');
+    b.addCylinder(w * 0.36, 1.4, 0, 0.048, 0.042, 0.05, 10, 'y', 'chrome', 'detail');
+    b.addPipeSegment(-w * 0.24, 0.58, 0.14, 0, 1.38, 0, 0.014, 6, 'wood', 'detail');
+    pbtAddAnimatedBird(group, mats, 0.06, 1.39, 0, {
+      scale: 1.55,
+      bodyRole: 'safetyRed',
+      wingRole: 'accent',
+      bellyRole: 'warningYellow',
+      rotY: 0.4,
+      phase: 0.8,
+      hopHeight: 0.022,
+      crested: true
+    });
+    animatedCount = 1;
+    meta.interaction = { interactable: true, actionType: 'watch_animated_birds', animatedParts: animatedCount };
+    return;
+  }
+
+  if (mode === 'tabletop_parakeet_dome_cage' || mode === 'dual_cockatiel_breeding_cage') {
+    const isBreeder = mode === 'dual_cockatiel_breeding_cage';
+    b.addBox(0, 0.045, 0, w, 0.09, d, { materialRole: isBreeder ? 'whiteTrim' : 'accent', layer: 'body' });
+    const cageH = h - 0.1;
+    const cy = 0.09 + cageH * 0.5;
+    pbtAddCageWireFrame(b, 0, cy, 0, w * 0.46, d * 0.44, cageH, isBreeder ? 8 : 5, isBreeder ? 'chrome' : 'whiteTrim', true);
+    b.addBox(0, h - 0.02, 0, w * 0.94, 0.032, d * 0.9, { materialRole: isBreeder ? 'whiteTrim' : 'accent', layer: 'body' });
+    const py = 0.09 + cageH * 0.46;
+    b.addPipeSegment(-w * 0.42, py, 0, w * 0.42, py, 0, 0.008, 6, 'wood', 'detail');
+    if (isBreeder) {
+      b.addBox(-w * 0.54, 0.24, 0, 0.14, 0.22, 0.18, { materialRole: 'wood', layer: 'detail' });
+      b.addBox(w * 0.54, 0.24, 0, 0.14, 0.22, 0.18, { materialRole: 'wood', layer: 'detail' });
+      pbtAddAnimatedBird(group, mats, -w * 0.2, py + 0.006, 0, { scale: 1.05, bodyRole: 'whiteTrim', wingRole: 'secondary', crested: true, phase: 0.2, rotY: 0.4 });
+      pbtAddAnimatedBird(group, mats, w * 0.2, py + 0.006, 0, { scale: 1.0, bodyRole: 'warningYellow', wingRole: 'whiteTrim', crested: true, phase: 2.1, rotY: -0.45 });
+      animatedCount = 2;
+    } else {
+      pbtAddAnimatedBird(group, mats, 0, py + 0.006, 0, { scale: 1.0, bodyRole: 'accent', wingRole: 'whiteTrim', phase: 0.9, rotY: 0.25 });
+      animatedCount = 1;
+    }
+    meta.interaction = { interactable: true, actionType: 'watch_animated_birds', animatedParts: animatedCount };
+    return;
+  }
+
+  // Ornate Victorian / Modern Flight Cabinet / Octagonal Conservatory Aviary (standing floor cages with 2-3 birds)
+  const standH = h * 0.42;
+  const cageH = h * 0.52;
+  const cageCy = standH + cageH * 0.5;
+  if (mode === 'modern_flight_birdcage_cabinet') {
+    b.addCasterWheels(0, 0, w * 0.82, d * 0.78, 0.036, 'rubber', 'darkMetal', 0);
+    b.addBox(0, standH * 0.5 + 0.04, 0, w * 0.96, standH - 0.04, d * 0.92, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, standH + 0.025, 0, w, 0.05, d, { materialRole: 'darkMetal', layer: 'body' });
+    pbtAddCageWireFrame(b, 0, cageCy, 0, w * 0.46, d * 0.44, cageH, 7, 'darkMetal', true);
+    b.addBox(0, h - 0.03, 0, w * 0.96, 0.04, d * 0.92, { materialRole: 'darkMetal', layer: 'body' });
+  } else if (mode === 'tall_octagonal_conservatory_aviary') {
+    const r = Math.min(w, d) * 0.46;
+    b.addCylinder(0, 0.24, 0, r, r * 1.04, 0.48, 8, 'y', 'wood', 'body');
+    const avH = h - 0.68;
+    const avCy = 0.48 + avH * 0.5;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      b.addCylinder(Math.cos(a) * r * 0.92, avCy, Math.sin(a) * r * 0.92, 0.006, 0.006, avH, 6, 'y', 'brass', 'detail');
+    }
+    b.addCylinder(0, 0.62, 0, r * 0.94, r * 0.94, 0.26, 8, 'y', 'glass', 'detail');
+    b.addCone(0, h - 0.14, 0, r * 1.04, 0.28, 8, 'brass', 'body');
+  } else {
+    // ornate_victorian_aviary_stand
+    b.addCylinder(0, 0.03, 0, w * 0.36, w * 0.4, 0.06, 12, 'y', 'brass', 'body');
+    b.addCylinder(0, standH * 0.5, 0, 0.026, 0.034, standH, 10, 'y', 'brass', 'body');
+    b.addBox(0, standH + 0.025, 0, w * 0.92, 0.05, d * 0.88, { materialRole: 'whiteTrim', layer: 'body' });
+    pbtAddCageWireFrame(b, 0, cageCy, 0, w * 0.43, d * 0.41, cageH, 6, 'brass', true);
+    b.addCone(0, h - 0.08, 0, w * 0.48, 0.2, 8, 'brass', 'body');
+  }
+
+  const pLowY = standH + cageH * 0.36;
+  const pHighY = standH + cageH * 0.66;
+  b.addPipeSegment(-w * 0.36, pLowY, 0.06, w * 0.36, pLowY, 0.06, 0.009, 6, 'wood', 'detail');
+  b.addPipeSegment(-w * 0.32, pHighY, -0.06, w * 0.32, pHighY, -0.06, 0.009, 6, 'wood', 'detail');
+
+  pbtAddAnimatedBird(group, mats, -w * 0.14, pLowY + 0.006, 0.06, { scale: 1.1, bodyRole: 'warningYellow', wingRole: 'copper', phase: 0.3, rotY: 0.5, crested: true });
+  pbtAddAnimatedBird(group, mats, w * 0.15, pHighY + 0.006, -0.06, { scale: 1.05, bodyRole: 'accent', wingRole: 'whiteTrim', phase: 1.8, rotY: -0.6 });
+  if (mode !== 'ornate_victorian_aviary_stand') {
+    pbtAddAnimatedBird(group, mats, 0.02, pLowY + 0.006, 0.06, { scale: 0.95, bodyRole: 'signalGreen', wingRole: 'warningYellow', phase: 3.1, rotY: 0.1 });
+    animatedCount = 3;
+  } else {
+    animatedCount = 2;
+  }
+  meta.interaction = { interactable: true, actionType: 'watch_animated_birds', animatedParts: animatedCount };
+}
+
+function registerPetsBirdsAndToysFamilies() {
+  registerObjectFamily({
+    id: 'cat_trees_and_condos',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', '27_sims_everyday_misc'],
+    subcategory: 'Pets, Kids & Workshop Clutter',
+    subcategories: ['Pets, Kids & Workshop Clutter', 'Home Lighting, Decor & Clutter'],
+    label: 'Cat Tree Towers, Condos & Wall Climbers',
+    description: 'Connected multi-level cat castle towers, modern wood cat trees, cactus scratchers, tension floor-to-ceiling climbers, barrel towers, twin condos, and wall climbing shelves.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'wall_mounted'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'furniture',
+    environmentTags: ['residential_interior', 'living_room', 'bedroom', 'playroom', 'pet_friendly'],
+    tags: ['pet', 'cat_tree', 'cat_tower', 'scratching_post', 'cat_condo', 'cactus_scratcher'],
+    materialSlots: ['secondary', 'wood', 'carpet', 'upholstery', 'glass', 'rubber', 'darkMetal', 'safetyRed', 'warningYellow', 'signalGreen'],
+    schema: [
+      { group: 'Cat Tree Model', tab: 'structure' },
+      {
+        key: 'catTreeStyle',
+        label: 'Cat Tree Style',
+        type: 'select',
+        tab: 'structure',
+        default: 'deluxe_castle_cat_tower',
+        options: [
+          ['deluxe_castle_cat_tower', 'Deluxe Multi-Column Castle Tower'],
+          ['modern_wood_curved_cat_tree', 'Modern Hardwood & Glass Bowl Tree'],
+          ['cactus_themed_cat_scratcher', 'Cactus Flower Scratcher Tower'],
+          ['floor_to_ceiling_cat_climber', 'Floor-To-Ceiling Cat Climber Pole'],
+          ['window_perch_cat_hammock_tree', 'Window Perch & Hammock Tree'],
+          ['luxury_twin_condo_cat_palace', 'Luxury Twin Condo Cat Palace'],
+          ['barrel_scratching_post_tower', 'Sisal Barrel & Saucer Cat Tower'],
+          ['wall_mounted_cat_climbing_shelves', 'Wall-Mounted Cat Climbing Highway']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.48, max: 1.65, step: 0.04, unit: 'm', default: 0.96 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.65, max: 2.55, step: 0.05, unit: 'm', default: 1.68 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.36, max: 1.15, step: 0.04, unit: 'm', default: 0.68 }
+    ],
+    presets: [
+      { id: 'deluxe_castle_cat_tower', label: 'Deluxe Castle Cat Tree Tower', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', carpetColor: '#d2c2ad', secondaryColor: '#b89462', params: { catTreeStyle: 'deluxe_castle_cat_tower', width: 1.05, height: 1.72, depth: 0.72 } },
+      { id: 'modern_wood_curved_cat_tree', label: 'Modern Hardwood & Glass Bowl Cat Tree', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#8c5c34', carpetColor: '#e6ded1', params: { catTreeStyle: 'modern_wood_curved_cat_tree', width: 0.88, height: 1.56, depth: 0.64 } },
+      { id: 'cactus_themed_cat_scratcher', label: 'Cactus Flower Cat Scratcher', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', params: { catTreeStyle: 'cactus_themed_cat_scratcher', width: 0.68, height: 1.24, depth: 0.56 } },
+      { id: 'floor_to_ceiling_cat_climber', label: 'Floor-To-Ceiling Tension Cat Climber', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#9c6c3e', secondaryColor: '#b89462', params: { catTreeStyle: 'floor_to_ceiling_cat_climber', width: 0.64, height: 2.45, depth: 0.64 } },
+      { id: 'window_perch_cat_hammock_tree', label: 'Window Perch & Hammock Cat Tree', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#855730', upholsteryColor: '#56758f', params: { catTreeStyle: 'window_perch_cat_hammock_tree', width: 0.94, height: 1.48, depth: 0.62 } },
+      { id: 'luxury_twin_condo_cat_palace', label: 'Luxury Twin Condo Cat Palace', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', carpetColor: '#bfc6cf', secondaryColor: '#b89462', params: { catTreeStyle: 'luxury_twin_condo_cat_palace', width: 1.18, height: 1.88, depth: 0.78 } },
+      { id: 'barrel_scratching_post_tower', label: 'Sisal Barrel & Lookout Cat Tower', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', carpetColor: '#d4c8b8', secondaryColor: '#b58d58', params: { catTreeStyle: 'barrel_scratching_post_tower', width: 0.86, height: 1.44, depth: 0.62 } },
+      { id: 'wall_mounted_cat_climbing_shelves', label: 'Wall-Mounted Cat Climbing Highway', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#8c5c34', carpetColor: '#ded7cb', params: { catTreeStyle: 'wall_mounted_cat_climbing_shelves', width: 1.38, height: 1.24, depth: 0.42 } }
+    ],
+    buildGeometry: pbtBuildCatTreesAndCondos
+  });
+
+  registerObjectFamily({
+    id: 'pet_toys_mice_chews_accessories',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', '27_sims_everyday_misc'],
+    subcategory: 'Pets, Kids & Workshop Clutter',
+    subcategories: ['Pets, Kids & Workshop Clutter', 'Home Lighting, Decor & Clutter'],
+    label: 'Toy Mice, Dog Chew Toys & Pet Gear',
+    description: 'Plush catnip toy mice, cat play tunnels with feather wands, dog chew bones & knotted tug ropes, toy baskets, ball track towers, agility hoops, grooming caddies, and glass water fountains.',
+    attachmentProfile: 'surface_placed',
+    supportedAttachments: ['surface_placed', 'ground_standing'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'small',
+    functionalRole: 'decorative',
+    environmentTags: ['residential_interior', 'living_room', 'playroom', 'pet_friendly'],
+    tags: ['pet', 'toy_mouse', 'catnip', 'dog_bone', 'chew_toy', 'rope_toy', 'cat_tunnel', 'water_fountain'],
+    materialSlots: ['secondary', 'accent', 'wood', 'chrome', 'glass', 'darkMetal', 'whiteTrim', 'safetyRed', 'warningYellow', 'signalGreen', 'holoEnergy'],
+    schema: [
+      { group: 'Pet Toy & Gear Set', tab: 'structure' },
+      {
+        key: 'petToyStyle',
+        label: 'Toy / Accessory',
+        type: 'select',
+        tab: 'structure',
+        default: 'plush_toy_mice_catnip_set',
+        options: [
+          ['plush_toy_mice_catnip_set', 'Plush Toy Mice & Catnip Set'],
+          ['feather_wand_cat_tunnel_set', 'Crinkle Cat Tunnel & Feather Wand'],
+          ['dog_chew_bones_rope_tug_set', 'Dog Chew Bones, Kong & Rope Tug'],
+          ['plush_squeaky_dog_toys_basket', 'Woven Basket Of Squeaky Dog Toys'],
+          ['interactive_cat_ball_track_tower', 'Three-Tier Cat Ball Roller Tower'],
+          ['dog_agility_hoop_ramp_kit', 'Indoor Dog Agility Hoop & Ramp'],
+          ['pet_grooming_leash_treat_caddy', 'Grooming Brush, Leash & Treat Caddy'],
+          ['luxury_pet_feeding_mat_fountain', 'Pet Glass Water Fountain & Bowls']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.28, max: 1.55, step: 0.04, unit: 'm', default: 0.56 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.1, max: 0.85, step: 0.04, unit: 'm', default: 0.24 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.22, max: 1.45, step: 0.04, unit: 'm', default: 0.44 },
+      { key: 'lampLit', label: 'Fountain Glow On', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'plush_toy_mice_catnip_set', label: 'Plush Toy Mice & Catnip Set', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', params: { petToyStyle: 'plush_toy_mice_catnip_set', width: 0.48, height: 0.12, depth: 0.36 } },
+      { id: 'feather_wand_cat_tunnel_set', label: 'Crinkle Cat Tunnel & Feather Wand', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', accentColor: '#2885b8', params: { petToyStyle: 'feather_wand_cat_tunnel_set', width: 0.92, height: 0.48, depth: 0.68 } },
+      { id: 'dog_chew_bones_rope_tug_set', label: 'Dog Chew Bones, Ring & Tug Rope', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', accentColor: '#2d7db8', params: { petToyStyle: 'dog_chew_bones_rope_tug_set', width: 0.56, height: 0.14, depth: 0.38 } },
+      { id: 'plush_squeaky_dog_toys_basket', label: 'Woven Basket Of Squeaky Dog Toys', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#9c6b3a', params: { petToyStyle: 'plush_squeaky_dog_toys_basket', width: 0.48, height: 0.36, depth: 0.44 } },
+      { id: 'interactive_cat_ball_track_tower', label: 'Three-Tier Cat Ball Roller Tower', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'retro_arcade_90s_bright', accentColor: '#2494b8', params: { petToyStyle: 'interactive_cat_ball_track_tower', width: 0.36, height: 0.32, depth: 0.36 } },
+      { id: 'dog_agility_hoop_ramp_kit', label: 'Indoor Dog Agility Hoop & Ramp', attachmentProfile: 'ground_standing', locationContext: 'both', paletteFamily: 'retro_arcade_90s_bright', woodColor: '#8c5c32', params: { petToyStyle: 'dog_agility_hoop_ramp_kit', width: 1.24, height: 0.72, depth: 0.64 } },
+      { id: 'pet_grooming_leash_treat_caddy', label: 'Grooming Brush, Leash & Treat Caddy', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7a4f2b', params: { petToyStyle: 'pet_grooming_leash_treat_caddy', width: 0.52, height: 0.3, depth: 0.32 } },
+      { id: 'luxury_pet_feeding_mat_fountain', label: 'Pet Glass Water Fountain & Bowls', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#ccf0ff', params: { petToyStyle: 'luxury_pet_feeding_mat_fountain', width: 0.62, height: 0.26, depth: 0.38, lampLit: true } }
+    ],
+    buildGeometry: pbtBuildPetToysMiceChewsAccessories
+  });
+
+  registerObjectFamily({
+    id: 'birdcages_and_animated_aviaries',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', '27_sims_everyday_misc'],
+    subcategory: 'Pets, Kids & Workshop Clutter',
+    subcategories: ['Pets, Kids & Workshop Clutter', 'Home Lighting, Decor & Clutter'],
+    label: 'Birdcages & Animated Aviaries',
+    description: 'Victorian ornate cages, rolling flight cabinets, hanging brass & bamboo birdcages, tabletop parakeet domes, parrot playstands, conservatory aviaries, and breeder cages with live animated perched birds.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing', 'surface_placed', 'hanging'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'decorative',
+    environmentTags: ['residential_interior', 'living_room', 'playroom', 'pet_friendly', 'aviary', 'indoor_garden'],
+    tags: ['pet', 'birdcage', 'aviary', 'animated_bird', 'parrot', 'parakeet', 'songbird'],
+    materialSlots: ['secondary', 'accent', 'wood', 'chrome', 'brass', 'copper', 'glass', 'darkMetal', 'whiteTrim', 'rubber', 'safetyRed', 'warningYellow', 'signalGreen'],
+    schema: [
+      { group: 'Birdcage & Aviary Model', tab: 'structure' },
+      {
+        key: 'birdcageStyle',
+        label: 'Aviary Style',
+        type: 'select',
+        tab: 'structure',
+        default: 'ornate_victorian_aviary_stand',
+        options: [
+          ['ornate_victorian_aviary_stand', 'Ornate Victorian Pedestal Birdcage'],
+          ['modern_flight_birdcage_cabinet', 'Modern Flight Aviary Cabinet'],
+          ['hanging_brass_songbird_cage', 'Hanging Brass Songbird Bell Cage'],
+          ['tabletop_parakeet_dome_cage', 'Tabletop Parakeet Dome Cage'],
+          ['wooden_parrot_playstand_gym', 'Parrot Open Playstand Gym'],
+          ['tall_octagonal_conservatory_aviary', 'Tall Octagonal Conservatory Aviary'],
+          ['dual_cockatiel_breeding_cage', 'Dual Cockatiel Breeding Flight Cage'],
+          ['bamboo_zen_teahouse_birdcage', 'Hanging Bamboo Teahouse Birdcage']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.34, max: 1.45, step: 0.04, unit: 'm', default: 0.72 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.42, max: 2.25, step: 0.04, unit: 'm', default: 1.64 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.3, max: 1.25, step: 0.04, unit: 'm', default: 0.62 }
+    ],
+    presets: [
+      { id: 'ornate_victorian_aviary_stand', label: 'Ornate Victorian Pedestal Birdcage', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { birdcageStyle: 'ornate_victorian_aviary_stand', width: 0.62, height: 1.68, depth: 0.56 } },
+      { id: 'modern_flight_birdcage_cabinet', label: 'Modern Flight Aviary Cabinet', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7a4f2b', params: { birdcageStyle: 'modern_flight_birdcage_cabinet', width: 0.88, height: 1.76, depth: 0.58 } },
+      { id: 'hanging_brass_songbird_cage', label: 'Hanging Brass Songbird Bell Cage', attachmentProfile: 'hanging', locationContext: 'interior', paletteFamily: 'modern_corporate', params: { birdcageStyle: 'hanging_brass_songbird_cage', width: 0.42, height: 0.78, depth: 0.42 } },
+      { id: 'tabletop_parakeet_dome_cage', label: 'Tabletop Parakeet Dome Cage', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'clean_medical_office', accentColor: '#3687c9', params: { birdcageStyle: 'tabletop_parakeet_dome_cage', width: 0.48, height: 0.56, depth: 0.38 } },
+      { id: 'wooden_parrot_playstand_gym', label: 'Parrot Open Playstand Gym', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#966334', params: { birdcageStyle: 'wooden_parrot_playstand_gym', width: 0.72, height: 1.56, depth: 0.62 } },
+      { id: 'tall_octagonal_conservatory_aviary', label: 'Tall Octagonal Conservatory Aviary', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#5c381c', params: { birdcageStyle: 'tall_octagonal_conservatory_aviary', width: 1.05, height: 2.08, depth: 1.05 } },
+      { id: 'dual_cockatiel_breeding_cage', label: 'Dual Cockatiel Breeding Flight Cage', attachmentProfile: 'surface_placed', locationContext: 'interior', paletteFamily: 'clean_medical_office', woodColor: '#8c5c32', params: { birdcageStyle: 'dual_cockatiel_breeding_cage', width: 0.84, height: 0.52, depth: 0.42 } },
+      { id: 'bamboo_zen_teahouse_birdcage', label: 'Hanging Bamboo Teahouse Birdcage', attachmentProfile: 'hanging', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#a67a44', accentColor: '#2f825b', params: { birdcageStyle: 'bamboo_zen_teahouse_birdcage', width: 0.42, height: 0.74, depth: 0.42 } }
+    ],
+    buildGeometry: pbtBuildBirdcagesAndAnimatedAviaries
+  });
+}
+
+  // --- Module: generators/interior-design-plants.js ---
+function idpAddPot(b, cx, botY, cz, rTop, rBot, h, potRole = 'whiteTrim', rimRole = null) {
+  b.addCylinder(cx, botY + h * 0.5, cz, rTop, rBot, h, 12, 'y', potRole, 'body');
+  b.addCylinder(cx, botY + h - 0.015, cz, rTop * 1.03, rTop * 1.03, 0.032, 12, 'y', rimRole || potRole, 'detail');
+  b.addCylinder(cx, botY + h - 0.008, cz, rTop * 0.9, rTop * 0.9, 0.02, 12, 'y', 'darkMetal', 'detail');
+}
+
+function idpAddLeafCluster(b, cx, cy, cz, r = 0.14, h = 0.12, role = 'foliage') {
+  b.addCylinder(cx, cy, cz, r * 0.78, r, h, 9, 'y', role, 'detail');
+  b.addCylinder(cx, cy + h * 0.45, cz, r * 0.42, r * 0.72, h * 0.7, 8, 'y', role, 'detail');
+}
+
+function idpBuildTallFloorIndoorPlants(group, cfg, b, mats, meta) {
+  const mode = cfg.floorPlantStyle || 'fiddle_leaf_fig_ceramic_planter';
+  const w = clamp(cfg.width || 0.78, 0.42, 1.45);
+  const h = clamp(cfg.height || 1.68, 0.85, 2.45);
+  const d = clamp(cfg.depth || 0.74, 0.42, 1.25);
+  meta.interaction = { interactable: true, actionType: 'water_indoor_plant' };
+
+  if (mode === 'fiddle_leaf_fig_ceramic_planter') {
+    b.addSupportLegs(0, 0, 0.24, 0.34, 0.34, 0.028, 'wood', 0);
+    idpAddPot(b, 0, 0.14, 0, 0.22, 0.18, 0.36, 'whiteTrim', 'whiteTrim');
+    b.addPipeSegment(0, 0.48, 0, -0.06, h * 0.72, 0.03, 0.024, 7, 'wood', 'body');
+    b.addPipeSegment(-0.02, 0.72, 0, 0.14, h * 0.78, -0.05, 0.018, 7, 'wood', 'body');
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const lx = Math.cos(a) * (w * 0.28);
+      const lz = Math.sin(a) * (d * 0.28);
+      const ly = h * 0.7 + (i % 3) * (h * 0.12);
+      b.addBox(lx, ly, lz, 0.22, 0.022, 0.32, {
+        materialRole: i % 2 === 0 ? 'foliage' : 'signalGreen',
+        layer: 'detail',
+        rotYDeg: (a * 180) / Math.PI,
+        rotXDeg: -22
+      });
+    }
+    return;
+  }
+
+  if (mode === 'monstera_deliciosa_woven_basket') {
+    idpAddPot(b, 0, 0, 0, 0.23, 0.18, 0.36, 'secondary', 'wood');
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + 0.2;
+      const spread = 0.18 + (i % 2) * 0.14;
+      const ly = 0.56 + (i % 3) * 0.18;
+      const lx = Math.cos(a) * spread;
+      const lz = Math.sin(a) * spread;
+      b.addPipeSegment(0, 0.34, 0, lx, ly, lz, 0.012, 6, 'signalGreen', 'detail');
+      b.addBox(lx * 1.15, ly + 0.02, lz * 1.15, 0.26, 0.018, 0.28, {
+        materialRole: 'foliage',
+        layer: 'detail',
+        rotYDeg: (a * 180) / Math.PI,
+        rotXDeg: 28
+      });
+    }
+    return;
+  }
+
+  if (mode === 'tall_snake_plant_fluted_pot') {
+    idpAddPot(b, 0, 0, 0, 0.21, 0.16, 0.42, 'stone', 'stone');
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const r = 0.04 + (i % 3) * 0.036;
+      const bh = h * (0.48 + (i % 3) * 0.12);
+      b.addTrapezoidBox(Math.cos(a) * r, 0.4 + bh * 0.5, Math.sin(a) * r, 0.068, 0.014, 0.018, 0.008, bh, {
+        materialRole: i % 2 === 0 ? 'foliage' : 'signalGreen',
+        layer: 'detail',
+        rotYDeg: (a * 180) / Math.PI,
+        rotZDeg: ((i % 2) * 2 - 1) * 7
+      });
+    }
+    return;
+  }
+
+  if (mode === 'indoor_bird_of_paradise_planter') {
+    idpAddPot(b, 0, 0, 0, 0.24, 0.2, 0.42, 'darkMetal', 'chrome');
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const tipX = Math.cos(a) * (w * 0.34);
+      const tipZ = Math.sin(a) * (d * 0.34);
+      const tipY = h * (0.68 + (i % 3) * 0.12);
+      b.addPipeSegment(0, 0.4, 0, tipX, tipY, tipZ, 0.014, 6, 'foliage', 'detail');
+      b.addBox(tipX, tipY + 0.04, tipZ, 0.16, 0.018, 0.46, {
+        materialRole: 'foliage',
+        layer: 'detail',
+        rotYDeg: (a * 180) / Math.PI,
+        rotXDeg: 38
+      });
+    }
+    b.addCone(0.06, h * 0.78, 0.08, 0.045, 0.14, 6, 'safetyRed', 'detail', 'x');
+    b.addCone(0.08, h * 0.81, 0.08, 0.028, 0.1, 6, 'warningYellow', 'detail');
+    return;
+  }
+
+  if (mode === 'potted_olive_tree_terracotta') {
+    idpAddPot(b, 0, 0, 0, 0.24, 0.17, 0.42, 'brick', 'brick');
+    b.addPipeSegment(0, 0.4, 0, -0.05, h * 0.54, 0.02, 0.028, 7, 'wood', 'body');
+    b.addPipeSegment(-0.05, h * 0.54, 0.02, 0.12, h * 0.76, -0.06, 0.018, 7, 'wood', 'body');
+    b.addPipeSegment(-0.05, h * 0.54, 0.02, -0.18, h * 0.78, 0.08, 0.018, 7, 'wood', 'body');
+    idpAddLeafCluster(b, 0.14, h * 0.82, -0.06, 0.22, 0.22, 'foliage');
+    idpAddLeafCluster(b, -0.2, h * 0.84, 0.08, 0.2, 0.2, 'foliage');
+    idpAddLeafCluster(b, 0, h * 0.92, 0.02, 0.24, 0.22, 'foliage');
+    return;
+  }
+
+  if (mode === 'majesty_palm_brass_planter') {
+    idpAddPot(b, 0, 0, 0, 0.22, 0.21, 0.4, 'brass', 'brass');
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const lx = Math.cos(a) * (w * 0.38);
+      const lz = Math.sin(a) * (d * 0.38);
+      const ly = h * (0.72 + (i % 2) * 0.14);
+      b.addPipeSegment(0, 0.4, 0, lx, ly, lz, 0.012, 6, 'foliage', 'detail');
+      b.addSlattedArray(lx * 0.88, ly, lz * 0.88, 0.34, 6, 0.14, 0.014, 0.032, 'z', 'signalGreen', 'detail', 0);
+    }
+    return;
+  }
+
+  if (mode === 'rubber_tree_concrete_cylinder') {
+    idpAddPot(b, 0, 0, 0, 0.21, 0.21, 0.44, 'concrete', 'stone');
+    b.addCylinder(0, h * 0.54, 0, 0.024, 0.032, h * 0.72, 8, 'y', 'wood', 'body');
+    for (let i = 0; i < 9; i++) {
+      const a = i * 1.1;
+      const ly = 0.58 + i * ((h - 0.68) / 8);
+      b.addBox(Math.cos(a) * 0.14, ly, Math.sin(a) * 0.14, 0.18, 0.02, 0.24, {
+        materialRole: i % 3 === 0 ? 'primary' : 'foliage',
+        layer: 'detail',
+        rotYDeg: (a * 180) / Math.PI,
+        rotXDeg: 22
+      });
+    }
+    return;
+  }
+
+  // indoor_bamboo_grove_trough
+  b.addBox(0, 0.16, 0, w, 0.32, d * 0.56, { materialRole: 'wood', layer: 'body' });
+  b.addBox(0, 0.3, 0, w * 0.92, 0.04, d * 0.48, { materialRole: 'stone', layer: 'detail' });
+  const culms = 6;
+  for (let i = 0; i < culms; i++) {
+    const bx = -w * 0.36 + (i / (culms - 1)) * (w * 0.72);
+    const bz = (i % 2 === 0 ? -1 : 1) * 0.08;
+    const ch = h * (0.68 + (i % 3) * 0.12);
+    b.addCylinder(bx, 0.3 + ch * 0.5, bz, 0.02, 0.024, ch, 8, 'y', 'signalGreen', 'body');
+    idpAddLeafCluster(b, bx, 0.3 + ch, bz, 0.14, 0.14, 'foliage');
+  }
+}
+
+function idpBuildTabletopShelfIndoorPlants(group, cfg, b, mats, meta) {
+  const mode = cfg.tablePlantStyle || 'terracotta_succulent_trio_tray';
+  const w = clamp(cfg.width || 0.46, 0.22, 0.95);
+  const h = clamp(cfg.height || 0.34, 0.14, 0.65);
+  meta.interaction = { interactable: true, actionType: 'tend_tabletop_plant' };
+
+  if (mode === 'terracotta_succulent_trio_tray') {
+    b.addBox(0, 0.015, 0, w, 0.03, 0.2, { materialRole: 'wood', layer: 'body' });
+    for (let i = -1; i <= 1; i++) {
+      const px = i * (w * 0.3);
+      idpAddPot(b, px, 0.03, 0, 0.062, 0.048, 0.09, 'brick', 'brick');
+      idpAddLeafCluster(b, px, 0.145, 0, 0.065, 0.065, i === 0 ? 'signalGreen' : 'foliage');
+    }
+    return;
+  }
+
+  if (mode === 'white_phalaenopsis_orchid_pot') {
+    idpAddPot(b, 0, 0, 0, 0.11, 0.08, 0.14, 'whiteTrim', 'whiteTrim');
+    for (const side of [-1, 1]) {
+      b.addPipeSegment(side * 0.03, 0.13, 0, side * 0.08, h * 0.92, 0.04, 0.006, 5, 'wood', 'detail');
+      b.addCylinder(side * 0.08, h * 0.88, 0.05, 0.045, 0.045, 0.02, 8, 'z', 'whiteTrim', 'detail');
+      b.addCylinder(side * 0.08, h * 0.88, 0.062, 0.016, 0.016, 0.015, 6, 'z', 'safetyRed', 'detail');
+    }
+    return;
+  }
+
+  if (mode === 'sculpted_jade_bonsai_tree') {
+    b.addBox(0, 0.035, 0, w * 0.72, 0.07, 0.22, { materialRole: 'accent', layer: 'body' });
+    b.addPipeSegment(-0.04, 0.065, 0, 0.06, 0.2, 0.02, 0.024, 7, 'wood', 'body');
+    b.addPipeSegment(0.06, 0.2, 0.02, -0.08, 0.3, -0.02, 0.018, 7, 'wood', 'body');
+    idpAddLeafCluster(b, -0.09, 0.32, -0.02, 0.12, 0.07, 'foliage');
+    idpAddLeafCluster(b, 0.1, 0.24, 0.02, 0.095, 0.06, 'signalGreen');
+    return;
+  }
+
+  if (mode === 'potted_peace_lily_ceramic_bowl') {
+    idpAddPot(b, 0, 0, 0, 0.14, 0.1, 0.15, 'whiteTrim', 'whiteTrim');
+    idpAddLeafCluster(b, 0, 0.22, 0, 0.16, 0.14, 'foliage');
+    for (const [fx, fz] of [[-0.05, 0.04], [0.06, -0.03], [0.0, 0.06]]) {
+      b.addCylinder(fx, 0.28, fz, 0.014, 0.028, 0.095, 8, 'y', 'whiteTrim', 'detail');
+      b.addCylinder(fx, 0.29, fz, 0.008, 0.008, 0.055, 6, 'y', 'warningYellow', 'detail');
+    }
+    return;
+  }
+
+  if (mode === 'kitchen_herb_garden_box') {
+    b.addBox(0, 0.06, 0, w * 0.92, 0.12, 0.2, { materialRole: 'wood', layer: 'body' });
+    for (let i = -1; i <= 1; i++) {
+      const hx = i * (w * 0.28);
+      b.addCylinder(hx, 0.09, 0, 0.058, 0.048, 0.1, 10, 'y', 'copper', 'detail');
+      idpAddLeafCluster(b, hx, 0.19, 0, 0.078, 0.1, i === 0 ? 'signalGreen' : 'foliage');
+    }
+    return;
+  }
+
+  if (mode === 'glass_propagation_plant_station') {
+    b.addBox(0, 0.015, 0, w, 0.03, 0.12, { materialRole: 'wood', layer: 'body' });
+    b.addCylinder(-w * 0.44, 0.12, 0, 0.012, 0.012, 0.21, 8, 'y', 'wood', 'body');
+    b.addCylinder(w * 0.44, 0.12, 0, 0.012, 0.012, 0.21, 8, 'y', 'wood', 'body');
+    b.addBox(0, 0.2, 0, w * 0.94, 0.024, 0.065, { materialRole: 'wood', layer: 'body' });
+    for (let i = 0; i < 4; i++) {
+      const tx = -w * 0.27 + i * (w * 0.18);
+      b.addCylinder(tx, 0.15, 0, 0.022, 0.022, 0.16, 10, 'y', 'glass', 'detail');
+      b.addCylinder(tx, 0.25, 0, 0.032, 0.018, 0.065, 8, 'y', 'foliage', 'detail');
+    }
+    return;
+  }
+
+  if (mode === 'boston_fern_pedestal_urn') {
+    b.addCylinder(0, 0.04, 0, 0.11, 0.13, 0.08, 12, 'y', 'stone', 'body');
+    b.addCylinder(0, 0.16, 0, 0.16, 0.09, 0.18, 12, 'y', 'stone', 'body');
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      b.addBox(Math.cos(a) * 0.16, 0.26, Math.sin(a) * 0.16, 0.12, 0.02, 0.24, {
+        materialRole: 'foliage',
+        layer: 'detail',
+        rotYDeg: (a * 180) / Math.PI,
+        rotXDeg: 32
+      });
+    }
+    return;
+  }
+
+  // mini_cactus_geometric_planters
+  for (let i = -1; i <= 1; i++) {
+    const cx = i * (w * 0.3);
+    b.addCylinder(cx, 0.045, 0, 0.065, 0.055, 0.09, 6, 'y', i === 0 ? 'whiteTrim' : 'stone', 'body');
+    b.addCylinder(cx, 0.14 + Math.abs(i) * 0.02, 0, 0.036, 0.042, 0.12, 8, 'y', 'signalGreen', 'detail');
+    b.addCylinder(cx, 0.21 + Math.abs(i) * 0.02, 0, 0.022, 0.01, 0.025, 6, 'y', 'safetyRed', 'detail');
+  }
+}
+
+function idpBuildHangingAndWallIndoorPlants(group, cfg, b, mats, meta) {
+  const mode = cfg.hangWallPlantStyle || 'macrame_hanging_pothos_planter';
+  const w = clamp(cfg.width || 0.72, 0.34, 1.85);
+  const h = clamp(cfg.height || 0.92, 0.4, 2.05);
+  const lit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'tend_vertical_garden' };
+
+  if (mode === 'macrame_hanging_pothos_planter' || mode === 'brass_ring_hanging_string_of_pearls' || mode === 'hanging_fern_basket_chain') {
+    const potY = -0.52;
+    b.addPrismRing(0, -0.02, 0, 0.024, 0.014, 0.016, 8, 'z', 'brass', 'detail');
+    b.addPipeSegment(0, -0.03, 0, 0, -0.18, 0, 0.008, 6, 'brass', 'detail');
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      b.addPipeSegment(0, -0.18, 0, Math.cos(a) * 0.15, potY + 0.08, Math.sin(a) * 0.15, 0.006, 5, mode === 'hanging_fern_basket_chain' ? 'darkMetal' : 'whiteTrim', 'detail');
+    }
+    if (mode === 'brass_ring_hanging_string_of_pearls') {
+      b.addPrismRing(0, potY + 0.16, 0, 0.24, 0.22, 0.016, 16, 'z', 'brass', 'body');
+    }
+    idpAddPot(b, 0, potY - 0.08, 0, 0.16, 0.12, 0.16, mode === 'hanging_fern_basket_chain' ? 'wood' : 'whiteTrim');
+    idpAddLeafCluster(b, 0, potY + 0.12, 0, 0.2, 0.14, 'foliage');
+    for (let v = 0; v < 5; v++) {
+      const a = (v / 5) * Math.PI * 2;
+      b.addCylinder(Math.cos(a) * 0.15, potY - 0.1, Math.sin(a) * 0.15, 0.018, 0.008, 0.28, 7, 'y', 'signalGreen', 'detail');
+    }
+    meta.snapAnchors.push({ id: 'ceiling_hook', socketType: 'ceiling_hanger', position: [0, 0, 0], normal: [0, 1, 0] });
+    return;
+  }
+
+  if (mode === 'living_moss_vertical_plant_wall' || mode === 'wall_mounted_ceramic_pocket_planters' || mode === 'wood_slat_trellis_ivy_wall') {
+    b.addBox(0, 0, 0.02, w, h, 0.04, { materialRole: 'wood', layer: 'body' });
+    if (mode === 'living_moss_vertical_plant_wall') {
+      b.addBox(0, 0, 0.046, w * 0.9, h * 0.9, 0.025, { materialRole: 'foliage', layer: 'body' });
+      for (let i = 0; i < 6; i++) {
+        const mx = ((i % 3) - 1) * (w * 0.26);
+        const my = (i < 3 ? 0.22 : -0.22) * h;
+        b.addCylinder(mx, my, 0.075, 0.11, 0.14, 0.06, 9, 'z', i % 2 === 0 ? 'signalGreen' : 'foliage', 'detail');
+      }
+    } else if (mode === 'wall_mounted_ceramic_pocket_planters') {
+      for (const [px, py] of [[-w * 0.28, h * 0.16], [w * 0.28, h * 0.1], [0, -h * 0.18]]) {
+        b.addCylinder(px, py, 0.095, 0.095, 0.055, 0.16, 10, 'y', 'whiteTrim', 'body');
+        idpAddLeafCluster(b, px, py + 0.12, 0.095, 0.1, 0.1, 'foliage');
+      }
+    } else {
+      b.addSlattedArray(0, 0, 0.048, w * 0.84, 5, 0.025, h * 0.88, 0.018, 'x', 'wood', 'detail', 0);
+      b.addPipeSegment(-w * 0.3, -h * 0.35, 0.065, w * 0.28, h * 0.34, 0.065, 0.014, 6, 'foliage', 'detail');
+      idpAddLeafCluster(b, -w * 0.16, 0.1, 0.08, 0.14, 0.12, 'signalGreen');
+      idpAddLeafCluster(b, w * 0.18, -0.08, 0.08, 0.14, 0.12, 'foliage');
+    }
+    meta.snapAnchors.push({ id: 'wall_back_mount', socketType: 'wall_mount_surface', position: [0, 0, 0], normal: [0, 0, -1] });
+    return;
+  }
+
+  if (mode === 'indoor_moss_pole_climbing_plant') {
+    idpAddPot(b, 0, 0, 0, 0.21, 0.17, 0.36, 'brick', 'brick');
+    b.addCylinder(0, h * 0.56, 0, 0.045, 0.05, h * 0.82, 10, 'y', 'secondary', 'body');
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.1;
+      const ly = 0.45 + i * ((h - 0.58) / 5);
+      b.addBox(Math.cos(a) * 0.16, ly, Math.sin(a) * 0.16, 0.2, 0.02, 0.26, { materialRole: 'foliage', layer: 'detail', rotYDeg: (a * 180) / Math.PI, rotXDeg: 24 });
+    }
+    return;
+  }
+
+  // botanical_greenhouse_plant_shelf
+  b.addSupportLegs(0, 0, h, w * 0.92, 0.38, 0.032, 'darkMetal', 0);
+  const gap = (h - 0.24) / 3;
+  for (let s = 0; s < 3; s++) {
+    const sy = 0.16 + s * gap;
+    b.addBox(0, sy, 0, w * 0.94, 0.024, 0.4, { materialRole: 'glass', layer: 'detail' });
+    b.addBox(0, sy + gap - 0.035, 0, w * 0.78, 0.018, 0.04, { materialRole: lit ? 'lampGlow' : 'darkMetal', layer: 'detail' });
+    idpAddPot(b, -w * 0.26, sy + 0.012, 0, 0.085, 0.065, 0.12, 'brick');
+    idpAddLeafCluster(b, -w * 0.26, sy + 0.18, 0, 0.11, 0.1, 'foliage');
+    idpAddPot(b, w * 0.24, sy + 0.012, 0, 0.085, 0.065, 0.12, 'whiteTrim');
+    idpAddLeafCluster(b, w * 0.24, sy + 0.18, 0, 0.1, 0.1, 'signalGreen');
+  }
+  b.addBox(0, h, 0, w * 0.96, 0.036, 0.42, { materialRole: 'darkMetal', layer: 'body' });
+}
+
+function registerInteriorDesignPlantsFamilies() {
+  registerObjectFamily({
+    id: 'tall_floor_indoor_plants',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', 'office_public_interiors', '27_sims_everyday_misc'],
+    subcategory: 'Indoor Plants & Botanicals',
+    subcategories: ['Indoor Plants & Botanicals', 'Home Lighting, Decor & Clutter'],
+    label: 'Tall Floor Plants & Interior Trees',
+    description: 'Fiddle leaf figs, Monstera in woven baskets, fluted snake plants, Bird of Paradise, olive trees, brass majesty palms, concrete rubber trees, and bamboo room troughs.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'decorative',
+    environmentTags: ['residential_interior', 'living_room', 'office', 'lobby', 'atrium', 'indoor_garden'],
+    tags: ['plant', 'floor_plant', 'fiddle_leaf', 'monstera', 'olive_tree', 'palm', 'bamboo'],
+    materialSlots: ['primary', 'secondary', 'wood', 'stone', 'concrete', 'brick', 'brass', 'chrome', 'darkMetal', 'whiteTrim', 'foliage', 'signalGreen', 'safetyRed', 'warningYellow'],
+    schema: [
+      { group: 'Floor Plant Species', tab: 'structure' },
+      {
+        key: 'floorPlantStyle',
+        label: 'Plant Species',
+        type: 'select',
+        tab: 'structure',
+        default: 'fiddle_leaf_fig_ceramic_planter',
+        options: [
+          ['fiddle_leaf_fig_ceramic_planter', 'Fiddle Leaf Fig In Ceramic Planter'],
+          ['monstera_deliciosa_woven_basket', 'Monstera Deliciosa In Woven Basket'],
+          ['tall_snake_plant_fluted_pot', 'Tall Snake Plant In Fluted Stone Pot'],
+          ['indoor_bird_of_paradise_planter', 'Indoor Bird Of Paradise Blossom'],
+          ['potted_olive_tree_terracotta', 'Potted Olive Tree In Terracotta'],
+          ['majesty_palm_brass_planter', 'Majesty Palm In Brushed Brass Pot'],
+          ['rubber_tree_concrete_cylinder', 'Rubber Tree In Concrete Cylinder'],
+          ['indoor_bamboo_grove_trough', 'Indoor Zen Bamboo Grove Trough']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.42, max: 1.45, step: 0.04, unit: 'm', default: 0.78 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.85, max: 2.45, step: 0.05, unit: 'm', default: 1.68 },
+      { key: 'depth', label: 'Depth', type: 'range', tab: 'structure', min: 0.42, max: 1.25, step: 0.04, unit: 'm', default: 0.74 }
+    ],
+    presets: [
+      { id: 'fiddle_leaf_fig_ceramic_planter', label: 'Fiddle Leaf Fig In Ceramic Planter', locationContext: 'interior', paletteFamily: 'clean_medical_office', woodColor: '#7a4f2b', foliageColor: '#2d6e3e', params: { floorPlantStyle: 'fiddle_leaf_fig_ceramic_planter', width: 0.82, height: 1.78, depth: 0.82 } },
+      { id: 'monstera_deliciosa_woven_basket', label: 'Monstera Deliciosa In Woven Basket', locationContext: 'interior', paletteFamily: 'modern_corporate', secondaryColor: '#b89462', foliageColor: '#29693b', params: { floorPlantStyle: 'monstera_deliciosa_woven_basket', width: 0.88, height: 1.24, depth: 0.86 } },
+      { id: 'tall_snake_plant_fluted_pot', label: 'Tall Snake Plant In Fluted Stone Pot', locationContext: 'interior', paletteFamily: 'clean_medical_office', stoneColor: '#d9dde2', foliageColor: '#357845', params: { floorPlantStyle: 'tall_snake_plant_fluted_pot', width: 0.48, height: 1.18, depth: 0.48 } },
+      { id: 'indoor_bird_of_paradise_planter', label: 'Indoor Bird Of Paradise Blossom', locationContext: 'interior', paletteFamily: 'modern_corporate', foliageColor: '#2a6b3e', params: { floorPlantStyle: 'indoor_bird_of_paradise_planter', width: 0.96, height: 1.88, depth: 0.92 } },
+      { id: 'potted_olive_tree_terracotta', label: 'Potted Olive Tree In Terracotta', locationContext: 'interior', paletteFamily: 'modern_corporate', brickColor: '#b85c3a', foliageColor: '#668761', params: { floorPlantStyle: 'potted_olive_tree_terracotta', width: 0.86, height: 1.82, depth: 0.82 } },
+      { id: 'majesty_palm_brass_planter', label: 'Majesty Palm In Brushed Brass Pot', locationContext: 'interior', paletteFamily: 'modern_corporate', foliageColor: '#2d7a42', params: { floorPlantStyle: 'majesty_palm_brass_planter', width: 1.05, height: 1.92, depth: 1.02 } },
+      { id: 'rubber_tree_concrete_cylinder', label: 'Rubber Tree In Concrete Cylinder', locationContext: 'interior', paletteFamily: 'clean_medical_office', primaryColor: '#4f222a', foliageColor: '#214d31', params: { floorPlantStyle: 'rubber_tree_concrete_cylinder', width: 0.68, height: 1.56, depth: 0.68 } },
+      { id: 'indoor_bamboo_grove_trough', label: 'Indoor Zen Bamboo Grove Trough', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#7a4f2b', foliageColor: '#3b8248', params: { floorPlantStyle: 'indoor_bamboo_grove_trough', width: 1.18, height: 1.96, depth: 0.46 } }
+    ],
+    buildGeometry: idpBuildTallFloorIndoorPlants
+  });
+
+  registerObjectFamily({
+    id: 'tabletop_shelf_indoor_plants',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', 'office_public_interiors'],
+    subcategory: 'Indoor Plants & Botanicals',
+    subcategories: ['Indoor Plants & Botanicals', 'Home Lighting, Decor & Clutter'],
+    label: 'Tabletop Plants, Bonsai, Orchids & Propagations',
+    description: 'Succulent trio trays, Phalaenopsis orchids, sculpted jade bonsai trees, peace lilies, kitchen herb planters, glass rooting propagation stands, Boston ferns, and mini geometric cacti.',
+    attachmentProfile: 'surface_placed',
+    supportedAttachments: ['surface_placed'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'small',
+    functionalRole: 'decorative',
+    environmentTags: ['residential_interior', 'living_room', 'kitchen', 'office', 'dining_room', 'indoor_garden'],
+    tags: ['plant', 'bonsai', 'orchid', 'succulent', 'herb', 'cactus', 'propagation', 'tabletop'],
+    materialSlots: ['accent', 'wood', 'stone', 'brick', 'copper', 'glass', 'whiteTrim', 'foliage', 'signalGreen', 'safetyRed', 'warningYellow'],
+    schema: [
+      { group: 'Tabletop Botanical', tab: 'structure' },
+      {
+        key: 'tablePlantStyle',
+        label: 'Plant Style',
+        type: 'select',
+        tab: 'structure',
+        default: 'terracotta_succulent_trio_tray',
+        options: [
+          ['terracotta_succulent_trio_tray', 'Terracotta Succulent Trio Tray'],
+          ['white_phalaenopsis_orchid_pot', 'White Phalaenopsis Orchid Bowl'],
+          ['sculpted_jade_bonsai_tree', 'Sculpted Jade Bonsai Tree'],
+          ['potted_peace_lily_ceramic_bowl', 'Potted Peace Lily Ceramic Bowl'],
+          ['kitchen_herb_garden_box', 'Kitchen Copper Herb Garden Box'],
+          ['glass_propagation_plant_station', 'Glass Rooting Propagation Stand'],
+          ['boston_fern_pedestal_urn', 'Boston Fern Classic Urn Planter'],
+          ['mini_cactus_geometric_planters', 'Mini Geometric Cactus Set']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.22, max: 0.95, step: 0.04, unit: 'm', default: 0.46 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.14, max: 0.65, step: 0.04, unit: 'm', default: 0.34 }
+    ],
+    presets: [
+      { id: 'terracotta_succulent_trio_tray', label: 'Terracotta Succulent Trio Tray', locationContext: 'interior', paletteFamily: 'modern_corporate', brickColor: '#b85d3a', woodColor: '#8c5c32', params: { tablePlantStyle: 'terracotta_succulent_trio_tray', width: 0.44, height: 0.2 } },
+      { id: 'white_phalaenopsis_orchid_pot', label: 'White Phalaenopsis Orchid Bowl', locationContext: 'interior', paletteFamily: 'clean_medical_office', params: { tablePlantStyle: 'white_phalaenopsis_orchid_pot', width: 0.32, height: 0.52 } },
+      { id: 'sculpted_jade_bonsai_tree', label: 'Sculpted Jade Bonsai Tree', locationContext: 'interior', paletteFamily: 'modern_corporate', accentColor: '#24667a', woodColor: '#5c381c', params: { tablePlantStyle: 'sculpted_jade_bonsai_tree', width: 0.38, height: 0.38 } },
+      { id: 'potted_peace_lily_ceramic_bowl', label: 'Potted Peace Lily Ceramic Bowl', locationContext: 'interior', paletteFamily: 'clean_medical_office', foliageColor: '#266136', params: { tablePlantStyle: 'potted_peace_lily_ceramic_bowl', width: 0.34, height: 0.38 } },
+      { id: 'kitchen_herb_garden_box', label: 'Kitchen Copper Herb Garden Box', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#8c5c32', foliageColor: '#367d42', params: { tablePlantStyle: 'kitchen_herb_garden_box', width: 0.48, height: 0.28 } },
+      { id: 'glass_propagation_plant_station', label: 'Glass Rooting Propagation Stand', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#ccf0ff', woodColor: '#8c5c32', params: { tablePlantStyle: 'glass_propagation_plant_station', width: 0.46, height: 0.28 } },
+      { id: 'boston_fern_pedestal_urn', label: 'Boston Fern Classic Urn Planter', locationContext: 'interior', paletteFamily: 'clean_medical_office', stoneColor: '#dfe3e8', foliageColor: '#368045', params: { tablePlantStyle: 'boston_fern_pedestal_urn', width: 0.44, height: 0.36 } },
+      { id: 'mini_cactus_geometric_planters', label: 'Mini Geometric Cactus Set', locationContext: 'interior', paletteFamily: 'clean_medical_office', stoneColor: '#c9cfd6', params: { tablePlantStyle: 'mini_cactus_geometric_planters', width: 0.42, height: 0.24 } }
+    ],
+    buildGeometry: idpBuildTabletopShelfIndoorPlants
+  });
+
+  registerObjectFamily({
+    id: 'hanging_and_wall_indoor_plants',
+    categoryId: '29_residential_household',
+    categories: ['29_residential_household', 'office_public_interiors', '27_sims_everyday_misc'],
+    subcategory: 'Indoor Plants & Botanicals',
+    subcategories: ['Indoor Plants & Botanicals', 'Wall Trophies, Plaques & Art', 'Home Lighting, Decor & Clutter'],
+    label: 'Hanging Planters, Moss Walls & Plant Shelves',
+    description: 'Macrame hanging pothos, brass-ring pearl planters, hanging fern baskets, living vertical moss walls, wall ceramic pockets, trellis ivy panels, moss pole climbers, and lighted glass plant shelves.',
+    attachmentProfile: 'hanging',
+    supportedAttachments: ['hanging', 'wall_mounted', 'ground_standing'],
+    locationContext: 'interior',
+    architecturalStyle: 'modern',
+    sizeClass: 'medium',
+    functionalRole: 'decorative',
+    environmentTags: ['residential_interior', 'living_room', 'office', 'atrium', 'indoor_garden'],
+    tags: ['plant', 'hanging_plant', 'macrame', 'moss_wall', 'plant_shelf', 'trellis', 'pothos'],
+    materialSlots: ['secondary', 'wood', 'brick', 'brass', 'glass', 'darkMetal', 'whiteTrim', 'foliage', 'signalGreen', 'lampGlow'],
+    schema: [
+      { group: 'Vertical / Hanging Plant', tab: 'structure' },
+      {
+        key: 'hangWallPlantStyle',
+        label: 'Display Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'macrame_hanging_pothos_planter',
+        options: [
+          ['macrame_hanging_pothos_planter', 'Macrame Hanging Pothos Planter'],
+          ['brass_ring_hanging_string_of_pearls', 'Brass Ring String Of Pearls'],
+          ['hanging_fern_basket_chain', 'Hanging Chain Fern Basket'],
+          ['living_moss_vertical_plant_wall', 'Living Vertical Moss Wall Frame'],
+          ['wall_mounted_ceramic_pocket_planters', 'Wall Ceramic Pocket Planters'],
+          ['wood_slat_trellis_ivy_wall', 'Cedar Wall Trellis Climbing Ivy'],
+          ['indoor_moss_pole_climbing_plant', 'Standing Moss Pole Philodendron'],
+          ['botanical_greenhouse_plant_shelf', 'Lighted Glass Greenhouse Shelf']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.34, max: 1.85, step: 0.04, unit: 'm', default: 0.72 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 0.4, max: 2.05, step: 0.04, unit: 'm', default: 0.92 },
+      { key: 'lampLit', label: 'Grow Lights On', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'macrame_hanging_pothos_planter', label: 'Macrame Hanging Pothos Planter', attachmentProfile: 'hanging', locationContext: 'interior', paletteFamily: 'clean_medical_office', foliageColor: '#2d7540', params: { hangWallPlantStyle: 'macrame_hanging_pothos_planter', width: 0.38, height: 0.78 } },
+      { id: 'brass_ring_hanging_string_of_pearls', label: 'Brass Ring String Of Pearls', attachmentProfile: 'hanging', locationContext: 'interior', paletteFamily: 'modern_corporate', foliageColor: '#3e8c4c', params: { hangWallPlantStyle: 'brass_ring_hanging_string_of_pearls', width: 0.48, height: 0.78 } },
+      { id: 'hanging_fern_basket_chain', label: 'Hanging Chain Fern Basket', attachmentProfile: 'hanging', locationContext: 'both', paletteFamily: 'modern_corporate', woodColor: '#754b29', params: { hangWallPlantStyle: 'hanging_fern_basket_chain', width: 0.44, height: 0.78 } },
+      { id: 'living_moss_vertical_plant_wall', label: 'Living Vertical Moss Wall Frame', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'modern_corporate', woodColor: '#6b4423', foliageColor: '#2d6e38', params: { hangWallPlantStyle: 'living_moss_vertical_plant_wall', width: 1.24, height: 0.88 } },
+      { id: 'wall_mounted_ceramic_pocket_planters', label: 'Wall Ceramic Pocket Planters', attachmentProfile: 'wall_mounted', locationContext: 'interior', paletteFamily: 'clean_medical_office', woodColor: '#7a4f2b', params: { hangWallPlantStyle: 'wall_mounted_ceramic_pocket_planters', width: 0.78, height: 0.68 } },
+      { id: 'wood_slat_trellis_ivy_wall', label: 'Cedar Wall Trellis Climbing Ivy', attachmentProfile: 'wall_mounted', locationContext: 'both', paletteFamily: 'modern_corporate', woodColor: '#8c5c32', params: { hangWallPlantStyle: 'wood_slat_trellis_ivy_wall', width: 0.88, height: 1.15 } },
+      { id: 'indoor_moss_pole_climbing_plant', label: 'Standing Moss Pole Philodendron', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'modern_corporate', brickColor: '#b55938', secondaryColor: '#9e7c52', params: { hangWallPlantStyle: 'indoor_moss_pole_climbing_plant', width: 0.56, height: 1.48 } },
+      { id: 'botanical_greenhouse_plant_shelf', label: 'Lighted Glass Greenhouse Shelf', attachmentProfile: 'ground_standing', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#ccf0ff', params: { hangWallPlantStyle: 'botanical_greenhouse_plant_shelf', width: 0.96, height: 1.72, lampLit: true } }
+    ],
+    buildGeometry: idpBuildHangingAndWallIndoorPlants
   });
 }
 
@@ -35888,15 +36982,15 @@ function registerCompositeAssemblies() {
     subcategory: 'Residential & Rooftop',
     subcategories: ['Residential & Rooftop', 'Pets, Kids & Workshop Clutter', 'Home Lighting, Decor & Clutter'],
     label: 'Family Living, Pet & Playroom Corner',
-    description: 'Live-edge wood coffee table topped with a wooden toy train set and terrarium fishbowl, flanked by a multi-tier cat tree, wire dog crate & bed, toy chest with teddy, rocking horse, and tiered plant stand.',
+    description: 'Live-edge wood coffee table topped with a wooden toy train set, toy mice, chew bones, and terrarium, flanked by a multi-tier cat tree, dog crate & bed, parakeet cage, monstera plant, toy chest with teddy, and rocking horse.',
     attachmentProfile: 'ground_standing',
     supportedAttachments: ['ground_standing'],
     locationContext: 'interior',
-    environmentTags: ['residential_interior', 'living_room', 'playroom', 'pet_friendly'],
+    environmentTags: ['residential_interior', 'living_room', 'playroom', 'pet_friendly', 'indoor_garden', 'aviary'],
     architecturalStyle: 'residential',
     sizeClass: 'assembly',
     functionalRole: 'assembly',
-    tags: ['assembly', 'pet', 'playroom', 'cat_tree', 'dog_crate', 'toy_chest', 'train', 'rocking_horse'],
+    tags: ['assembly', 'pet', 'playroom', 'cat_tree', 'dog_crate', 'toy_chest', 'train', 'toy_mouse', 'birdcage', 'plant'],
     schema: ASM_COMMON_SCHEMA,
     getComponents: (cfg) => {
       const list = [
@@ -35908,13 +37002,16 @@ function registerCompositeAssemblies() {
         list.push(
           { componentId: 'dog_crate', familyId: 'pet_and_kid_items', presetId: 'wire_dog_crate_plush_bed', pos: [-1.55, 0, 0.75], rotDeg: [0, 25, 0] },
           { componentId: 'rocking_horse', familyId: 'pet_and_kid_items', presetId: 'carved_wooden_rocking_horse', pos: [1.45, 0, 0.65], rotDeg: [0, -32, 0] },
-          { componentId: 'plant_stand', familyId: 'display_entry_craft_tables', presetId: 'tiered_indoor_plant_stand', pos: [0.05, 0, -1.25], rotDeg: [0, 0, 0] }
+          { componentId: 'plant_stand', familyId: 'display_entry_craft_tables', presetId: 'tiered_indoor_plant_stand', pos: [0.05, 0, -1.25], rotDeg: [0, 0, 0] },
+          { componentId: 'monstera_pot', familyId: 'tall_floor_indoor_plants', presetId: 'monstera_deliciosa_woven_basket', pos: [2.25, 0, -0.25], rotDeg: [0, 12, 0] }
         );
       }
       if (cfg.includeClutter !== false) {
         list.push(
           { componentId: 'train_set', familyId: 'pet_and_kid_items', presetId: 'wooden_toy_train_oval_set', pos: [0.05, 0.44, 0.15], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } },
-          { componentId: 'terrarium_bowl', familyId: 'curiosities_desk_collectibles', presetId: 'glass_terrarium_fishbowl', pos: [-0.35, 0.44, 0.08], rotDeg: [0, 12, 0], overrides: { attachmentProfile: 'surface_placed' } }
+          { componentId: 'toy_mice', familyId: 'pet_toys_mice_chews_accessories', presetId: 'plush_toy_mice_catnip_set', pos: [-0.95, 0.0, 0.35], rotDeg: [0, 24, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'chew_toys', familyId: 'pet_toys_mice_chews_accessories', presetId: 'dog_chew_bones_rope_tug_set', pos: [-0.75, 0.0, 1.05], rotDeg: [0, -14, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'parakeet_cage', familyId: 'birdcages_and_animated_aviaries', presetId: 'tabletop_parakeet_dome_cage', pos: [-0.38, 0.44, -0.05], rotDeg: [0, 14, 0], overrides: { attachmentProfile: 'surface_placed' } }
         );
       }
       return list;
@@ -35990,20 +37087,20 @@ function registerCompositeAssemblies() {
     schema: ASM_COMMON_SCHEMA,
     getComponents: (cfg) => {
       const list = [
-        { componentId: 'atrium_escalator', familyId: 'escalators_moving_walkways', presetId: 'dual_parallel_up_down_escalator', pos: [-1.15, 0, 1.4], rotDeg: [0, 0, 0] },
-        { componentId: 'panoramic_lift', familyId: 'elevators_and_lift_shafts', presetId: 'panoramic_glass_atrium_elevator', pos: [2.45, 0, -2.4], rotDeg: [0, 0, 0] },
-        { componentId: 'atrium_balcony', familyId: 'modular_platforms_mezzanines', presetId: 'glass_atrium_mezzanine', pos: [-0.85, 0, -3.4], rotDeg: [0, 0, 0] }
+        { componentId: 'atrium_escalator', familyId: 'escalators_moving_walkways', presetId: 'dual_parallel_up_down_escalator', pos: [-0.85, 0, 1.2], rotDeg: [0, 0, 0], overrides: { height: 3.0, length: 6.4, variationMode: 'none' } },
+        { componentId: 'panoramic_lift', familyId: 'elevators_and_lift_shafts', presetId: 'panoramic_glass_atrium_elevator', pos: [2.45, 0, -2.4], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } },
+        { componentId: 'atrium_balcony', familyId: 'modular_platforms_mezzanines', presetId: 'glass_atrium_mezzanine', pos: [-0.85, 0, -3.4], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } }
       ];
       if (cfg.includeSecondaryProps !== false) {
         list.push(
-          { componentId: 'glass_skybridge', familyId: 'catwalks_and_hanging_walkways', presetId: 'hanging_glass_skybridge', pos: [-0.85, 5.5, -7.4], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'ceiling_mounted' } },
-          { componentId: 'curtain_wall_left', familyId: 'modular_glass_window_wall_panes', presetId: 'tall_atrium_curtain_glass_wall', pos: [-3.9, 0, -3.4], rotDeg: [0, 90, 0] }
+          { componentId: 'glass_skybridge', familyId: 'catwalks_and_hanging_walkways', presetId: 'hanging_glass_skybridge', pos: [-0.85, 5.5, -7.4], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'ceiling_mounted', variationMode: 'none' } },
+          { componentId: 'curtain_wall_left', familyId: 'modular_glass_window_wall_panes', presetId: 'tall_atrium_curtain_glass_wall', pos: [-3.9, 0, -3.4], rotDeg: [0, 90, 0], overrides: { variationMode: 'none' } }
         );
       }
       if (cfg.includeClutter !== false) {
         list.push(
-          { componentId: 'glass_balustrade', familyId: 'architectural_railings_guards', presetId: 'frameless_glass_balustrade', pos: [0.1, 3.0, -2.05], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } },
-          { componentId: 'top_machine_cap', familyId: 'elevators_and_lift_shafts', presetId: 'rooftop_elevator_machine_penthouse', pos: [2.45, 3.8, -2.4], rotDeg: [0, 0, 0] }
+          { componentId: 'glass_balustrade', familyId: 'architectural_railings_guards', presetId: 'frameless_glass_balustrade', pos: [0.75, 3.0, -3.4], rotDeg: [0, 90, 0], overrides: { attachmentProfile: 'surface_placed', variationMode: 'none' } },
+          { componentId: 'top_machine_cap', familyId: 'elevators_and_lift_shafts', presetId: 'rooftop_elevator_machine_penthouse', pos: [2.45, 3.8, -2.4], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } }
         );
       }
       return list;
@@ -36056,6 +37153,97 @@ function registerCompositeAssemblies() {
     buildGeometry: () => {},
     presets: [
       { id: 'asm_modular_interior_loft_wall_stair_bay', label: 'Modular Loft Wall & Floating Stair Bay', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'deluxe_pet_playroom_sanctuary',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '29_residential_household', '27_sims_everyday_misc'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Pets, Kids & Workshop Clutter', 'Indoor Plants & Botanicals'],
+    label: 'Deluxe Pet Playroom & Aviary Sanctuary',
+    description: 'Deluxe castle cat tower, cactus scratcher, modern flight aviary cabinet with live animated parakeets, cat crinkle tunnel, plush toy mice, dog chew toys, water fountain, and fiddle leaf fig.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['residential_interior', 'living_room', 'playroom', 'pet_friendly', 'aviary', 'indoor_garden'],
+    architecturalStyle: 'residential',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'pet', 'cat_tower', 'toy_mice', 'chew_toys', 'birdcage', 'aviary', 'plant'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'castle_cat_tower', familyId: 'cat_trees_and_condos', presetId: 'deluxe_castle_cat_tower', pos: [-1.45, 0, -1.05], rotDeg: [0, 14, 0] },
+        { componentId: 'flight_aviary', familyId: 'birdcages_and_animated_aviaries', presetId: 'modern_flight_birdcage_cabinet', pos: [1.35, 0, -1.05], rotDeg: [0, -18, 0] },
+        { componentId: 'cat_tunnel', familyId: 'pet_toys_mice_chews_accessories', presetId: 'feather_wand_cat_tunnel_set', pos: [-0.05, 0, 0.35], rotDeg: [0, 22, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'cactus_scratcher', familyId: 'cat_trees_and_condos', presetId: 'cactus_themed_cat_scratcher', pos: [-2.15, 0, 0.45], rotDeg: [0, 25, 0] },
+          { componentId: 'toy_basket', familyId: 'pet_toys_mice_chews_accessories', presetId: 'plush_squeaky_dog_toys_basket', pos: [0.95, 0, 0.75], rotDeg: [0, -28, 0] },
+          { componentId: 'fiddle_plant', familyId: 'tall_floor_indoor_plants', presetId: 'fiddle_leaf_fig_ceramic_planter', pos: [2.25, 0, -0.35], rotDeg: [0, 0, 0] }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'toy_mice', familyId: 'pet_toys_mice_chews_accessories', presetId: 'plush_toy_mice_catnip_set', pos: [-0.85, 0, 0.95], rotDeg: [0, 18, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'dog_chews', familyId: 'pet_toys_mice_chews_accessories', presetId: 'dog_chew_bones_rope_tug_set', pos: [0.15, 0, 1.05], rotDeg: [0, -15, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'water_fountain', familyId: 'pet_toys_mice_chews_accessories', presetId: 'luxury_pet_feeding_mat_fountain', pos: [0.05, 0, -1.15], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_deluxe_pet_playroom_sanctuary', label: 'Deluxe Pet Playroom & Aviary Sanctuary', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'botanical_indoor_plant_sanctuary',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '29_residential_household', 'office_public_interiors'],
+    subcategory: 'Residential & Rooftop',
+    subcategories: ['Residential & Rooftop', 'Indoor Plants & Botanicals', 'Home Lighting, Decor & Clutter'],
+    label: 'Botanical Indoor Garden & Sunroom Conservatory',
+    description: 'Lighted glass greenhouse plant shelf surrounded by a fiddle leaf fig, Monstera basket, terracotta olive tree, jade bonsai, glass propagation station, hanging macrame pothos, and vertical moss wall.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['residential_interior', 'living_room', 'atrium', 'office', 'indoor_garden'],
+    architecturalStyle: 'modern',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'indoor_garden', 'plants', 'botanical', 'bonsai', 'moss_wall', 'macrame', 'fiddle_leaf'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'plant_shelf', familyId: 'hanging_and_wall_indoor_plants', presetId: 'botanical_greenhouse_plant_shelf', pos: [0, 0, -1.05], rotDeg: [0, 0, 0] },
+        { componentId: 'fiddle_fig', familyId: 'tall_floor_indoor_plants', presetId: 'fiddle_leaf_fig_ceramic_planter', pos: [-1.45, 0, -0.75], rotDeg: [0, 18, 0] },
+        { componentId: 'monstera_basket', familyId: 'tall_floor_indoor_plants', presetId: 'monstera_deliciosa_woven_basket', pos: [1.45, 0, -0.65], rotDeg: [0, -24, 0] }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'olive_tree', familyId: 'tall_floor_indoor_plants', presetId: 'potted_olive_tree_terracotta', pos: [-1.35, 0, 0.75], rotDeg: [0, 32, 0] },
+          { componentId: 'moss_wall', familyId: 'hanging_and_wall_indoor_plants', presetId: 'living_moss_vertical_plant_wall', pos: [1.55, 1.55, -1.45], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'wall_mounted' } },
+          { componentId: 'macrame_hang', familyId: 'hanging_and_wall_indoor_plants', presetId: 'macrame_hanging_pothos_planter', pos: [-0.95, 2.55, 0.15], rotDeg: [0, 0, 0], overrides: { attachmentProfile: 'hanging' } }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'jade_bonsai', familyId: 'tabletop_shelf_indoor_plants', presetId: 'sculpted_jade_bonsai_tree', pos: [1.15, 0, 0.75], rotDeg: [0, -14, 0], overrides: { attachmentProfile: 'surface_placed' } },
+          { componentId: 'prop_station', familyId: 'tabletop_shelf_indoor_plants', presetId: 'glass_propagation_plant_station', pos: [0.35, 0, 0.85], rotDeg: [0, 8, 0], overrides: { attachmentProfile: 'surface_placed' } }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_botanical_indoor_plant_sanctuary', label: 'Botanical Indoor Garden & Sunroom', condition: 'clean', paletteFamily: 'clean_medical_office', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
     ]
   });
 }
@@ -36758,6 +37946,8 @@ function ensureCityObjectRegistry() {
   registerArchitectureStairsPlatformsRailingsFamilies();
   registerArchitectureCatwalksElevatorsEscalatorsFamilies();
   registerArchitectureModularWallPanesFamilies();
+  registerPetsBirdsAndToysFamilies();
+  registerInteriorDesignPlantsFamilies();
   registerCompositeAssemblies();
   runRegisteredGeneratorModules();
   asmRegistryInitialized = true;
@@ -37516,6 +38706,42 @@ function handleObjStudioKeydown(e, actions) {
   } else if (e.key === 'Escape' && isObjFullscreenActive()) {
     actions.exitFullscreen();
   }
+}
+
+function updateAnimatedCityObject(root, elapsedSec = 0) {
+  if (!root || typeof root.traverse !== 'function') return;
+  const t = Number(elapsedSec) || 0;
+  root.traverse((obj) => {
+    const anim = obj?.userData?.proceduralAnimation;
+    if (!anim || anim.kind !== 'perch_bird') return;
+    if (!obj.userData._animBasePos) {
+      obj.userData._animBasePos = [obj.position.x, obj.position.y, obj.position.z];
+      obj.userData._animBaseRotY = obj.rotation.y;
+    }
+    const base = obj.userData._animBasePos;
+    const phase = Number(anim.phase || 0);
+    const speed = Number(anim.bobSpeed || 2.4);
+    const hopHeight = Number(anim.hopHeight || 0.016);
+    const bob = Math.sin(t * speed + phase) * 0.003;
+    const hopWave = Math.sin(t * 1.35 + phase * 1.7);
+    const hop = hopWave > 0.78 ? Math.sin(((hopWave - 0.78) / 0.22) * Math.PI) * hopHeight : 0;
+
+    obj.position.set(base[0], base[1] + bob + hop, base[2]);
+    obj.rotation.y = (obj.userData._animBaseRotY || 0) + Math.sin(t * 0.7 + phase) * 0.22;
+
+    if (Array.isArray(obj.children)) {
+      for (const child of obj.children) {
+        if (child?.userData?.birdHead) {
+          child.rotation.y = Math.sin(t * 1.9 + phase * 2.1) * 0.38;
+          child.rotation.x = Math.sin(t * 2.7 + phase) * 0.14;
+        } else if (child?.userData?.birdWing === 'left') {
+          child.rotation.z = hop > 0.001 ? 0.36 + Math.sin(t * 24 + phase) * 0.35 : Math.sin(t * speed + phase) * 0.04;
+        } else if (child?.userData?.birdWing === 'right') {
+          child.rotation.z = hop > 0.001 ? -0.36 - Math.sin(t * 24 + phase) * 0.35 : -Math.sin(t * speed + phase) * 0.04;
+        }
+      }
+    }
+  });
 }
 
   // --- Module: studio/catalog-ui.js ---
@@ -39725,6 +40951,7 @@ async function objAppInitScene() {
   const tick = () => {
     requestAnimationFrame(tick);
     if (objOrbit) objOrbit.update();
+    if (objPropRoot) updateAnimatedCityObject(objPropRoot, performance.now() * 0.001);
     if (objRenderer && objScene && objCamera) {
       objRenderer.render(objScene, objCamera);
     }
@@ -39752,6 +40979,7 @@ if (typeof window !== 'undefined') {
     buildDefaultConfigForFamily,
     sanitiseObjectConfig,
     buildCityObject,
+    updateAnimatedCityObject,
     generateObjectBlueprint,
     validateObjectBlueprint,
     checkBlueprintCompatibility,

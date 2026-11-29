@@ -43,9 +43,12 @@ Each generated building group contains three distinct child groups:
 3. `LayerC_EnvironmentalObjects` (City Object Suite sub-groups keyed by groupKey)
 
 ## Studio UI Layout & Controls
+- **Widescreen Scaling (`.specialty-suite-page .wrap` & `.spec-shell`)**: Scales progressively across high-resolution viewports (`1600px` up to `2200px`, `2200px` up to `2800px`, and `2800px+` up to `3400px`, matching `building-generator.html`) with responsive downscaling at `1330px`, `860px`, and `520px`. A `ResizeObserver` on `.spec-canvas-wrap` keeps the Three.js camera aspect ratio and renderer size synced on every layout transition.
 - **Catalog panel (`.spec-catalog-panel`)**: Search bar with side-by-side Category and Environment filters, scrollable **Building Library** (`.spec-family-list`, `height: 210px`), expanded **Architectural Presets** (`.spec-preset-grid`, `min-height: 230px; max-height: 310px` with scroll position preservation), compact horizontal **Three-Layer Controls** (`A: Build`, `B: Lot`, `C: Props`), and collapsible accordions (`.spec-side-accordion`) for **Seed & Variation** and **Saved Configurations**. All direct panel sections use `flex: 0 0 auto` so lists never collapse under constrained viewport heights.
-- **Viewport (`.spec-stage`)**: Interactive Three.js WebGL canvas (`clamp(500px, 64vh, 660px)`), camera framing presets (`Full Lot`, `Street View`, `Building Focus`, `Roof Plan`), overlay toggles (`Spin`, `Grid`, `1.82m Ref`, `Anchors`, `Wire`, `Silhouette`, `Theatre`, `Fullscreen`), and expandable blueprint metadata readout.
+- **Viewport (`.spec-stage`)**: Interactive Three.js WebGL canvas (`clamp(480px, calc(100vh - 340px), 720px)` default, scaling up with viewport height), camera framing presets (`Full Lot`, `Street View`, `Building Focus`, `Roof Plan`), overlay toggles (`Spin`, `Grid`, `1.82m Ref`, `Anchors`, `Wire`, `Silhouette`, `Theatre`, `Fullscreen`), top quick-action Theatre/Fullscreen toggles (`#spec-top-theatre`, `#spec-top-fullscreen`), and expandable blueprint metadata readout.
 - **Inspector (`.spec-inspector-panel`)**: Context-sensitive 9-tab parameter inspector (`Structure`, `Facade`, `Roof`, `Lot`, `Features`, `Objects`, `Materials`, `Lighting`, `Export`) with per-control lock toggles and dependency diagnostics.
+- **Theatre Mode (`.spec-shell.theatre-mode` / `body.studio-theatre-mode`)**: Widens `.wrap` (`min(98vw, 3400px)`) and moves the full-width 3D stage above side-by-side Building Library and Customization Inspector panels (with 2-column library/preset grids and auto-fit inspector tabs, stacking cleanly below `980px`), keeping both panels visible and usable.
+- **Fullscreen Mode (`.specialty-project-card.is-fullscreen` / `:fullscreen`)**: Expands the studio card to `100vw x 100vh` (via native Fullscreen API with fixed-overlay fallback), hides page headings/breadcrumbs in favor of the compact `.spec-fs-brand` header badge, keeps both the Building Library and Customization Inspector panels visible alongside the 3D viewport (or below it when combined with Theatre mode), and places `#spec-toast` inside `.specialty-project-card` so notifications remain visible in the browser's Top Layer.
 
 ## Keyboard Shortcuts
 - `S`: New deterministic seed variant
@@ -54,7 +57,7 @@ Each generated building group contains three distinct child groups:
 - `H`: Toggle 1.82m player reference scale figure
 - `P`: Capture PNG preview snapshot
 - `E`: Export binary `.glb` model
-- `Esc`: Exit Theatre mode
+- `Esc`: Exit Fullscreen mode (if active) or Theatre mode
 
 ## Build and test
 - `npm run build:specialty-building-suite` compiles `assets/js/projects/specialty-building-suite.js`.

@@ -53,6 +53,7 @@
     <main class="main-content">
       <section class="content-card static-card specialty-project-card">
         <div class="spec-topline">
+          <div class="spec-fs-brand" aria-hidden="true"><span class="spec-status-light"></span> <span>3d Specialty Building Suite</span></div>
           <nav class="breadcrumbs" aria-label="Breadcrumb">
             <ol>
               <li><a href="/pages/index.html"><i class="fas fa-home" aria-hidden="true"></i>Home</a></li>
@@ -62,6 +63,8 @@
             </ol>
           </nav>
           <div class="spec-quick-actions">
+            <button type="button" id="spec-top-theatre" class="spec-btn" title="Toggle Theatre Mode"><i class="fas fa-film"></i> <span>Theatre</span></button>
+            <button type="button" id="spec-top-fullscreen" class="spec-btn" title="Toggle Fullscreen Mode"><i class="fas fa-expand"></i> <span>Fullscreen</span></button>
             <button type="button" id="spec-top-rand" class="spec-btn" title="Randomize Unlocked Controls"><i class="fas fa-shuffle"></i> Randomize</button>
             <button type="button" id="spec-top-seed" class="spec-btn" title="New Deterministic Seed (S)"><i class="fas fa-dice"></i> Seed Variant</button>
             <button type="button" id="spec-top-bp" class="spec-btn" title="Export Specialty Blueprint Json"><i class="fas fa-file-code"></i> Export Blueprint</button>
@@ -78,7 +81,7 @@
           <div class="spec-pill">Specialty Studio 05</div>
         </div>
 
-        <section class="spec-shell" aria-label="3d Specialty Building Generator Studio">
+        <section class="spec-shell" id="specialty-studio" aria-label="3d Specialty Building Generator Studio">
           <!-- Left Column: Categorized Catalog, Presets, Layers & Seeds -->
           <aside class="spec-panel spec-catalog-panel" aria-label="Building Catalog">
             <div class="spec-panel-head">
@@ -160,8 +163,8 @@
                 <label class="spec-check-label"><input type="checkbox" id="spec-toggle-wire"> <span>Wire</span></label>
                 <label class="spec-check-label"><input type="checkbox" id="spec-toggle-sil"> <span>Silhouette</span></label>
                 <button type="button" id="spec-btn-snapshot" class="spec-btn spec-btn-sm" title="Save Screenshot (P)"><i class="fas fa-camera"></i></button>
-                <button type="button" id="spec-btn-theatre" class="spec-btn spec-btn-sm">Theatre</button>
-                <button type="button" id="spec-fullscreen" class="spec-btn spec-btn-sm">Fullscreen</button>
+                <button type="button" id="spec-btn-theatre" class="spec-btn spec-btn-sm" title="Toggle Theatre Mode"><i class="fas fa-film"></i> <span>Theatre</span></button>
+                <button type="button" id="spec-fullscreen" class="spec-btn spec-btn-sm" title="Toggle Fullscreen Mode"><i class="fas fa-expand"></i> <span>Fullscreen</span></button>
               </div>
             </div>
 
@@ -177,13 +180,12 @@
             <div id="spec-tab-content" class="spec-tab-content"></div>
           </aside>
         </section>
+        <div id="spec-toast" class="spec-toast" aria-live="polite"></div>
       </section>
     </main>
 
     <footer>&copy; <span id="year"></span> B - Built with &hearts; and plain Html/Css/Js by Bear Riley</footer>
   </div>
-
-  <div id="spec-toast" class="spec-toast" aria-live="polite"></div>
 
   <script src="/assets/js/scrolling-nebula.js"></script>
   <script src="/assets/js/global.js"></script>

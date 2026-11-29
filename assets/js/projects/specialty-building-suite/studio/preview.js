@@ -311,6 +311,10 @@ export function createSpecialtyPreview(canvasEl) {
 
   resize();
   window.addEventListener('resize', resize);
+  if (typeof ResizeObserver !== 'undefined' && canvasEl.parentElement) {
+    const resizeObserver = new ResizeObserver(() => resize());
+    resizeObserver.observe(canvasEl.parentElement);
+  }
   requestAnimationFrame(animate);
 
   return {
