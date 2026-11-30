@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>B - Voxel Crater Racer</title>
+
+    <meta name="portfolio-title" content="Voxel Crater Racer">
+    <meta name="portfolio-category" content="project">
+    <meta name="portfolio-date" content="2026-11-02">
+    <meta name="portfolio-thumbnail" content="/assets/img/projects/voxel-crater-racer/thumbnail.jpg">
+    <meta name="portfolio-description" content="A small Three.js racer proof of concept: hover through a procedurally generated crater field and clear the gates.">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:title" content="B - Voxel Crater Racer">
+    <meta property="og:description" content="A small browser racer proof of concept built with Three.js.">
+    <meta property="og:url" content="https://home.behr.dev/projects/voxel-crater-racer.html">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://home.behr.dev/assets/img/projects/voxel-crater-racer/thumbnail.jpg">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="B - Voxel Crater Racer">
+    <meta name="twitter:description" content="A small browser racer proof of concept built with Three.js.">
+    <meta name="twitter:image" content="https://home.behr.dev/assets/img/projects/voxel-crater-racer/thumbnail.jpg">
+    <meta name="theme-color" content="#00f0ff">
+
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/assets/css/styles.css">
+    <link rel="stylesheet" href="/assets/css/components.css">
+    <link rel="stylesheet" href="/assets/css/projects/voxel-crater-racer.css">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+</head>
+
+<body>
+    <div class="wrap">
+        <canvas id="starfield"></canvas>
+        <header>
+            <div class="header">
+                <a class="brand" href="/pages/index.html">
+                    <div class="logo" aria-hidden="true">B</div>
+                    <div class="brand-text-wrap">
+                        <div class="brand-title">It's a fun place to be</div>
+                        <div class="brand-subtitle">Explore my projects, concept ideas, and blogs here!</div>
+                    </div>
+                </a>
+
+                <div class="nav-wrapper">
+                    <nav id="main-nav" class="main-navigation" aria-label="Main navigation">
+                        <a href="/pages/portfolio.html"><i class="fas fa-briefcase" aria-hidden="true"></i>Portfolio</a>
+                        <a href="https://paypal.com/paypalme/TheBearRiley" target="_blank" rel="noopener noreferrer"><i
+                class="fas fa-heart" aria-hidden="true"></i>Donate</a>
+                        <a href="https://github.com/BehrRiley" target="_blank" rel="noopener noreferrer"><i class="fab fa-github"
+                aria-hidden="true"></i>Github</a>
+                    </nav>
+                    <button id="theme-toggle" class="theme-button" title="Toggle theme"><i class="fa-solid fa-moon"
+              aria-hidden="true"></i>Dark</button>
+                    <button id="hamburger" class="mobile-toggle" aria-expanded="false" aria-controls="main-nav">☰</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <section class="content-card static-card racer-project-card">
+                <nav class="breadcrumbs" aria-label="Breadcrumb" style="margin-bottom: 0;">
+                    <ol>
+                        <li><a href="/pages/index.html"><i class="fas fa-home" aria-hidden="true"></i> Home</a></li>
+                        <li><a href="/pages/portfolio.html"><i class="fas fa-briefcase" aria-hidden="true"></i> Portfolio</a></li>
+                        <li><span><i class="fas fa-rocket" aria-hidden="true"></i> Projects</span></li>
+                        <li><span class="breadcrumb-current" aria-current="page">Voxel Crater Racer</span></li>
+                    </ol>
+                </nav>
+
+                <!-- Layout -->
+                <div class="racer-grid-workspace">
+                    <!-- Sidebar -->
+                    <aside class="racer-sidebar" aria-label="Project details and controls">
+                        <div>
+                            <span class="cyber-kicker">
+                <i class="fas fa-bolt" aria-hidden="true"></i> Three.js Proof of Concept
+              </span>
+                            <h1 class="racer-title">Voxel Crater Racer</h1>
+                            <p class="racer-lead">
+                                A small racer prototype. Drive around a generated crater field and pass through all <strong>8 gates</strong> in any order to refill your boost, or just free-roam and
+                                jump off the crater rims.
+                            </p>
+                        </div>
+
+                        <div class="sidebar-section cyan-edge">
+                            <h2 class="sidebar-heading">
+                                <span><i class="fas fa-microchip" aria-hidden="true"></i> Details</span>
+                                <span>PoC</span>
+                            </h2>
+                            <ul class="meta-spec-list">
+                                <li class="meta-spec-item">
+                                    <span class="meta-spec-label"><i class="fas fa-cube" aria-hidden="true"></i> Engine</span>
+                                    <span class="meta-spec-val">Three.js WebGL</span>
+                                </li>
+                                <li class="meta-spec-item">
+                                    <span class="meta-spec-label"><i class="fas fa-mountain" aria-hidden="true"></i> Terrain</span>
+                                    <span class="meta-spec-val">Noise + craters</span>
+                                </li>
+                                <li class="meta-spec-item">
+                                    <span class="meta-spec-label"><i class="fas fa-jet-fighter" aria-hidden="true"></i> Chassis</span>
+                                    <span class="meta-spec-val">Hover racer</span>
+                                </li>
+                                <li class="meta-spec-item">
+                                    <span class="meta-spec-label"><i class="fas fa-gauge-high" aria-hidden="true"></i> Physics</span>
+                                    <span class="meta-spec-val">Hover + momentum</span>
+                                </li>
+                                <li class="meta-spec-item">
+                                    <span class="meta-spec-label"><i class="fas fa-hashtag" aria-hidden="true"></i> Crater Seed</span>
+                                    <span class="meta-spec-val" id="meta-seed-val">#CR-4096</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="sidebar-section pink-edge">
+                            <h2 class="sidebar-heading">
+                                <span><i class="fas fa-satellite-dish" aria-hidden="true"></i> Stats</span>
+                                <span>Live</span>
+                            </h2>
+                            <div class="sector-stats-grid">
+                                <div class="sector-stat-box">
+                                    <span class="stat-k">Peak Speed</span>
+                                    <span class="stat-v" id="stat-peak-speed">0 KM/H</span>
+                                </div>
+                                <div class="sector-stat-box accent-pink">
+                                    <span class="stat-k">Gates Cleared</span>
+                                    <span class="stat-v" id="stat-rings-cleared">0 / 8</span>
+                                </div>
+                                <div class="sector-stat-box">
+                                    <span class="stat-k">Position</span>
+                                    <span class="stat-v" id="stat-coords">0, 0</span>
+                                </div>
+                                <div class="sector-stat-box accent-pink">
+                                    <span class="stat-k">Max Height</span>
+                                    <span class="stat-v" id="stat-max-alt">0.0 m</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sidebar-actions">
+                            <button type="button" class="cyber-btn" id="btn-respawn" title="Reset podracer to launch rim (R)">
+                <i class="fas fa-rotate-left" aria-hidden="true"></i> Respawn
+              </button>
+                            <button type="button" class="cyber-btn pink-btn" id="btn-reseed" title="Generate new crater terrain (G)">
+                <i class="fas fa-dice-d20" aria-hidden="true"></i> New Crater
+              </button>
+                            <button type="button" class="cyber-btn" id="btn-camera" title="Cycle chase camera view (C)">
+                <i class="fas fa-video" aria-hidden="true"></i> Chase Cam
+              </button>
+                            <button type="button" class="cyber-btn pink-btn" id="btn-fullscreen" title="Toggle fullscreen viewport (F)">
+                <i class="fas fa-expand" aria-hidden="true"></i> Fullscreen
+              </button>
+                        </div>
+                    </aside>
+
+                    <!-- Viewport -->
+                    <div class="racer-viewport-shell" id="racer-viewport-shell">
+                        <div id="racer-canvas-container" aria-label="Voxel Crater Racer viewport"></div>
+                        <div class="viewport-fx-overlay"></div>
+                        <div class="boost-warp-ring"></div>
+
+                        <!-- Speed and boost HUD -->
+                        <div class="cyber-hud-panel" id="cyber-hud-panel" aria-live="off">
+                            <div class="hud-header-row">
+                                <span class="hud-sys-tag">
+                  <span class="hud-live-dot"></span> HUD
+                                </span>
+                                <span class="hud-cam-pill" id="hud-cam-mode">Chase Cam</span>
+                            </div>
+
+                            <div class="hud-speed-block">
+                                <span class="hud-speed-label">Speed</span>
+                                <div class="hud-speed-readout">
+                                    <span id="hud-speed-value">000</span>
+                                    <span class="hud-speed-unit">KM/H</span>
+                                </div>
+                            </div>
+                            <div class="hud-meter-track" aria-hidden="true">
+                                <div class="hud-meter-fill" id="hud-speed-bar"></div>
+                            </div>
+
+                            <div class="hud-booster-row">
+                                <span class="hud-booster-label">Boost</span>
+                                <span id="hud-booster-status">Ready 100%</span>
+                            </div>
+                            <div class="hud-boost-track" aria-hidden="true">
+                                <div id="hud-boost-fill"></div>
+                            </div>
+
+                            <div class="hud-submetrics">
+                                <div class="hud-submetric">
+                                    <span>Clearance</span>
+                                    <span id="hud-clearance">2.2 m</span>
+                                </div>
+                                <div class="hud-submetric">
+                                    <span>Heading</span>
+                                    <span id="hud-heading">000° N</span>
+                                </div>
+                                <div class="hud-submetric">
+                                    <span>Elevation</span>
+                                    <span id="hud-elevation">+0.0 m</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Location & Gate compass -->
+                        <div class="hud-sector-badge">
+                            <span class="zone-kicker"><i class="fas fa-location-crosshairs" aria-hidden="true"></i> Location</span>
+                            <span id="hud-zone-name">Start Rim</span>
+                            <div class="hud-goal-row" id="hud-goal-row" title="Nearest uncleared gate (click to reset gates)">
+                                <span class="hud-goal-arrow-wrap">
+                  <i class="fas fa-arrow-up" id="hud-goal-arrow" aria-hidden="true"></i>
+                </span>
+                                <span id="hud-goal-text">Gate 1/8 · 82 m</span>
+                            </div>
+                        </div>
+
+                        <!-- Gate marker -->
+                        <div class="hud-gate-waypoint" id="hud-gate-waypoint" aria-hidden="true">
+                            <span class="waypoint-diamond"></span>
+                            <i class="fas fa-play waypoint-edge-arrow" id="hud-waypoint-arrow"></i>
+                            <span id="hud-waypoint-label">Gate 1 · 82m</span>
+                        </div>
+
+                        <!-- Gate message -->
+                        <div class="hud-gate-toast" id="hud-gate-toast" role="status" aria-live="polite"></div>
+
+                        <!-- Controls -->
+                        <div class="controls-instruction-box" role="region" aria-label="Flight Controls">
+                            <div class="controls-group">
+                                <div class="control-item" data-touch-action="forward" title="Accelerate Forward">
+                                    <kbd class="cyber-kbd" data-key-indicator="forward">W</kbd>
+                                    <kbd class="cyber-kbd" data-key-indicator="forward">↑</kbd>
+                                    <span>Throttle</span>
+                                </div>
+                                <div class="control-item" data-touch-action="backward" title="Reverse / Airbrake">
+                                    <kbd class="cyber-kbd" data-key-indicator="backward">S</kbd>
+                                    <kbd class="cyber-kbd" data-key-indicator="backward">↓</kbd>
+                                    <span>Brake</span>
+                                </div>
+                                <div class="control-item" data-touch-action="left" title="Steer Left">
+                                    <kbd class="cyber-kbd" data-key-indicator="left">A</kbd>
+                                    <kbd class="cyber-kbd" data-key-indicator="left">←</kbd>
+                                    <span>Left</span>
+                                </div>
+                                <div class="control-item" data-touch-action="right" title="Steer Right">
+                                    <kbd class="cyber-kbd" data-key-indicator="right">D</kbd>
+                                    <kbd class="cyber-kbd" data-key-indicator="right">→</kbd>
+                                    <span>Right</span>
+                                </div>
+                                <div class="control-item" data-touch-action="boost" title="Hold Space to boost">
+                                    <kbd class="cyber-kbd kbd-pink" data-key-indicator="boost">SPACE</kbd>
+                                    <strong style="color: #ff85b8;">Boost</strong>
+                                </div>
+                            </div>
+                            <div class="controls-tip">
+                                <i class="fas fa-angles-up" aria-hidden="true"></i>
+                                <span>Hit a crater rim at speed to jump</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            &copy; <span id="year"></span> B - Built with &hearts; and plain HTML/CSS/JS by Bear Riley
+        </footer>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+    <script src="/assets/js/projects/voxel-crater-racer.js"></script>
+    <script src="/assets/js/scrolling-nebula.js"></script>
+    <script src="/assets/js/global.js"></script>
+</body>
+
+</html>
