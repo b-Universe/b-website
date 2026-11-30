@@ -203,6 +203,10 @@
   background: var(--accent);
 }
 
+.timeline-node.partially-watched::before {
+  background: rgba(var(--accent-rgb), 0.45);
+}
+
 .node-header {
   display: flex;
   flex-wrap: wrap;
@@ -257,6 +261,102 @@
 
 .extras-box li {
   margin-bottom: 0.25rem;
+}
+
+.subitems-box {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(var(--accent-rgb), 0.2);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+}
+
+.subitems-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.subitems-progress {
+  font-family: Consolas, monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.subitems-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.subitem-row {
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(var(--accent-rgb), 0.12);
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+
+.subitem-row:hover {
+  border-color: rgba(var(--accent-rgb), 0.35);
+}
+
+.subitem-row.is-watched {
+  opacity: 0.65;
+}
+
+.subitem-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.5rem 0.7rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.subitem-check input {
+  accent-color: #00e0ff;
+  width: 16px;
+  height: 16px;
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.subitem-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.subitem-title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.subitem-label {
+  color: var(--text-light);
+}
+
+.subitem-year {
+  font-family: Consolas, monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.subitem-summary {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
 }
 
 .progress-bar-outer {
@@ -430,8 +530,13 @@
     font-size: 0.9rem;
   }
 
-  .extras-box {
+  .extras-box,
+  .subitems-box {
     font-size: 0.82rem;
+  }
+
+  .subitem-summary {
+    font-size: 0.78rem;
   }
 }
 
@@ -526,9 +631,20 @@
     font-size: 0.85rem;
   }
 
-  .extras-box {
+  .extras-box,
+  .subitems-box {
     font-size: 0.78rem;
     padding: 0.65rem 0.75rem;
+  }
+
+  .subitem-check {
+    padding: 0.45rem 0.55rem;
+  }
+
+  .subitem-summary,
+  .subitem-year,
+  .subitems-progress {
+    font-size: 0.74rem;
   }
 }
 

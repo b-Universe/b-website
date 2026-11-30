@@ -113,16 +113,43 @@ const TIMELINE_DATA = [
     ]
   },
   {
-    id: "xmen-trilogy-legacy",
+    id: "xmen-2000",
     era: "multiverse-legacy",
-    title: "X-Men / X2: X-Men United / X-Men: The Last Stand",
+    title: "X-Men (Earth-10005)",
     type: "Multiverse",
-    inUniverseYear: "2000 - 2006 (Earth-10005)",
-    releaseYear: "2000 - 2006",
+    inUniverseYear: "2000 (Earth-10005)",
+    releaseYear: "2000",
     doomsdayKey: true,
-    summary: "The core battles between Xavier's X-Men and Magneto's Brotherhood, introducing Cyclops, Nightcrawler, Beast, Mystique, Professor X, and Magneto.",
+    summary: "Logan (Wolverine) and Rogue are drawn into the conflict between Charles Xavier's X-Men and Magneto's Brotherhood over the Mutant Registration Act.",
     extras: [
-      "X-Men: The Last Stand Post-Credits: Charles Xavier's consciousness survives in a comatose patient on Muir Island."
+      "Introduces Patrick Stewart's Professor X, Ian McKellen's Magneto, James Marsden's Cyclops, and Rebecca Romijn's Mystique."
+    ]
+  },
+  {
+    id: "x2-xmen-united",
+    era: "multiverse-legacy",
+    title: "X2: X-Men United (Earth-10005)",
+    type: "Multiverse",
+    inUniverseYear: "2003 (Earth-10005)",
+    releaseYear: "2003",
+    doomsdayKey: true,
+    summary: "After Nightcrawler's White House attack, the X-Men and Magneto form an uneasy alliance to stop William Stryker's Cerebro plot at Alkali Lake.",
+    extras: [
+      "Introduces Alan Cumming's Nightcrawler and sets up Jean Grey's Phoenix transformation."
+    ]
+  },
+  {
+    id: "xmen-last-stand",
+    era: "multiverse-legacy",
+    title: "X-Men: The Last Stand (Earth-10005)",
+    type: "Multiverse",
+    inUniverseYear: "2006 (Earth-10005)",
+    releaseYear: "2006",
+    doomsdayKey: true,
+    summary: "A mutant 'cure' triggers war with Magneto's Brotherhood while Jean Grey resurfaces as the Dark Phoenix, forcing Beast and the X-Men into a final stand on Alcatraz.",
+    extras: [
+      "Post-Credits Scene: Charles Xavier's consciousness survives in a comatose patient on Muir Island.",
+      "Introduces Kelsey Grammer's Beast, later seen alongside Monica Rambeau in The Marvels."
     ]
   },
   {
@@ -339,6 +366,20 @@ const TIMELINE_DATA = [
     releaseYear: "2022 - 2023",
     doomsdayKey: false,
     summary: "Ten animated shorts following Baby Groot's cosmic misadventures between Guardians Vol. 1 and Vol. 2, culminating in an encounter with Uatu the Watcher.",
+    subItems: [
+      {
+        id: "i-am-groot-s1",
+        label: "Season 1",
+        year: "2022",
+        summary: "Five animated shorts following Baby Groot's cosmic misadventures."
+      },
+      {
+        id: "i-am-groot-s2",
+        label: "Season 2",
+        year: "2023",
+        summary: "Five more shorts culminating in Groot's encounter with Uatu the Watcher."
+      }
+    ],
     extras: [
       "Season 2 Finale connects Uatu the Watcher directly to the main Earth-616 timeline."
     ]
@@ -505,6 +546,26 @@ const TIMELINE_DATA = [
     releaseYear: "2016 - 2018",
     doomsdayKey: false,
     summary: "Taika Waititi's comedic shorts showing Thor and Bruce Banner living with an Australian office worker named Darryl during Civil War.",
+    subItems: [
+      {
+        id: "oneshot-team-thor-1",
+        label: "Team Thor: Part 1",
+        year: "2016",
+        summary: "Thor moves in with Darryl in Australia and tries to stay in touch during Civil War."
+      },
+      {
+        id: "oneshot-team-thor-2",
+        label: "Team Thor: Part 2",
+        year: "2017",
+        summary: "Thor attempts to pay rent with Asgardian coins and hires a servant."
+      },
+      {
+        id: "oneshot-team-darryl",
+        label: "Team Darryl",
+        year: "2018",
+        summary: "After Thor leaves, Darryl gets a new roommate: the Grandmaster from Sakaar."
+      }
+    ],
     extras: [
       "Darryl Jacobson later makes a canonical MCU cameo as a tour guide in New Asgard in Thor: Love and Thunder."
     ]
@@ -578,29 +639,198 @@ const TIMELINE_DATA = [
     ]
   },
   {
-    id: "defenders-2017-wave",
+    id: "jessica-jones-s2",
     era: "civil-war-infinity",
-    title: "Jessica Jones S2 / Luke Cage S2 / Iron Fist S2 / Daredevil S3 / Punisher S2 / Jessica Jones S3",
+    title: "Jessica Jones (Season 2)",
     type: "Show",
-    inUniverseYear: "2017 - Early 2018",
-    releaseYear: "2018 - 2019",
+    inUniverseYear: "Spring 2017",
+    releaseYear: "2018",
     doomsdayKey: false,
-    summary: "The final pre-Blip street-level chapters: Matt Murdock defeats Dex (Bullseye) and puts Fisk back behind bars, while Trish Walker is sent to the Raft.",
+    summary: "Jessica investigates the shadowy IGH experiment that gave her powers, uncovering a connection to her mother Alisa Jones while Trish Walker seeks abilities of her own.",
     extras: [
-      "Daredevil Season 3 Finale Stinger: Bullseye undergoes experimental spinal surgery with Dr. Oyama."
+      "Explores the origins of Jessica's powers and sets up Trish Walker's Season 3 arc."
     ]
   },
   {
-    id: "agents-of-shield-note",
+    id: "luke-cage-s2",
     era: "civil-war-infinity",
-    title: "Agents Of S.H.I.E.L.D. (Seasons 1 - 7) / Runaways / Cloak & Dagger",
+    title: "Luke Cage (Season 2)",
+    type: "Show",
+    inUniverseYear: "Summer 2017",
+    releaseYear: "2018",
+    doomsdayKey: false,
+    summary: "Luke defends Harlem from the Nightshade-empowered Bushmaster and Mariah Dillard, ultimately taking control of Harlem's Paradise to keep the peace.",
+    extras: [
+      "Features an Iron Fist crossover episode and Misty Knight receiving her Stark-tech bionic arm from Rand Enterprises."
+    ]
+  },
+  {
+    id: "iron-fist-s2",
+    era: "civil-war-infinity",
+    title: "Iron Fist (Season 2)",
+    type: "Show",
+    inUniverseYear: "Fall 2017",
+    releaseYear: "2018",
+    doomsdayKey: false,
+    summary: "Danny Rand fights to protect New York's Chinatown after his former brother Davos and Joy Meachum conspire to steal the power of the Iron Fist.",
+    extras: [
+      "Finale Stinger: Colleen Wing wields the Iron Fist in New York while Danny tracks down Orson Randall's dual chi-infused pistols."
+    ]
+  },
+  {
+    id: "daredevil-s3",
+    era: "civil-war-infinity",
+    title: "Daredevil (Season 3)",
+    type: "Show",
+    inUniverseYear: "Late 2017",
+    releaseYear: "2018",
+    doomsdayKey: false,
+    summary: "Recovering from the Midland Circle collapse, Matt Murdock abandons his civilian life to stop Wilson Fisk's FBI manipulation and imposter Daredevil Benjamin 'Dex' Poindexter (Bullseye).",
+    extras: [
+      "Finale Stinger: Bullseye undergoes experimental spinal surgery with Dr. Oyama (sets up Bullseye's return in Daredevil: Born Again)."
+    ]
+  },
+  {
+    id: "punisher-s2",
+    era: "civil-war-infinity",
+    title: "The Punisher (Season 2)",
+    type: "Show",
+    inUniverseYear: "Early 2018",
+    releaseYear: "2019",
+    doomsdayKey: false,
+    summary: "Frank Castle protects teenager Amy Bendix from ruthless zealot John Pilgrim while a scarred Billy Russo (Jigsaw) resurfaces in New York.",
+    extras: [
+      "Closes Frank Castle's Netflix chapter before his return in Daredevil: Born Again."
+    ]
+  },
+  {
+    id: "jessica-jones-s3",
+    era: "civil-war-infinity",
+    title: "Jessica Jones (Season 3)",
+    type: "Show",
+    inUniverseYear: "Early 2018",
+    releaseYear: "2019",
+    doomsdayKey: false,
+    summary: "Jessica confronts cunning serial killer Gregory Sallinger and is forced to stop a vigilante-turned-killer Trish Walker, sending Trish to the Raft.",
+    extras: [
+      "Features a cameo by Luke Cage and concludes the Netflix Defenders Saga ahead of Jessica's return in Daredevil: Born Again Season 2."
+    ]
+  },
+  {
+    id: "agents-of-shield",
+    era: "civil-war-infinity",
+    title: "Agents Of S.H.I.E.L.D. (Seasons 1 - 7)",
     type: "Multiverse",
     inUniverseYear: "2013 - 2020 (Branch / Legacy Television)",
     releaseYear: "2013 - 2020",
     doomsdayKey: false,
-    summary: "Phil Coulson's team battles HYDRA, Inhumans, LMD Aida, and travels through branched timelines via the Quantum Realm.",
+    summary: "Phil Coulson's S.H.I.E.L.D. team battles HYDRA, Inhumans, LMD Aida, and travels through branched timelines via the Quantum Realm.",
+    subItems: [
+      {
+        id: "aos-s1",
+        label: "Season 1",
+        year: "2013 - 2014",
+        summary: "Coulson assembles his team to investigate Project Centipede before surviving HYDRA's uprising (Captain America: The Winter Soldier tie-in)."
+      },
+      {
+        id: "aos-s2",
+        label: "Season 2",
+        year: "2014 - 2015",
+        summary: "Rebuilding S.H.I.E.L.D. while uncovering the Inhumans of Afterlife and Daisy Johnson's (Quake) powers (Avengers: Age of Ultron tie-in)."
+      },
+      {
+        id: "aos-s3",
+        label: "Season 3",
+        year: "2015 - 2016",
+        summary: "Forming the Secret Warriors to stop the ancient Inhuman Hive amid the fallout of the Sokovia Accords (Captain America: Civil War tie-in)."
+      },
+      {
+        id: "aos-s4",
+        label: "Season 4",
+        year: "2016 - 2017",
+        summary: "Clashing with Ghost Rider (Robbie Reyes), the Darkhold, LMD Aida, and the virtual Framework reality."
+      },
+      {
+        id: "aos-s5",
+        label: "Season 5",
+        year: "2017 - 2018",
+        summary: "Abducted to a shattered 2091 Earth, the team returns to prevent Graviton from cracking the planet alongside Avengers: Infinity War."
+      },
+      {
+        id: "aos-s6",
+        label: "Season 6",
+        year: "2019",
+        summary: "Searching deep space for Fitz while confronting Sarge's mysterious squad and Izel's Shrike invasion."
+      },
+      {
+        id: "aos-s7",
+        label: "Season 7",
+        year: "2020",
+        summary: "Time-hopping from 1931 through the 1980s to stop the Chronicoms from erasing S.H.I.E.L.D. before returning via the Quantum Realm."
+      }
+    ],
     extras: [
       "Introduces the first iteration of the Darkhold and Quantum Realm timeline navigation."
+    ]
+  },
+  {
+    id: "runaways",
+    era: "civil-war-infinity",
+    title: "Marvel's Runaways (Seasons 1 - 3)",
+    type: "Multiverse",
+    inUniverseYear: "2017 - 2018 (Legacy Television)",
+    releaseYear: "2017 - 2019",
+    doomsdayKey: false,
+    summary: "Six Los Angeles teens unite after discovering their parents belong to the supervillain cabal known as PRIDE.",
+    subItems: [
+      {
+        id: "runaways-s1",
+        label: "Season 1",
+        year: "2017",
+        summary: "The teens uncover PRIDE's sacrifices and go on the run."
+      },
+      {
+        id: "runaways-s2",
+        label: "Season 2",
+        year: "2018",
+        summary: "Living underground at the Hostel while Jonah's alien family infiltrates the group."
+      },
+      {
+        id: "runaways-s3",
+        label: "Season 3",
+        year: "2019",
+        summary: "Battling Morgan le Fay and the Darkhold alongside a crossover with Cloak & Dagger."
+      }
+    ],
+    extras: [
+      "Crosses over with Cloak & Dagger in Season 3 and features the Darkhold."
+    ]
+  },
+  {
+    id: "cloak-and-dagger",
+    era: "civil-war-infinity",
+    title: "Marvel's Cloak & Dagger (Seasons 1 - 2)",
+    type: "Multiverse",
+    inUniverseYear: "2017 - 2018 (Legacy Television)",
+    releaseYear: "2018 - 2019",
+    doomsdayKey: false,
+    summary: "Tandy Bowen and Tyrone Johnson awaken linked Lightforce and Darkforce abilities in New Orleans after a Roxxon rig disaster.",
+    subItems: [
+      {
+        id: "cloak-and-dagger-s1",
+        label: "Season 1",
+        year: "2018",
+        summary: "Tandy and Tyrone master their Divine Pairing powers to stop Roxxon's energy collapse."
+      },
+      {
+        id: "cloak-and-dagger-s2",
+        label: "Season 2",
+        year: "2019",
+        summary: "Taking on human trafficking and D'Spayre alongside Detective Brigid O'Reilly's vigilante alter ego, Mayhem."
+      }
+    ],
+    extras: [
+      "Shares Darkforce lore with Agent Carter and Luke Cage, and crosses over with Runaways Season 3."
     ]
   },
   {
@@ -688,7 +918,7 @@ const TIMELINE_DATA = [
     extras: [
       "Episode 4 Mid-Credits: Loki wakes up in the Void surrounded by Classic Loki, Kid Loki, Boastful Loki, and Alligator Loki.",
       "Finale Stinger: Stamps 'Loki will return in Season 2' on a TVA case file.",
-      "<strong>Simultaneous Cosmic Threshold (WandaVision Sync):</strong> At timestamp 27:30–28:14 of Episode 6, He Who Remains realizes they crossed the threshold into unwritten time and drops his desk object at 28:14—synchronizing precisely with Wanda becoming the Scarlet Witch and dropping Agatha Harkness in <em>WandaVision</em>. This simultaneous event shatters the Sacred Timeline and opens the floodgates to the Multiverse."
+      "<strong>Simultaneous Cosmic Threshold (WandaVision Sync):</strong> At timestamp 27:30–28:14 of Episode 6, He Who Remains realizes they crossed the threshold into unwritten time and drops his desk object at 28:14-synchronizing precisely with Wanda becoming the Scarlet Witch and dropping Agatha Harkness in <em>WandaVision</em>. This simultaneous event shatters the Sacred Timeline and opens the floodgates to the Multiverse."
     ]
   },
   {
@@ -705,16 +935,49 @@ const TIMELINE_DATA = [
     ]
   },
   {
-    id: "what-if-s1-s3",
+    id: "what-if",
     era: "post-blip",
-    title: "What If...? (Seasons 1, 2 & 3) / Marvel Zombies",
+    title: "What If...? (Seasons 1 - 3)",
     type: "Show",
     inUniverseYear: "Multiverse Branches",
-    releaseYear: "2021 - 2025",
+    releaseYear: "2021 - 2024",
     doomsdayKey: false,
-    summary: "Uatu the Watcher observes—and eventually intervenes in—divergent realities including Captain Carter, Strange Supreme, Kahhori, and a zombie-plagued Earth.",
+    summary: "Uatu the Watcher observes—and eventually intervenes in—divergent realities featuring Captain Carter, Strange Supreme, Kahhori, and the Guardians of the Multiverse.",
+    subItems: [
+      {
+        id: "what-if-s1",
+        label: "Season 1",
+        year: "2021",
+        summary: "The Watcher breaks his oath to assemble the Guardians of the Multiverse against Infinity Ultron."
+      },
+      {
+        id: "what-if-s2",
+        label: "Season 2",
+        year: "2023",
+        summary: "Introduces Mohawk hero Kahhori and culminates in Captain Carter stopping Strange Supreme's Forge."
+      },
+      {
+        id: "what-if-s3",
+        label: "Season 3",
+        year: "2024",
+        summary: "The Watcher faces judgment from the Eminence's Watchers alongside Captain Carter, Byrdie, Storm, and Kahhori."
+      }
+    ],
     extras: [
       "Season 1 Finale Mid-Credits: Captain Carter discovers the HYDRA Stomper armor with someone inside on her Earth."
+    ]
+  },
+  {
+    id: "marvel-zombies",
+    era: "post-blip",
+    title: "Marvel Zombies (Limited Series)",
+    type: "Show",
+    inUniverseYear: "Multiverse Branch",
+    releaseYear: "2025",
+    doomsdayKey: false,
+    summary: "Spun out of What If...? Season 1's zombie apocalypse timeline, surviving heroes and new recruits fight across a plague-ravaged Earth against the undead Scarlet Witch.",
+    extras: [
+      "Expands the Earth-89521 Quantum Virus branch introduced in What If...? Episode 5."
     ]
   },
   {
@@ -1013,7 +1276,7 @@ const TIMELINE_DATA = [
     inUniverseYear: "Late 2026",
     releaseYear: "2024",
     doomsdayKey: false,
-    summary: "Freed from Wanda's spell in Westview, Agatha Harkness forms a coven with a mysterious teen—revealed to be the reincarnated Billy Maximoff (Wiccan)—to walk the Witches' Road.",
+    summary: "Freed from Wanda's spell in Westview, Agatha Harkness forms a coven with a mysterious teen-revealed to be the reincarnated Billy Maximoff (Wiccan)-to walk the Witches' Road.",
     extras: [
       "Finale: Spectral ghost Agatha sets off with Billy Maximoff to locate his reincarnated twin brother, Tommy Maximoff."
     ]
@@ -1072,16 +1335,29 @@ const TIMELINE_DATA = [
     ]
   },
   {
-    id: "daredevil-born-again-s2-punisher",
+    id: "daredevil-born-again-s2",
     era: "road-to-doomsday",
-    title: "Daredevil: Born Again (Season 2) & The Punisher: One Last Kill",
+    title: "Daredevil: Born Again (Season 2)",
     type: "Show",
     inUniverseYear: "2027",
     releaseYear: "2026",
     doomsdayKey: false,
-    summary: "Matt Murdock rallies a street-level resistance including Jessica Jones to overthrow Mayor Fisk's Anti-Vigilante Task Force, while Frank Castle wages his own brutal war in his Special Presentation.",
+    summary: "Matt Murdock rallies a street-level resistance including Jessica Jones to overthrow Mayor Wilson Fisk's Anti-Vigilante Task Force and end NYC's martial law.",
     extras: [
-      "Concludes the NYC martial law crisis ahead of Spider-Man: Brand New Day."
+      "Brings Krysten Ritter's Jessica Jones back into the main MCU narrative."
+    ]
+  },
+  {
+    id: "punisher-one-last-kill",
+    era: "road-to-doomsday",
+    title: "The Punisher: One Last Kill",
+    type: "Special",
+    inUniverseYear: "2027",
+    releaseYear: "2026",
+    doomsdayKey: false,
+    summary: "After escaping Mayor Fisk's Red Hook black-site, Frank Castle wages a brutal solo war in a standalone Marvel Studios Special Presentation.",
+    extras: [
+      "Bridges Daredevil: Born Again into Frank Castle's return in Spider-Man: Brand New Day."
     ]
   },
   {
@@ -1127,7 +1403,87 @@ const TIMELINE_DATA = [
 ];
 
 const STORAGE_KEY = "b_marvel_timeline_watched_v1";
-let watchedIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+
+const LEGACY_ID_MIGRATIONS = {
+  "xmen-trilogy-legacy": ["xmen-2000", "x2-xmen-united", "xmen-last-stand"],
+  "i-am-groot": ["i-am-groot-s1", "i-am-groot-s2"],
+  "oneshot-team-thor": ["oneshot-team-thor-1", "oneshot-team-thor-2", "oneshot-team-darryl"],
+  "defenders-2017-wave": [
+    "jessica-jones-s2",
+    "luke-cage-s2",
+    "iron-fist-s2",
+    "daredevil-s3",
+    "punisher-s2",
+    "jessica-jones-s3"
+  ],
+  "agents-of-shield-note": [
+    "aos-s1",
+    "aos-s2",
+    "aos-s3",
+    "aos-s4",
+    "aos-s5",
+    "aos-s6",
+    "aos-s7",
+    "runaways-s1",
+    "runaways-s2",
+    "runaways-s3",
+    "cloak-and-dagger-s1",
+    "cloak-and-dagger-s2"
+  ],
+  "what-if-s1-s3": ["what-if-s1", "what-if-s2", "what-if-s3", "marvel-zombies"],
+  "daredevil-born-again-s2-punisher": ["daredevil-born-again-s2", "punisher-one-last-kill"]
+};
+
+function getTrackableIds(item) {
+  return item.subItems && item.subItems.length > 0
+    ? item.subItems.map(sub => sub.id)
+    : [item.id];
+}
+
+function getAllTrackableIds() {
+  return TIMELINE_DATA.flatMap(getTrackableIds);
+}
+
+function loadWatchedIds() {
+  let parsed = [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const candidate = JSON.parse(raw);
+      if (Array.isArray(candidate)) {
+        parsed = candidate;
+      }
+    }
+  } catch {
+    parsed = [];
+  }
+
+  const validIds = new Set(getAllTrackableIds());
+  const nextIds = new Set();
+  let changed = false;
+
+  for (const id of parsed) {
+    if (Object.prototype.hasOwnProperty.call(LEGACY_ID_MIGRATIONS, id)) {
+      changed = true;
+      for (const targetId of LEGACY_ID_MIGRATIONS[id]) {
+        if (validIds.has(targetId)) {
+          nextIds.add(targetId);
+        }
+      }
+    } else if (validIds.has(id)) {
+      nextIds.add(id);
+    } else {
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...nextIds]));
+  }
+  return nextIds;
+}
+
+let watchedIds = loadWatchedIds();
 let activeEra = "all";
 let activeType = "all";
 let doomsdayOnly = false;
@@ -1147,12 +1503,18 @@ const topSpoilerNote = document.getElementById("top-spoiler-note");
 
 function getBadgeClass(type) {
   switch (type) {
-    case "Movie": return "badge-movie";
-    case "Show": return "badge-show";
-    case "One-Shot": return "badge-oneshot";
-    case "Special": return "badge-special";
-    case "Multiverse": return "badge-multiverse";
-    default: return "badge-movie";
+    case "Movie":
+      return "badge-movie";
+    case "Show":
+      return "badge-show";
+    case "One-Shot":
+      return "badge-oneshot";
+    case "Special":
+      return "badge-special";
+    case "Multiverse":
+      return "badge-multiverse";
+    default:
+      return "badge-movie";
   }
 }
 
@@ -1162,8 +1524,9 @@ function saveProgress() {
 }
 
 function updateProgressUI() {
-  const total = TIMELINE_DATA.length;
-  const done = watchedIds.size;
+  const allIds = getAllTrackableIds();
+  const total = allIds.length;
+  const done = allIds.filter(id => watchedIds.has(id)).length;
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
   progressText.textContent = `${done} / ${total} Completed (${pct}%)`;
   progressFill.style.width = `${pct}%`;
@@ -1182,185 +1545,265 @@ function renderTimeline() {
   let matching = 0;
 
   TIMELINE_DATA.forEach((item, index) => {
-    const matchesEra = activeEra === "all" || item.era === activeEra;
-    const matchesType = activeType === "all" || item.type === activeType;
-    const matchesDoomsday = !doomsdayOnly || item.doomsdayKey;
-    const haystack = `${item.title} ${item.summary} ${item.inUniverseYear} ${item.releaseYear} ${(item.extras || []).join(" ")}`.toLowerCase();
-    const matchesSearch = !searchQuery || haystack.includes(searchQuery);
+        const matchesEra = activeEra === "all" || item.era === activeEra;
+        const matchesType = activeType === "all" || item.type === activeType;
+        const matchesDoomsday = !doomsdayOnly || item.doomsdayKey;
+        const subItemsText = (item.subItems || [])
+          .map(sub => `${sub.label} ${sub.year} ${sub.summary}`)
+          .join(" ");
+        const haystack = `${item.title} ${item.summary} ${item.inUniverseYear} ${item.releaseYear} ${subItemsText} ${(item.extras || []).join(" ")}`.toLowerCase();
+        const matchesSearch = !searchQuery || haystack.includes(searchQuery);
 
-    if (!matchesEra || !matchesType || !matchesDoomsday || !matchesSearch) {
-      return;
-    }
+        if (!matchesEra || !matchesType || !matchesDoomsday || !matchesSearch) {
+          return;
+        }
 
-    matching++;
+        matching++;
 
-    // Render Era Divider when entering a new Era
-    if (item.era !== currentEraRendered) {
-      currentEraRendered = item.era;
-      const eraSource = TIMELINE_DATA.find(e => e.era === item.era && e.eraTitle);
-      if (eraSource) {
-        const isCollapsible = activeEra === "all";
-        const isCollapsed = isCollapsible && collapsedEras.has(item.era);
-        const entriesId = `timeline-era-${item.era}`;
-        const eraGroup = document.createElement("section");
-        eraGroup.className = "era-group";
+        // Render Era Divider when entering a new Era
+        if (item.era !== currentEraRendered) {
+          currentEraRendered = item.era;
+          const eraSource = TIMELINE_DATA.find(e => e.era === item.era && e.eraTitle);
+          if (eraSource) {
+            const isCollapsible = activeEra === "all";
+            const isCollapsed = isCollapsible && collapsedEras.has(item.era);
+            const entriesId = `timeline-era-${item.era}`;
+            const eraGroup = document.createElement("section");
+            eraGroup.className = "era-group";
 
-        const divider = document.createElement("div");
-        divider.className = "era-divider";
-        divider.innerHTML = isCollapsible
+            const divider = document.createElement("div");
+            divider.className = "era-divider";
+            divider.innerHTML = isCollapsible ?
+              `
+    <h2>
+    <button class="era-toggle" type="button" data-era="${item.era}"
+     aria-expanded="${!isCollapsed}" aria-controls="${entriesId}">
+     <span>${eraSource.eraTitle}</span>
+     <i class="fas ${isCollapsed ? "fa-chevron-down" : "fa-chevron-up"} era-toggle-icon" aria-hidden="true"></i>
+    </button>
+    </h2>
+    <p>${eraSource.eraDesc}</p>
+   ` :
+              `
+    <h2>${eraSource.eraTitle}</h2>
+    <p>${eraSource.eraDesc}</p>
+   `;
+
+            currentEraEntries = document.createElement("div");
+            currentEraEntries.className = "era-entries";
+            currentEraEntries.id = entriesId;
+            currentEraEntries.hidden = isCollapsed;
+
+            eraGroup.append(divider, currentEraEntries);
+            container.appendChild(eraGroup);
+          }
+        }
+
+        const isCollapsed = activeEra === "all" && collapsedEras.has(item.era);
+        if (isCollapsed) {
+          return;
+        }
+        shown++;
+
+        const hasSubItems = Boolean(item.subItems && item.subItems.length > 0);
+        const watchedSubCount = hasSubItems
+          ? item.subItems.filter(sub => watchedIds.has(sub.id)).length
+          : 0;
+        const allSubWatched = hasSubItems && watchedSubCount === item.subItems.length;
+        const someSubWatched = hasSubItems && watchedSubCount > 0 && !allSubWatched;
+        const isWatched = hasSubItems ? allSubWatched : watchedIds.has(item.id);
+
+        const node = document.createElement("article");
+        node.className = `panel-solid timeline-node ${item.doomsdayKey ? "doomsday-key" : ""} ${isWatched ? "watched" : ""} ${someSubWatched ? "partially-watched" : ""} ${item.isClimax ? "doomsday-climax" : ""}`;
+
+        const subItemsHtml = hasSubItems
           ? `
-              <h2>
-                <button class="era-toggle" type="button" data-era="${item.era}"
-                  aria-expanded="${!isCollapsed}" aria-controls="${entriesId}">
-                  <span>${eraSource.eraTitle}</span>
-                  <i class="fas ${isCollapsed ? "fa-chevron-down" : "fa-chevron-up"} era-toggle-icon" aria-hidden="true"></i>
-                </button>
-              </h2>
-              <p>${eraSource.eraDesc}</p>
-            `
-          : `
-              <h2>${eraSource.eraTitle}</h2>
-              <p>${eraSource.eraDesc}</p>
-            `;
+   <div class="subitems-box">
+    <div class="subitems-header">
+     <strong style="color: var(--accent);"><i class="fas fa-list-check" aria-hidden="true"></i> Seasons &amp; Chapters</strong>
+     <span class="subitems-progress">${watchedSubCount} / ${item.subItems.length} Watched</span>
+    </div>
+    <ul class="subitems-list">
+     ${item.subItems.map(sub => {
+       const subChecked = watchedIds.has(sub.id);
+       return `
+     <li class="subitem-row ${subChecked ? "is-watched" : ""}">
+      <label class="subitem-check">
+       <input type="checkbox" data-id="${sub.id}" ${subChecked ? "checked" : ""} />
+       <span class="subitem-content">
+        <span class="subitem-title-line">
+         <strong class="subitem-label">${sub.label}</strong>
+         <span class="subitem-year">(${sub.year})</span>
+        </span>
+        <span class="subitem-summary">${sub.summary}</span>
+       </span>
+      </label>
+     </li>`;
+     }).join("")}
+    </ul>
+   </div>
+   `
+          : "";
 
-        currentEraEntries = document.createElement("div");
-        currentEraEntries.className = "era-entries";
-        currentEraEntries.id = entriesId;
-        currentEraEntries.hidden = isCollapsed;
-
-        eraGroup.append(divider, currentEraEntries);
-        container.appendChild(eraGroup);
-      }
-    }
-
-    const isCollapsed = activeEra === "all" && collapsedEras.has(item.era);
-    if (isCollapsed) {
-      return;
-    }
-    shown++;
-
-    const isWatched = watchedIds.has(item.id);
-    const node = document.createElement("article");
-    node.className = `panel-solid timeline-node ${item.doomsdayKey ? "doomsday-key" : ""} ${isWatched ? "watched" : ""} ${item.isClimax ? "doomsday-climax" : ""}`;
-
-    const extrasHtml = (item.extras && item.extras.length && !hideExtras)
-      ? `
-            <div class="extras-box">
-              <strong style="color: var(--accent);"><i class="fas fa-film" aria-hidden="true"></i> Extra Scenes, Post-Credits &amp; Tie-Ins:</strong>
-              <ul>
-                ${item.extras.map(ex => `<li>${ex}</li>`).join("")}
-              </ul>
-            </div>
+        const extrasHtml = (item.extras && item.extras.length && !hideExtras) ?
           `
-      : "";
+   <div class="extras-box">
+    <strong style="color: var(--accent);"><i class="fas fa-film" aria-hidden="true"></i> Extra Scenes, Post-Credits &amp; Tie-Ins:</strong>
+    <ul>
+    ${item.extras.map(ex => `<li>${ex}</li>`).join("")}
+    </ul>
+   </div>
+   `
+  : "";
 
-    node.innerHTML = `
-          <div class="panel-header node-header">
-            <div class="node-title-wrap">
-              <span class="node-index">#${String(index + 1).padStart(2, "0")}</span>
-              <h3 class="node-title">${item.title}</h3>
-              <span class="tl-badge ${getBadgeClass(item.type)}">${item.type}</span>
-              ${item.doomsdayKey ? `<span class="tl-badge badge-doomsday"><i class="fas fa-bolt"></i> Doomsday Essential</span>` : ""}
-            </div>
-            <div class="node-meta">
-              <span class="node-year"><i class="far fa-clock"></i> ${item.inUniverseYear} <span class="text-muted">(Rel: ${item.releaseYear})</span></span>
-              <label class="watch-check">
-                <input type="checkbox" data-id="${item.id}" ${isWatched ? "checked" : ""} />
-                Watched
-              </label>
-            </div>
-          </div>
-          <div class="panel-body">
-            <p style="margin: 0;">${item.summary}</p>
-            ${extrasHtml}
-          </div>
-        `;
+        const headerCheckboxHtml = hasSubItems
+          ? `
+    <label class="watch-check">
+    <input type="checkbox" data-parent-id="${item.id}" ${allSubWatched ? "checked" : ""} />
+    Watched (${watchedSubCount}/${item.subItems.length})
+    </label>
+   `
+          : `
+    <label class="watch-check">
+    <input type="checkbox" data-id="${item.id}" ${isWatched ? "checked" : ""} />
+    Watched
+    </label>
+   `;
 
-    (currentEraEntries || container).appendChild(node);
-  });
+ node.innerHTML = `
+   <div class="panel-header node-header">
+   <div class="node-title-wrap">
+    <span class="node-index">#${String(index + 1).padStart(2, "0")}</span>
+    <h3 class="node-title">${item.title}</h3>
+    <span class="tl-badge ${getBadgeClass(item.type)}">${item.type}</span>
+    ${item.doomsdayKey ? `<span class="tl-badge badge-doomsday"><i class="fas fa-bolt"></i> Doomsday Essential</span>` : ""}
+   </div>
+   <div class="node-meta">
+    <span class="node-year"><i class="far fa-clock"></i> ${item.inUniverseYear} <span class="text-muted">(Rel: ${item.releaseYear})</span></span>
+    ${headerCheckboxHtml}
+   </div>
+   </div>
+   <div class="panel-body">
+   <p style="margin: 0;">${item.summary}</p>
+   ${subItemsHtml}
+   ${extrasHtml}
+   </div>
+  `;
 
-  visibleCount.textContent = shown === matching
-    ? `Showing ${shown} of ${TIMELINE_DATA.length} entries`
-    : `Showing ${shown} of ${matching} matching entries (${TIMELINE_DATA.length} total)`;
+ if (someSubWatched) {
+   const parentCheckbox = node.querySelector(`input[type="checkbox"][data-parent-id="${item.id}"]`);
+   if (parentCheckbox) {
+     parentCheckbox.indeterminate = true;
+   }
+ }
 
-  if (matching === 0) {
-    container.innerHTML = `
-          <div class="sub-panel" style="text-align: center; padding: 2rem;">
-            <p style="margin: 0;">No timeline entries match your active filters. Try clearing your search or switching eras.</p>
-          </div>
-        `;
-  }
+ (currentEraEntries || container).appendChild(node);
+ });
+
+ visibleCount.textContent = shown === matching
+ ? `Showing ${shown} of ${TIMELINE_DATA.length} entries`
+ : `Showing ${shown} of ${matching} matching entries (${TIMELINE_DATA.length} total)`;
+
+ if (matching === 0) {
+ container.innerHTML = `
+   <div class="sub-panel" style="text-align: center; padding: 2rem;">
+   <p style="margin: 0;">No timeline entries match your active filters. Try clearing your search or switching eras.</p>
+   </div>
+  `;
+ }
 }
 
 // Event Listeners
 container.addEventListener("click", (e) => {
-  const toggle = e.target.closest(".era-toggle");
-  if (!toggle) return;
+ const toggle = e.target.closest(".era-toggle");
+ if (!toggle) return;
 
-  const era = toggle.getAttribute("data-era");
-  if (collapsedEras.has(era)) {
-    collapsedEras.delete(era);
-  } else {
-    collapsedEras.add(era);
-  }
-  renderTimeline();
+ const era = toggle.getAttribute("data-era");
+ if (collapsedEras.has(era)) {
+ collapsedEras.delete(era);
+ } else {
+ collapsedEras.add(era);
+ }
+ renderTimeline();
 });
 
 container.addEventListener("change", (e) => {
-  if (e.target.matches('input[type="checkbox"][data-id]')) {
-    const id = e.target.getAttribute("data-id");
-    if (e.target.checked) {
-      watchedIds.add(id);
-    } else {
-      watchedIds.delete(id);
-    }
-    saveProgress();
-    renderTimeline();
+ if (e.target.matches('input[type="checkbox"][data-id]')) {
+ const id = e.target.getAttribute("data-id");
+ if (e.target.checked) {
+  watchedIds.add(id);
+ } else {
+  watchedIds.delete(id);
+ }
+ saveProgress();
+ renderTimeline();
+ const restored = container.querySelector(`input[type="checkbox"][data-id="${id}"]`);
+ if (restored && typeof restored.focus === "function") {
+  restored.focus({ preventScroll: true });
+ }
+ } else if (e.target.matches('input[type="checkbox"][data-parent-id]')) {
+ const parentId = e.target.getAttribute("data-parent-id");
+ const parentItem = TIMELINE_DATA.find(item => item.id === parentId);
+ if (!parentItem) return;
+
+ for (const subId of getTrackableIds(parentItem)) {
+  if (e.target.checked) {
+   watchedIds.add(subId);
+  } else {
+   watchedIds.delete(subId);
   }
+ }
+ saveProgress();
+ renderTimeline();
+ const restored = container.querySelector(`input[type="checkbox"][data-parent-id="${parentId}"]`);
+ if (restored && typeof restored.focus === "function") {
+  restored.focus({ preventScroll: true });
+ }
+ }
 });
 
 searchInput.addEventListener("input", (e) => {
-  searchQuery = e.target.value.trim().toLowerCase();
-  renderTimeline();
+ searchQuery = e.target.value.trim().toLowerCase();
+ renderTimeline();
 });
 
 doomsdayBtn.addEventListener("click", () => {
-  doomsdayOnly = !doomsdayOnly;
-  doomsdayBtn.classList.toggle("btn-success", doomsdayOnly);
-  doomsdayBtn.classList.toggle("btn-outline-success", !doomsdayOnly);
-  renderTimeline();
+ doomsdayOnly = !doomsdayOnly;
+ doomsdayBtn.classList.toggle("btn-success", doomsdayOnly);
+ doomsdayBtn.classList.toggle("btn-outline-success", !doomsdayOnly);
+ renderTimeline();
 });
 
 extrasBtn.addEventListener("click", () => {
-  hideExtras = !hideExtras;
-  extrasBtn.innerHTML = hideExtras
-    ? `<i class="fas fa-eye-slash" aria-hidden="true"></i>Show Scene Spoilers`
-    : `<i class="fas fa-eye" aria-hidden="true"></i>Toggle Scene Spoilers`;
-  renderTimeline();
+ hideExtras = !hideExtras;
+ extrasBtn.innerHTML = hideExtras
+ ? `<i class="fas fa-eye-slash" aria-hidden="true"></i>Show Scene Spoilers`
+ : `<i class="fas fa-eye" aria-hidden="true"></i>Toggle Scene Spoilers`;
+ renderTimeline();
 });
 
 document.getElementById("era-tabs").addEventListener("click", (e) => {
-  const btn = e.target.closest(".tab-btn");
-  if (!btn) return;
-  document.querySelectorAll("#era-tabs .tab-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  activeEra = btn.getAttribute("data-era");
-  renderTimeline();
+ const btn = e.target.closest(".tab-btn");
+ if (!btn) return;
+ document.querySelectorAll("#era-tabs .tab-btn").forEach(b => b.classList.remove("active"));
+ btn.classList.add("active");
+ activeEra = btn.getAttribute("data-era");
+ renderTimeline();
 });
 
 document.getElementById("type-filters").addEventListener("click", (e) => {
-  const btn = e.target.closest(".navbox-btn");
-  if (!btn) return;
-  document.querySelectorAll("#type-filters .navbox-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  activeType = btn.getAttribute("data-type");
-  renderTimeline();
+ const btn = e.target.closest(".navbox-btn");
+ if (!btn) return;
+ document.querySelectorAll("#type-filters .navbox-btn").forEach(b => b.classList.remove("active"));
+ btn.classList.add("active");
+ activeType = btn.getAttribute("data-type");
+ renderTimeline();
 });
 
 resetBtn.addEventListener("click", () => {
-  watchedIds.clear();
-  saveProgress();
-  renderTimeline();
+ watchedIds.clear();
+ saveProgress();
+ renderTimeline();
 });
 
 // Initialize
