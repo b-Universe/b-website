@@ -56,6 +56,9 @@ import { registerArchitectureCatwalksElevatorsEscalatorsFamilies } from '../gene
 import { registerArchitectureModularWallPanesFamilies } from '../generators/architecture-modular-wall-panes.js';
 import { registerPetsBirdsAndToysFamilies } from '../generators/pets-birds-and-toys.js';
 import { registerInteriorDesignPlantsFamilies } from '../generators/interior-design-plants.js';
+import { registerDoorsResidentialInteriorFamilies } from '../generators/doors-residential-interior.js';
+import { registerDoorsCommercialIndustrialFamilies } from '../generators/doors-commercial-industrial.js';
+import { registerDoorsHistoricSecurityScifiFamilies } from '../generators/doors-historic-security-scifi.js';
 import { registerCompositeAssemblies } from '../generators/composite-assemblies.js';
 
 export { registerCompositeAssemblies, registerGeneratorModule, runRegisteredGeneratorModules };
@@ -109,6 +112,9 @@ export function ensureCityObjectRegistry() {
   registerArchitectureModularWallPanesFamilies();
   registerPetsBirdsAndToysFamilies();
   registerInteriorDesignPlantsFamilies();
+  registerDoorsResidentialInteriorFamilies();
+  registerDoorsCommercialIndustrialFamilies();
+  registerDoorsHistoricSecurityScifiFamilies();
   registerCompositeAssemblies();
   runRegisteredGeneratorModules();
   asmRegistryInitialized = true;

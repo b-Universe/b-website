@@ -2827,5 +2827,95 @@ export function registerCompositeAssemblies() {
       { id: 'asm_botanical_indoor_plant_sanctuary', label: 'Botanical Indoor Garden & Sunroom', condition: 'clean', paletteFamily: 'clean_medical_office', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
     ]
   });
+
+  registerObjectFamily({
+    id: 'grand_architectural_door_gallery',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '31_architecture_structural', '29_residential_household'],
+    subcategory: 'Doors, Gates & Entryways',
+    subcategories: ['Doors, Gates & Entryways', 'Architectural Assemblies', 'Residential & Rooftop'],
+    label: 'Architectural Doorway Showroom Bay',
+    description: 'Walk-through doorway gallery pairing modular wall panes with Craftsman entry doors, French double glass doors, rustic sliding barn doors, round cottage doors, revolving doors, and potted plants.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['residential_interior', 'lobby', 'atrium', 'commercial'],
+    architecturalStyle: 'modern',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'doors', 'showroom', 'entryway', 'french_door', 'barn_door', 'revolving_door', 'snap'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'wall_left', familyId: 'modular_solid_architectural_walls', presetId: 'standard_2m_drywall_wall_pane', pos: [-3.2, 0, -1.6], rotDeg: [0, 0, 0], overrides: { width: 1.6, height: 2.4, variationMode: 'none' } },
+        { componentId: 'craftsman_entry', familyId: 'residential_front_entry_doors', presetId: 'craftsman_wood_front_door', pos: [-1.78, 0, -1.6], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } },
+        { componentId: 'french_doors', familyId: 'interior_room_specialty_doors', presetId: 'french_double_glass_doors', pos: [-0.25, 0, -1.6], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } },
+        { componentId: 'barn_door', familyId: 'interior_room_specialty_doors', presetId: 'sliding_rustic_barn_door', pos: [1.68, 0, -1.6], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'hobbit_portal', familyId: 'ornate_historic_fantasy_doors', presetId: 'hobbit_round_cottage_door', pos: [-2.6, 0, 0.85], rotDeg: [0, 45, 0], overrides: { variationMode: 'none' } },
+          { componentId: 'revolving_entry', familyId: 'commercial_storefront_doors', presetId: 'glass_revolving_lobby_door', pos: [1.95, 0, 0.95], rotDeg: [0, -30, 0], overrides: { variationMode: 'none' } }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'gallery_fig_left', familyId: 'tall_floor_indoor_plants', presetId: 'fiddle_leaf_fig_ceramic_planter', pos: [-3.55, 0, -0.65], rotDeg: [0, 0, 0] },
+          { componentId: 'gallery_fig_right', familyId: 'tall_floor_indoor_plants', presetId: 'monstera_deliciosa_woven_basket', pos: [3.15, 0, -0.65], rotDeg: [0, -20, 0] }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_grand_architectural_door_gallery', label: 'Architectural Doorway Showroom Bay', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'high_security_vault_airlock_corridor',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '31_architecture_structural', '20_futuristic', '24_labs_research'],
+    subcategory: 'Doors, Gates & Entryways',
+    subcategories: ['Doors, Gates & Entryways', 'Architectural Assemblies', 'Office & Public Interiors'],
+    label: 'High-Security Vault & Sci-Fi Airlock Corridor',
+    description: 'Reinforced concrete corridor bay linking a circular bank vault door, sci-fi chevron airlock, biometric keycard door, laser containment gate, and industrial safety railings.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['superhero_base', 'laboratory', 'industrial_interior', 'warehouse'],
+    architecturalStyle: 'futuristic',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'vault_door', 'airlock', 'biometric_door', 'laser_door', 'security', 'snap'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'concrete_flank_left', familyId: 'modular_solid_architectural_walls', presetId: 'thick_concrete_structural_wall', pos: [-3.35, 0, -1.4], rotDeg: [0, 0, 0], overrides: { width: 1.8, height: 2.5, variationMode: 'none' } },
+        { componentId: 'bank_vault_door', familyId: 'security_vault_scifi_doors', presetId: 'circular_bank_vault_door', pos: [-1.35, 0, -1.4], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } },
+        { componentId: 'chevron_airlock', familyId: 'security_vault_scifi_doors', presetId: 'scifi_chevron_airlock_door', pos: [0.85, 0, -1.4], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } },
+        { componentId: 'biometric_door', familyId: 'security_vault_scifi_doors', presetId: 'biometric_keycard_security_door', pos: [2.6, 0, -1.4], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'laser_gate', familyId: 'security_vault_scifi_doors', presetId: 'laser_energy_containment_door', pos: [-0.25, 0, 1.35], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } },
+          { componentId: 'bunker_blast', familyId: 'security_vault_scifi_doors', presetId: 'armored_bunker_blast_door', pos: [-2.85, 0, 0.95], rotDeg: [0, 55, 0], overrides: { variationMode: 'none' } }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'safety_rail_left', familyId: 'architectural_railings_guards', presetId: 'industrial_safety_yellow_rail', pos: [-2.1, 0, 0.2], rotDeg: [0, 90, 0] },
+          { componentId: 'safety_rail_right', familyId: 'architectural_railings_guards', presetId: 'industrial_safety_yellow_rail', pos: [2.25, 0, 0.2], rotDeg: [0, 90, 0] }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_high_security_vault_airlock_corridor', label: 'High-Security Vault & Airlock Corridor', condition: 'clean', paletteFamily: 'futuristic_neon', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
 }
 

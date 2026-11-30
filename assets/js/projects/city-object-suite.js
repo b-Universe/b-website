@@ -498,11 +498,12 @@ const OBJECT_CATEGORIES = [
     id: '31_architecture_structural',
     code: '31',
     spaceGroup: 'interior',
-    label: 'Architecture, Stairs, Catwalks & Wall Panes',
+    label: 'Architecture, Doors, Stairs & Wall Panes',
     shortLabel: 'Architecture',
     icon: 'fa-stairs',
-    description: 'Modular staircases, platforms, safety railings, steel & hanging catwalks, escalators, glass & freight elevators, and snap-ready wall panes in multiple sizes.',
+    description: 'Doors, gates, entryways, modular staircases, platforms, safety railings, steel & hanging catwalks, escalators, glass & freight elevators, and snap-ready wall panes in multiple sizes.',
     subcategories: [
+      'Doors, Gates & Entryways',
       'Staircases & Landings',
       'Platforms & Mezzanines',
       'Railings & Guardrails',
@@ -34418,6 +34419,1781 @@ function registerInteriorDesignPlantsFamilies() {
   });
 }
 
+  // --- Module: generators/doors-residential-interior.js ---
+function driPushDoorAnchors(meta, w, h, d) {
+  meta.snapAnchors.push(
+    { id: 'wall_edge_left', socketType: 'wall_edge', position: [-w * 0.5, h * 0.5, 0], normal: [-1, 0, 0] },
+    { id: 'wall_edge_right', socketType: 'wall_edge', position: [w * 0.5, h * 0.5, 0], normal: [1, 0, 0] },
+    { id: 'wall_edge_left_base', socketType: 'wall_base_corner', position: [-w * 0.5, 0, 0], normal: [-1, 0, 0] },
+    { id: 'wall_edge_right_base', socketType: 'wall_base_corner', position: [w * 0.5, 0, 0], normal: [1, 0, 0] },
+    { id: 'wall_top_stack', socketType: 'wall_stack', position: [0, h, 0], normal: [0, 1, 0] },
+    { id: 'wall_bottom_stack', socketType: 'wall_stack', position: [0, 0, 0], normal: [0, -1, 0] },
+    { id: 'wall_face_front', socketType: 'wall_mount_surface', position: [0, h * 0.5, d * 0.5], normal: [0, 0, 1] },
+    { id: 'doorway_threshold', socketType: 'door_entry', position: [0, 0, 0], normal: [0, 0, 1] }
+  );
+}
+
+function driAddHingedBox(b, hingeX, hingeZ, side, openAngleDeg, lx, ly, lz, bw, bh, bd, opts) {
+  const dir = side === 'right' ? -1 : 1;
+  const rad = (openAngleDeg * Math.PI) / 180;
+  const signedLx = dir * lx;
+  const rotY = -dir * openAngleDeg;
+  const wx = hingeX + signedLx * Math.cos(rad) + lz * Math.sin(rad) * -dir;
+  const wz = hingeZ + lx * Math.sin(rad) + lz * Math.cos(rad);
+  b.addBox(wx, ly, wz, bw, bh, bd, { ...opts, rotYDeg: rotY });
+}
+
+function driAddFrameSurround(b, w, h, d, options = {}) {
+  const jambW = options.jambW || 0.075;
+  const jambRole = options.jambRole || 'wood';
+  const trimRole = options.trimRole || 'whiteTrim';
+  const sillRole = options.sillRole || 'darkMetal';
+  const headH = options.headH || jambW;
+  const transomH = options.includeTransom ? Math.min(0.42, Math.max(0.24, h * 0.16)) : 0;
+  const clearTopY = h - transomH - headH;
+
+  // Left & right structural casing jambs
+  b.addBox(-w * 0.5 + jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: jambRole, layer: 'body' });
+  b.addBox(w * 0.5 - jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: jambRole, layer: 'body' });
+  // Decorative outer trim molding
+  b.addBox(-w * 0.5 + jambW * 0.5, h * 0.5, 0, jambW + 0.03, h, d + 0.032, { materialRole: trimRole, layer: 'detail' });
+  b.addBox(w * 0.5 - jambW * 0.5, h * 0.5, 0, jambW + 0.03, h, d + 0.032, { materialRole: trimRole, layer: 'detail' });
+
+  // Head lintel above door opening & threshold sill
+  const openW = Math.max(0.4, w - jambW * 2);
+  b.addBox(0, h - headH * 0.5, 0, w + 0.04, headH + 0.02, d + 0.04, { materialRole: trimRole, layer: 'body' });
+  b.addBox(0, 0.015, 0.01, openW + 0.04, 0.03, d + 0.04, { materialRole: sillRole, layer: 'detail' });
+
+  if (options.includeTransom && transomH > 0.15) {
+    // Divider transom bar & recessed glazed transom panes
+    b.addBox(0, clearTopY + headH * 0.5, 0, openW, headH * 0.85, d + 0.02, { materialRole: jambRole, layer: 'detail' });
+    b.addBox(0, clearTopY + headH + (transomH - headH) * 0.5, 0, openW - 0.04, Math.max(0.08, transomH - headH - 0.02), 0.018, { materialRole: 'glass', layer: 'detail' });
+    const mullions = options.transomMullions || 2;
+    for (let i = 1; i <= mullions; i++) {
+      const mx = -openW * 0.5 + (i / (mullions + 1)) * openW;
+      b.addBox(mx, clearTopY + headH + (transomH - headH) * 0.5, 0, 0.025, Math.max(0.08, transomH - headH), 0.035, { materialRole: trimRole, layer: 'detail' });
+    }
+  }
+
+  return {
+    openW,
+    clearTopY,
+    sillTop: 0.03,
+    jambW
+  };
+}
+
+function driAddHingeKnuckles(b, hingeX, hingeZ, clearTopY, role = 'brass') {
+  for (const frac of [0.16, 0.5, 0.84]) {
+    b.addCylinder(hingeX, clearTopY * frac, hingeZ, 0.012, 0.012, 0.085, 8, 'y', role, 'detail', 0);
+  }
+}
+
+function driBuildResidentialFrontEntryDoors(group, cfg, b, mats, meta) {
+  const style = cfg.doorStyle || 'craftsman_wood_front_door';
+  const w = clamp(cfg.width || 1.22, 0.9, 2.6);
+  const h = clamp(cfg.height || 2.32, 2.0, 3.2);
+  const d = clamp(cfg.depth || 0.2, 0.12, 0.42);
+  const openDeg = clamp(cfg.openAngleDeg ?? 18, 0, 105);
+  const hasTransom = cfg.includeTransom !== false;
+  const lampLit = cfg.lampLit === true;
+  meta.interaction = { interactable: true, actionType: 'hinged_entry_door', openAngleDeg: openDeg };
+
+  if (style === 'victorian_arched_double_entry_door') {
+    const frame = driAddFrameSurround(b, w, h, d, {
+      jambW: 0.095,
+      jambRole: 'wood',
+      trimRole: 'primary',
+      sillRole: 'stone',
+      includeTransom: true,
+      transomMullions: 3
+    });
+    // Fluted Victorian pilasters & ornamental keystone arch header
+    for (const sx of [-1, 1]) {
+      const px = sx * (w * 0.5 - 0.045);
+      b.addBox(px, frame.clearTopY * 0.5, d * 0.5 + 0.018, 0.075, frame.clearTopY - 0.08, 0.03, { materialRole: 'wood', layer: 'detail' });
+      b.addBox(px, frame.clearTopY - 0.04, d * 0.5 + 0.025, 0.11, 0.08, 0.045, { materialRole: 'accent', layer: 'detail' });
+    }
+    b.addTrapezoidBox(0, h + 0.04, d * 0.2, w + 0.14, 0.12, d + 0.08, 0.86, 0.92, { materialRole: 'primary', layer: 'detail' });
+
+    const leafW = (frame.openW - 0.012) * 0.5;
+    const leafH = frame.clearTopY - frame.sillTop - 0.01;
+    const hingeZ = d * 0.25;
+    for (const side of ['left', 'right']) {
+      const hx = side === 'left' ? -frame.openW * 0.5 : frame.openW * 0.5;
+      driAddHingeKnuckles(b, hx, hingeZ, frame.clearTopY, 'brass');
+      // Perimeter stiles & rails so upper glazed window is truly hollow/see-through
+      driAddHingedBox(b, hx, hingeZ, side, openDeg, leafW * 0.5, frame.sillTop + leafH * 0.26, 0, leafW, leafH * 0.52, 0.052, { materialRole: 'wood', layer: 'body' });
+      driAddHingedBox(b, hx, hingeZ, side, openDeg, leafW * 0.5, frame.sillTop + leafH * 0.92, 0, leafW, leafH * 0.16, 0.052, { materialRole: 'wood', layer: 'body' });
+      driAddHingedBox(b, hx, hingeZ, side, openDeg, 0.055, frame.sillTop + leafH * 0.68, 0, 0.11, leafH * 0.34, 0.052, { materialRole: 'wood', layer: 'body' });
+      driAddHingedBox(b, hx, hingeZ, side, openDeg, leafW - 0.055, frame.sillTop + leafH * 0.68, 0, 0.11, leafH * 0.34, 0.052, { materialRole: 'wood', layer: 'body' });
+      driAddHingedBox(b, hx, hingeZ, side, openDeg, leafW * 0.5, frame.sillTop + leafH * 0.68, 0, Math.max(0.08, leafW - 0.2), leafH * 0.34, 0.016, { materialRole: 'glass', layer: 'detail' });
+      // Brass lion knocker & recessed lower oval moldings
+      driAddHingedBox(b, hx, hingeZ, side, openDeg, leafW * 0.5, frame.sillTop + leafH * 0.26, 0.032, leafW * 0.64, leafH * 0.32, 0.018, { materialRole: 'secondary', layer: 'detail' });
+      driAddHingedBox(b, hx, hingeZ, side, openDeg, leafW * 0.72, frame.sillTop + leafH * 0.45, 0.04, 0.04, 0.09, 0.025, { materialRole: 'brass', layer: 'detail' });
+      driAddHingedBox(b, hx, hingeZ, side, openDeg, leafW * 0.55, frame.sillTop + leafH * 0.68, 0.036, 0.06, 0.06, 0.02, { materialRole: 'brass', layer: 'detail' });
+    }
+    driPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  if (style === 'colonial_six_panel_sidelights_door') {
+    const sideW = Math.max(0.2, w * 0.19);
+    const doorOpenW = Math.max(0.74, w - sideW * 2 - 0.18);
+    const clearH = hasTransom ? h - 0.36 : h - 0.12;
+    const mullionX = doorOpenW * 0.5 + 0.035;
+
+    // Outer jambs, interior sidelight mullions, crown cornice & classical pediment
+    b.addBox(-w * 0.5 + 0.04, h * 0.5, 0, 0.08, h, d, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(w * 0.5 - 0.04, h * 0.5, 0, 0.08, h, d, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(-mullionX, clearH * 0.5, 0, 0.07, clearH, d, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(mullionX, clearH * 0.5, 0, 0.07, clearH, d, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(0, h - 0.07, 0, w + 0.08, 0.14, d + 0.06, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addTrapezoidBox(0, h + 0.09, d * 0.12, w + 0.18, 0.18, d + 0.1, 0.18, 0.25, { materialRole: 'whiteTrim', layer: 'detail' });
+    b.addBox(0, 0.015, 0.01, w - 0.12, 0.03, d + 0.04, { materialRole: 'stone', layer: 'detail' });
+
+    // Flanking divided-lite translucent glass sidelights over knee panels
+    for (const sx of [-1, 1]) {
+      const cx = sx * (mullionX + 0.035 + sideW * 0.5);
+      b.addBox(cx, 0.36, 0, sideW, 0.72, 0.055, { materialRole: 'whiteTrim', layer: 'body' });
+      b.addBox(cx, 0.36, 0.025, sideW * 0.65, 0.46, 0.02, { materialRole: 'secondary', layer: 'detail' });
+      b.addBox(cx, 0.72 + (clearH - 0.72) * 0.5, 0, sideW - 0.02, clearH - 0.76, 0.018, { materialRole: 'glass', layer: 'detail' });
+      for (let r = 1; r <= 3; r++) {
+        const barY = 0.72 + (r / 4) * (clearH - 0.72);
+        b.addBox(cx, barY, 0, sideW, 0.022, 0.036, { materialRole: 'whiteTrim', layer: 'detail' });
+      }
+    }
+
+    if (hasTransom) {
+      b.addBox(0, clearH + 0.03, 0, w - 0.14, 0.06, d + 0.02, { materialRole: 'whiteTrim', layer: 'detail' });
+      b.addBox(0, clearH + 0.19, 0, w - 0.2, 0.24, 0.018, { materialRole: 'glass', layer: 'detail' });
+    }
+
+    // Central 6-panel hinged Colonial door
+    const leafW = doorOpenW - 0.012;
+    const leafH = clearH - 0.04;
+    const hx = -doorOpenW * 0.5;
+    const hz = d * 0.25;
+    driAddHingeKnuckles(b, hx, hz, clearH, 'brass');
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, 0.03 + leafH * 0.5, 0, leafW, leafH, 0.052, { materialRole: 'primary', layer: 'body' });
+    for (const py of [0.24, 0.56, 0.82]) {
+      for (const px of [0.3, 0.7]) {
+        driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * px, 0.03 + leafH * py, 0.028, leafW * 0.3, leafH * (py > 0.7 ? 0.15 : 0.24), 0.016, { materialRole: 'accent', layer: 'detail' });
+      }
+    }
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, 0.03 + leafH * 0.38, 0.032, 0.2, 0.055, 0.018, { materialRole: 'brass', layer: 'detail' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.08, 0.98, 0.045, 0.05, 0.05, 0.05, { materialRole: 'brass', layer: 'detail' });
+    driPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  // Remaining 5 single-leaf styles use a shared frame surround
+  const frame = driAddFrameSurround(b, w, h, d, {
+    jambW: style === 'modern_pivot_slat_entry_door' ? 0.065 : 0.08,
+    jambRole: style === 'modern_pivot_slat_entry_door' ? 'darkMetal' : 'wood',
+    trimRole: style === 'farmhouse_crossbuck_porch_door' || style === 'midcentury_starburst_front_door' ? 'whiteTrim' : (style === 'modern_pivot_slat_entry_door' ? 'frame' : 'wood'),
+    sillRole: 'darkMetal',
+    includeTransom: hasTransom && style !== 'modern_pivot_slat_entry_door'
+  });
+
+  const leafW = frame.openW - 0.012;
+  const leafH = frame.clearTopY - frame.sillTop - 0.01;
+  const hx = -frame.openW * 0.5;
+  const hz = d * 0.25;
+
+  if (style === 'craftsman_wood_front_door') {
+    driAddHingeKnuckles(b, hx, hz, frame.clearTopY, 'brass');
+    const splitY = frame.sillTop + leafH * 0.65;
+    // Lower solid paneled leaf + upper stiles flanking 3 recessed vertical glass lites
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + leafH * 0.325, 0, leafW, leafH * 0.65, 0.054, { materialRole: 'wood', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + leafH * 0.93, 0, leafW, leafH * 0.14, 0.054, { materialRole: 'wood', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, 0.065, splitY + leafH * 0.11, 0, 0.13, leafH * 0.22, 0.054, { materialRole: 'wood', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.065, splitY + leafH * 0.11, 0, 0.13, leafH * 0.22, 0.054, { materialRole: 'wood', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, splitY + leafH * 0.11, 0, Math.max(0.2, leafW - 0.26), leafH * 0.21, 0.018, { materialRole: 'glass', layer: 'detail' });
+    for (const mx of [0.36, 0.64]) {
+      driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * mx, splitY + leafH * 0.11, 0, 0.032, leafH * 0.22, 0.045, { materialRole: 'wood', layer: 'detail' });
+    }
+    // Craftsman projecting dentil shelf + dentil blocks
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, splitY + 0.02, 0.052, leafW * 0.84, 0.045, 0.075, { materialRole: 'wood', layer: 'detail' });
+    for (let i = 0; i < 4; i++) {
+      driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * (0.2 + i * 0.2), splitY - 0.02, 0.042, 0.045, 0.045, 0.045, { materialRole: 'wood', layer: 'detail' });
+    }
+    // Vertical Craftsman panels + brass kickplate + handleset
+    for (const px of [0.22, 0.5, 0.78]) {
+      driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * px, frame.sillTop + leafH * 0.34, 0.028, leafW * 0.2, leafH * 0.44, 0.018, { materialRole: 'secondary', layer: 'detail' });
+    }
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + 0.09, 0.029, leafW * 0.92, 0.16, 0.01, { materialRole: 'brass', layer: 'detail' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.085, 0.98, 0.044, 0.042, 0.19, 0.038, { materialRole: 'brass', layer: 'detail' });
+  } else if (style === 'modern_pivot_slat_entry_door') {
+    const pivotInset = leafW * 0.18;
+    const pivotHx = hx + pivotInset;
+    b.addCylinder(pivotHx, frame.sillTop + 0.015, hz, 0.026, 0.026, 0.03, 12, 'y', 'chrome', 'detail', 0);
+    b.addCylinder(pivotHx, frame.clearTopY - 0.015, hz, 0.026, 0.026, 0.03, 12, 'y', 'chrome', 'detail', 0);
+
+    // Offset pivot leaf spanning [-pivotInset .. leafW - pivotInset]
+    const centerLx = leafW * 0.5 - pivotInset;
+    driAddHingedBox(b, pivotHx, hz, 'left', openDeg, centerLx, frame.sillTop + leafH * 0.5, 0, leafW, leafH, 0.068, { materialRole: 'darkMetal', layer: 'body' });
+    const slatCount = Math.max(5, Math.round(leafW * 9));
+    for (let s = 0; s < slatCount; s++) {
+      const lx = -pivotInset + 0.05 + (s / Math.max(1, slatCount - 1)) * (leafW - 0.1);
+      driAddHingedBox(b, pivotHx, hz, 'left', openDeg, lx, frame.sillTop + leafH * 0.5, 0, 0.046, leafH - 0.06, 0.082, { materialRole: 'wood', layer: 'detail' });
+    }
+    // Tall brushed chrome ladder pull bar on both faces & vertical frosted glass sidelight slot
+    driAddHingedBox(b, pivotHx, hz, 'left', openDeg, centerLx + leafW * 0.34, frame.sillTop + leafH * 0.5, 0.065, 0.03, leafH * 0.68, 0.028, { materialRole: 'chrome', layer: 'detail' });
+    driAddHingedBox(b, pivotHx, hz, 'left', openDeg, centerLx + leafW * 0.34, frame.sillTop + leafH * 0.5, -0.065, 0.03, leafH * 0.68, 0.028, { materialRole: 'chrome', layer: 'detail' });
+  } else if (style === 'dutch_split_cottage_door') {
+    driAddHingeKnuckles(b, hx, hz, frame.clearTopY, 'darkMetal');
+    const lowerDeg = openDeg * 0.25;
+    const upperDeg = clamp(openDeg + 22, 0, 110);
+    const halfH = leafH * 0.49;
+
+    // Lower stable half with plank detail & horizontal shelf ledge
+    driAddHingedBox(b, hx, hz, 'left', lowerDeg, leafW * 0.5, frame.sillTop + halfH * 0.5, 0, leafW, halfH, 0.055, { materialRole: 'primary', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', lowerDeg, leafW * 0.5, frame.sillTop + halfH * 0.5, 0.028, leafW * 0.72, halfH * 0.66, 0.016, { materialRole: 'secondary', layer: 'detail' });
+    driAddHingedBox(b, hx, hz, 'left', lowerDeg, leafW * 0.5, frame.sillTop + halfH + 0.015, 0.02, leafW + 0.01, 0.032, 0.14, { materialRole: 'wood', layer: 'detail' });
+    driAddHingedBox(b, hx, hz, 'left', lowerDeg, leafW - 0.08, frame.sillTop + halfH - 0.12, 0.042, 0.04, 0.04, 0.04, { materialRole: 'brass', layer: 'detail' });
+
+    // Upper Dutch glazed sash swinging independently further open
+    const upY = frame.sillTop + halfH + 0.04 + halfH * 0.5;
+    driAddHingedBox(b, hx, hz, 'left', upperDeg, leafW * 0.5, upY - halfH * 0.4, 0, leafW, halfH * 0.2, 0.052, { materialRole: 'primary', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', upperDeg, leafW * 0.5, upY + halfH * 0.42, 0, leafW, halfH * 0.16, 0.052, { materialRole: 'primary', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', upperDeg, 0.06, upY, 0, 0.12, halfH, 0.052, { materialRole: 'primary', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', upperDeg, leafW - 0.06, upY, 0, 0.12, halfH, 0.052, { materialRole: 'primary', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', upperDeg, leafW * 0.5, upY, 0, Math.max(0.15, leafW - 0.24), halfH * 0.66, 0.016, { materialRole: 'glass', layer: 'detail' });
+    driAddHingedBox(b, hx, hz, 'left', upperDeg, leafW * 0.5, upY, 0, 0.025, halfH * 0.68, 0.036, { materialRole: 'whiteTrim', layer: 'detail' });
+    driAddHingedBox(b, hx, hz, 'left', upperDeg, leafW * 0.5, upY, 0, leafW * 0.72, 0.025, 0.036, { materialRole: 'whiteTrim', layer: 'detail' });
+  } else if (style === 'farmhouse_crossbuck_porch_door') {
+    driAddHingeKnuckles(b, hx, hz, frame.clearTopY, 'darkMetal');
+    const midY = frame.sillTop + leafH * 0.54;
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + leafH * 0.27, 0, leafW, leafH * 0.54, 0.054, { materialRole: 'whiteTrim', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + leafH * 0.93, 0, leafW, leafH * 0.14, 0.054, { materialRole: 'whiteTrim', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, 0.06, midY + leafH * 0.16, 0, 0.12, leafH * 0.34, 0.054, { materialRole: 'whiteTrim', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.06, midY + leafH * 0.16, 0, 0.12, leafH * 0.34, 0.054, { materialRole: 'whiteTrim', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, midY + leafH * 0.16, 0, Math.max(0.2, leafW - 0.24), leafH * 0.33, 0.016, { materialRole: 'glass', layer: 'detail' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, midY + leafH * 0.16, 0, 0.025, leafH * 0.34, 0.035, { materialRole: 'whiteTrim', layer: 'detail' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, midY + leafH * 0.16, 0, leafW * 0.72, 0.025, 0.035, { materialRole: 'whiteTrim', layer: 'detail' });
+    // Forged strap hinges & X crossbuck rails on lower bay
+    for (const hy of [0.22, 0.52]) {
+      driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.2, frame.sillTop + leafH * hy, 0.032, leafW * 0.36, 0.045, 0.016, { materialRole: 'darkMetal', layer: 'detail' });
+    }
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + leafH * 0.27, 0.03, leafW * 0.84, 0.065, 0.018, { materialRole: 'wood', layer: 'detail', rotZDeg: 40 });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + leafH * 0.27, 0.03, leafW * 0.84, 0.065, 0.018, { materialRole: 'wood', layer: 'detail', rotZDeg: -40 });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.08, 0.96, 0.044, 0.035, 0.18, 0.035, { materialRole: 'darkMetal', layer: 'detail' });
+  } else if (style === 'midcentury_starburst_front_door') {
+    driAddHingeKnuckles(b, hx, hz, frame.clearTopY, 'brass');
+    // Door with 3 staggered mid-century diamond/square vision lites
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.32, frame.sillTop + leafH * 0.5, 0, leafW * 0.64, leafH, 0.052, { materialRole: 'accent', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.88, frame.sillTop + leafH * 0.5, 0, leafW * 0.24, leafH, 0.052, { materialRole: 'accent', layer: 'body' });
+    for (const [ry, fy] of [[0.2, 0.18], [0.46, 0.44], [0.72, 0.7]]) {
+      driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.7, frame.sillTop + leafH * fy, 0, leafW * 0.18, leafH * 0.14, 0.018, { materialRole: 'glass', layer: 'detail' });
+      driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.7, frame.sillTop + leafH * (ry + 0.095), 0, leafW * 0.2, 0.045, 0.058, { materialRole: 'whiteTrim', layer: 'detail' });
+    }
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.7, frame.sillTop + leafH * 0.08, 0, leafW * 0.2, leafH * 0.16, 0.052, { materialRole: 'accent', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.7, frame.sillTop + leafH * 0.91, 0, leafW * 0.2, leafH * 0.18, 0.052, { materialRole: 'accent', layer: 'body' });
+    // Center brass starburst escutcheon + globe doorknob
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.44, frame.sillTop + leafH * 0.46, 0.032, 0.14, 0.14, 0.016, { materialRole: 'brass', layer: 'detail', rotZDeg: 45 });
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.44, frame.sillTop + leafH * 0.46, 0.048, 0.055, 0.055, 0.05, { materialRole: 'brass', layer: 'detail' });
+  } else {
+    // screen_storm_combo_entry_door: inner wood door + outer aluminum-framed glazed storm door ahead of it
+    driAddHingeKnuckles(b, hx, hz - 0.05, frame.clearTopY, 'brass');
+    driAddHingedBox(b, hx, hz - 0.05, 'left', Math.max(0, openDeg * 0.35), leafW * 0.5, frame.sillTop + leafH * 0.5, 0, leafW, leafH, 0.05, { materialRole: 'wood', layer: 'body' });
+    driAddHingedBox(b, hx, hz - 0.05, 'left', Math.max(0, openDeg * 0.35), leafW * 0.5, frame.sillTop + leafH * 0.72, 0.028, leafW * 0.65, leafH * 0.32, 0.016, { materialRole: 'secondary', layer: 'detail' });
+    driAddHingedBox(b, hx, hz - 0.05, 'left', Math.max(0, openDeg * 0.35), leafW - 0.08, 0.98, 0.045, 0.045, 0.045, 0.045, { materialRole: 'brass', layer: 'detail' });
+
+    const stormDeg = clamp(openDeg + 20, 12, 108);
+    const stormHz = d * 0.42;
+    driAddHingedBox(b, hx, stormHz, 'left', stormDeg, 0.04, frame.sillTop + leafH * 0.5, 0, 0.08, leafH, 0.032, { materialRole: 'chrome', layer: 'body' });
+    driAddHingedBox(b, hx, stormHz, 'left', stormDeg, leafW - 0.04, frame.sillTop + leafH * 0.5, 0, 0.08, leafH, 0.032, { materialRole: 'chrome', layer: 'body' });
+    driAddHingedBox(b, hx, stormHz, 'left', stormDeg, leafW * 0.5, frame.sillTop + 0.16, 0, leafW, 0.32, 0.032, { materialRole: 'chrome', layer: 'body' });
+    driAddHingedBox(b, hx, stormHz, 'left', stormDeg, leafW * 0.5, frame.sillTop + leafH - 0.05, 0, leafW, 0.1, 0.032, { materialRole: 'chrome', layer: 'body' });
+    driAddHingedBox(b, hx, stormHz, 'left', stormDeg, leafW * 0.5, frame.sillTop + leafH * 0.52, 0, Math.max(0.2, leafW - 0.16), leafH * 0.28, 0.012, { materialRole: 'glass', layer: 'detail' });
+    driAddHingedBox(b, hx, stormHz, 'left', stormDeg, leafW * 0.5, frame.sillTop + leafH * 0.81, 0, Math.max(0.2, leafW - 0.16), leafH * 0.28, 0.012, { materialRole: 'glass', layer: 'detail' });
+    driAddHingedBox(b, hx, stormHz, 'left', stormDeg, leafW - 0.06, 1.0, 0.025, 0.032, 0.12, 0.03, { materialRole: 'darkMetal', layer: 'detail' });
+    // Pneumatic storm door closer bar near bottom
+    driAddHingedBox(b, hx, stormHz, 'left', stormDeg, 0.22, 0.24, -0.03, 0.34, 0.03, 0.03, { materialRole: 'chrome', layer: 'detail' });
+  }
+
+  if (lampLit) {
+    // Exterior coach porch sconce on right jamb
+    const sconceX = w * 0.5 + 0.08;
+    b.addBox(sconceX, Math.min(h - 0.2, 1.72), d * 0.5 + 0.05, 0.09, 0.2, 0.09, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addBox(sconceX, Math.min(h - 0.2, 1.72), d * 0.5 + 0.07, 0.06, 0.13, 0.06, { materialRole: 'lampGlow', layer: 'detail' });
+    meta.lightSources.push({
+      id: 'entry_porch_sconce',
+      position: [sconceX, Math.min(h - 0.2, 1.72), d * 0.5 + 0.12],
+      color: '#ffe2ad',
+      intensity: 0.75,
+      range: 4.5,
+      enabled: true
+    });
+  }
+
+  driPushDoorAnchors(meta, w, h, d);
+}
+
+function driBuildInteriorRoomSpecialtyDoors(group, cfg, b, mats, meta) {
+  const style = cfg.doorStyle || 'classic_interior_bedroom_door';
+  const w = clamp(cfg.width || 1.12, 0.85, 2.6);
+  const h = clamp(cfg.height || 2.22, 1.95, 3.0);
+  const d = clamp(cfg.depth || 0.16, 0.1, 0.35);
+  const openAmt = clamp(cfg.openAmount ?? 0.25, 0, 1);
+  meta.interaction = { interactable: true, actionType: 'interior_door', openAmount: openAmt };
+
+  if (style === 'sliding_rustic_barn_door') {
+    const openW = Math.max(0.75, w * 0.52);
+    const doorH = h - 0.24;
+    // Partial wall backing casing on left + hollow doorway frame on right + exposed iron overhead barn track
+    b.addBox(-w * 0.26, h * 0.5, 0, w * 0.48, h, d, { materialRole: 'primary', layer: 'body' });
+    b.addBox(w * 0.5 - 0.04, h * 0.5, 0, 0.08, h, d, { materialRole: 'wood', layer: 'body' });
+    b.addBox(w * 0.24, h - 0.08, 0, w * 0.52, 0.16, d, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, h - 0.14, d * 0.5 + 0.035, w * 0.96, 0.045, 0.025, { materialRole: 'darkMetal', layer: 'detail' });
+
+    // Sliding reclaimed wood Z-brace barn door leaf shifted right->left by openAmt
+    const leafX = (w * 0.22) - openAmt * (w * 0.45);
+    const leafZ = d * 0.5 + 0.065;
+    b.addBox(leafX, doorH * 0.5, leafZ, openW, doorH, 0.052, { materialRole: 'wood', layer: 'body' });
+    b.addBox(leafX - openW * 0.42, doorH * 0.5, leafZ + 0.028, 0.09, doorH, 0.018, { materialRole: 'secondary', layer: 'detail' });
+    b.addBox(leafX + openW * 0.42, doorH * 0.5, leafZ + 0.028, 0.09, doorH, 0.018, { materialRole: 'secondary', layer: 'detail' });
+    b.addBox(leafX, doorH * 0.5, leafZ + 0.028, openW * 0.9, 0.09, 0.018, { materialRole: 'secondary', layer: 'detail', rotZDeg: 54 });
+    // Forged steel hanger straps + overhead spoked track wheels
+    for (const sx of [-1, 1]) {
+      const rx = leafX + sx * (openW * 0.34);
+      b.addBox(rx, doorH - 0.02, leafZ + 0.032, 0.045, 0.26, 0.016, { materialRole: 'darkMetal', layer: 'detail' });
+      b.addCylinder(rx, h - 0.11, leafZ - 0.015, 0.052, 0.052, 0.022, 14, 'z', 'darkMetal', 'detail', 0);
+    }
+    b.addBox(leafX - openW * 0.36, 1.0, leafZ + 0.045, 0.032, 0.22, 0.038, { materialRole: 'darkMetal', layer: 'detail' });
+    driPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  if (style === 'pocket_recessed_sliding_door') {
+    const cassetteW = w * 0.52;
+    const openW = w - cassetteW - 0.07;
+    const doorH = h - 0.14;
+    // Right-hand hollow cassette wall housing + left jamb + lintel header
+    b.addBox(w * 0.5 - cassetteW * 0.5, h * 0.5, d * 0.36, cassetteW, h, d * 0.28, { materialRole: 'primary', layer: 'body' });
+    b.addBox(w * 0.5 - cassetteW * 0.5, h * 0.5, -d * 0.36, cassetteW, h, d * 0.28, { materialRole: 'primary', layer: 'body' });
+    b.addBox(w * 0.5 - 0.03, h * 0.5, 0, 0.06, h, d, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(-w * 0.5 + 0.035, h * 0.5, 0, 0.07, h, d, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(-w * 0.5 + openW * 0.5 + 0.035, h - 0.07, 0, openW + 0.07, 0.14, d + 0.02, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(0, h - 0.15, 0, openW, 0.03, 0.04, { materialRole: 'chrome', layer: 'detail' });
+
+    // Sliding oak pocket door gliding into cassette cavity as openAmt increases
+    const doorCenter = (-w * 0.5 + 0.07 + openW * 0.5) + openAmt * (openW * 0.88);
+    b.addBox(doorCenter, doorH * 0.5, 0, openW, doorH, 0.044, { materialRole: 'wood', layer: 'body' });
+    b.addBox(doorCenter - openW * 0.45, 0.96, 0, 0.03, 0.14, 0.052, { materialRole: 'brass', layer: 'detail' });
+    driPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  if (style === 'japanese_shoji_sliding_door') {
+    const openW = w - 0.14;
+    const panelW = openW * 0.54;
+    const panelH = h - 0.16;
+    b.addBox(-w * 0.5 + 0.035, h * 0.5, 0, 0.07, h, d, { materialRole: 'wood', layer: 'body' });
+    b.addBox(w * 0.5 - 0.035, h * 0.5, 0, 0.07, h, d, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, h - 0.05, 0, w, 0.1, d + 0.02, { materialRole: 'wood', layer: 'body' });
+    b.addBox(0, 0.02, 0, w, 0.04, d + 0.02, { materialRole: 'wood', layer: 'detail' });
+
+    const shift = openAmt * Math.min(panelW * 0.72, (openW - panelW) + 0.25);
+    for (let idx = 0; idx < 2; idx++) {
+      const px = (idx === 0 ? -openW * 0.5 + panelW * 0.5 + shift : openW * 0.5 - panelW * 0.5 - shift * 0.35);
+      const pz = idx === 0 ? 0.026 : -0.026;
+      // Hollow frame rails around translucent frosted shoji paper
+      b.addBox(px - panelW * 0.5 + 0.025, 0.04 + panelH * 0.5, pz, 0.05, panelH, 0.034, { materialRole: 'wood', layer: 'body' });
+      b.addBox(px + panelW * 0.5 - 0.025, 0.04 + panelH * 0.5, pz, 0.05, panelH, 0.034, { materialRole: 'wood', layer: 'body' });
+      b.addBox(px, 0.16, pz, panelW, 0.24, 0.034, { materialRole: 'wood', layer: 'body' });
+      b.addBox(px, 0.04 + panelH - 0.03, pz, panelW, 0.06, 0.034, { materialRole: 'wood', layer: 'body' });
+      b.addBox(px, 0.04 + panelH * 0.54, pz, panelW - 0.1, panelH * 0.82, 0.012, { materialRole: 'glass', layer: 'detail' });
+      for (let c = 1; c <= 2; c++) {
+        b.addBox(px - panelW * 0.5 + (c / 3) * panelW, 0.04 + panelH * 0.54, pz, 0.016, panelH * 0.84, 0.022, { materialRole: 'wood', layer: 'detail' });
+      }
+      for (let r = 1; r <= 4; r++) {
+        b.addBox(px, 0.28 + (r / 5) * (panelH - 0.34), pz, panelW - 0.06, 0.016, 0.022, { materialRole: 'wood', layer: 'detail' });
+      }
+      b.addBox(px + (idx === 0 ? -panelW * 0.38 : panelW * 0.38), 0.96, pz + 0.02, 0.03, 0.09, 0.014, { materialRole: 'darkMetal', layer: 'detail' });
+    }
+    driPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  // Remaining interior door styles share clean cased jamb surround
+  const frame = driAddFrameSurround(b, w, h, d, {
+    jambW: 0.065,
+    jambRole: style === 'secret_bookcase_hidden_door' || style === 'western_swinging_saloon_doors' ? 'wood' : 'whiteTrim',
+    trimRole: style === 'secret_bookcase_hidden_door' ? 'wood' : 'whiteTrim',
+    sillRole: 'wood',
+    includeTransom: false
+  });
+  const openDeg = openAmt * 95;
+  const leafW = frame.openW - 0.01;
+  const leafH = frame.clearTopY - frame.sillTop - 0.01;
+  const hx = -frame.openW * 0.5;
+  const hz = d * 0.22;
+
+  if (style === 'classic_interior_bedroom_door') {
+    driAddHingeKnuckles(b, hx, hz, frame.clearTopY, 'chrome');
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + leafH * 0.5, 0, leafW, leafH, 0.044, { materialRole: 'primary', layer: 'body' });
+    for (const py of [0.22, 0.52, 0.8]) {
+      for (const px of [0.3, 0.7]) {
+        driAddHingedBox(b, hx, hz, 'left', openDeg, leafW * px, frame.sillTop + leafH * py, 0.024, leafW * 0.28, leafH * 0.21, 0.014, { materialRole: 'whiteTrim', layer: 'detail' });
+      }
+    }
+    driAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.08, 0.96, 0.038, 0.11, 0.024, 0.036, { materialRole: 'chrome', layer: 'detail' });
+  } else if (style === 'french_double_glass_doors') {
+    const halfW = (frame.openW - 0.012) * 0.5;
+    for (const side of ['left', 'right']) {
+      const shx = side === 'left' ? -frame.openW * 0.5 : frame.openW * 0.5;
+      driAddHingeKnuckles(b, shx, hz, frame.clearTopY, 'brass');
+      // Stiles & rails framing real translucent glass pane
+      driAddHingedBox(b, shx, hz, side, openDeg, 0.055, frame.sillTop + leafH * 0.5, 0, 0.11, leafH, 0.046, { materialRole: 'whiteTrim', layer: 'body' });
+      driAddHingedBox(b, shx, hz, side, openDeg, halfW - 0.055, frame.sillTop + leafH * 0.5, 0, 0.11, leafH, 0.046, { materialRole: 'whiteTrim', layer: 'body' });
+      driAddHingedBox(b, shx, hz, side, openDeg, halfW * 0.5, frame.sillTop + 0.11, 0, halfW, 0.22, 0.046, { materialRole: 'whiteTrim', layer: 'body' });
+      driAddHingedBox(b, shx, hz, side, openDeg, halfW * 0.5, frame.sillTop + leafH - 0.06, 0, halfW, 0.12, 0.046, { materialRole: 'whiteTrim', layer: 'body' });
+      driAddHingedBox(b, shx, hz, side, openDeg, halfW * 0.5, frame.sillTop + leafH * 0.52, 0, Math.max(0.12, halfW - 0.22), leafH - 0.34, 0.014, { materialRole: 'glass', layer: 'detail' });
+      for (let r = 1; r <= 3; r++) {
+        driAddHingedBox(b, shx, hz, side, openDeg, halfW * 0.5, frame.sillTop + 0.22 + (r / 4) * (leafH - 0.34), 0, Math.max(0.14, halfW - 0.2), 0.02, 0.028, { materialRole: 'whiteTrim', layer: 'detail' });
+      }
+      driAddHingedBox(b, shx, hz, side, openDeg, halfW * 0.5, frame.sillTop + leafH * 0.52, 0, 0.02, leafH - 0.32, 0.028, { materialRole: 'whiteTrim', layer: 'detail' });
+      driAddHingedBox(b, shx, hz, side, openDeg, halfW - 0.06, 0.96, 0.036, 0.09, 0.024, 0.036, { materialRole: 'brass', layer: 'detail' });
+    }
+  } else if (style === 'louvered_bifold_closet_doors') {
+    const foldDeg = openAmt * 72;
+    const panelW = (frame.openW - 0.02) * 0.25;
+    const rad = (foldDeg * Math.PI) / 180;
+    b.addBox(0, frame.clearTopY - 0.02, 0, frame.openW, 0.035, 0.045, { materialRole: 'darkMetal', layer: 'detail' });
+    for (const side of ['left', 'right']) {
+      const dir = side === 'left' ? 1 : -1;
+      const pivotX = side === 'left' ? -frame.openW * 0.5 : frame.openW * 0.5;
+      // First leaf hinges outward; second leaf hinges back toward center at apex
+      driAddHingedBox(b, pivotX, hz, side, foldDeg, panelW * 0.5, frame.sillTop + leafH * 0.5, 0, panelW, leafH, 0.036, { materialRole: 'wood', layer: 'body' });
+      const apexX = pivotX + dir * panelW * Math.cos(rad);
+      const apexZ = hz + panelW * Math.sin(rad);
+      const secondCenterX = apexX + dir * (panelW * 0.5) * Math.cos(rad);
+      const secondCenterZ = apexZ - (panelW * 0.5) * Math.sin(rad);
+      b.addBox(secondCenterX, frame.sillTop + leafH * 0.5, secondCenterZ, panelW, leafH, 0.036, { materialRole: 'wood', layer: 'body', rotYDeg: dir * foldDeg });
+      b.addBox(secondCenterX, 1.0, secondCenterZ + 0.03, 0.035, 0.035, 0.035, { materialRole: 'brass', layer: 'detail' });
+      for (let s = 0; s < 10; s++) {
+        const sy = frame.sillTop + 0.22 + (s / 9) * (leafH - 0.44);
+        driAddHingedBox(b, pivotX, hz, side, foldDeg, panelW * 0.5, sy, 0.022, panelW * 0.72, 0.026, 0.014, { materialRole: 'whiteTrim', layer: 'detail', rotXDeg: 20 });
+      }
+    }
+  } else if (style === 'western_swinging_saloon_doors') {
+    const batDeg = openAmt * 55;
+    const halfW = (frame.openW - 0.04) * 0.5;
+    const batH = Math.min(1.05, leafH * 0.48);
+    const botY = 0.76;
+    for (const side of ['left', 'right']) {
+      const shx = side === 'left' ? -frame.openW * 0.5 : frame.openW * 0.5;
+      driAddHingeKnuckles(b, shx, 0, botY + batH, 'brass');
+      driAddHingedBox(b, shx, 0, side, batDeg, halfW * 0.5, botY + batH * 0.5, 0, halfW, batH, 0.04, { materialRole: 'wood', layer: 'body' });
+      driAddHingedBox(b, shx, 0, side, batDeg, halfW * 0.48, botY + batH + 0.04, 0, halfW * 0.78, 0.08, 0.04, { materialRole: 'wood', layer: 'detail' });
+      for (let s = 0; s < 8; s++) {
+        driAddHingedBox(b, shx, 0, side, batDeg, halfW * 0.5, botY + 0.14 + (s / 7) * (batH - 0.28), 0.024, halfW * 0.72, 0.028, 0.014, { materialRole: 'secondary', layer: 'detail', rotXDeg: 18 });
+      }
+    }
+  } else {
+    // secret_bookcase_hidden_door: pivoting mahogany bookcase filled with colorful hardcover books
+    const pivotDeg = openAmt * 65;
+    const bookColors = ['safetyRed', 'accent', 'brass', 'foliage', 'secondary'];
+    driAddHingedBox(b, hx, hz, 'left', pivotDeg, leafW * 0.5, frame.sillTop + leafH * 0.5, -0.11, leafW, leafH, 0.036, { materialRole: 'wood', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', pivotDeg, 0.024, frame.sillTop + leafH * 0.5, 0, 0.048, leafH, 0.24, { materialRole: 'wood', layer: 'body' });
+    driAddHingedBox(b, hx, hz, 'left', pivotDeg, leafW - 0.024, frame.sillTop + leafH * 0.5, 0, 0.048, leafH, 0.24, { materialRole: 'wood', layer: 'body' });
+    for (let s = 0; s < 5; s++) {
+      const sy = frame.sillTop + 0.08 + s * ((leafH - 0.18) / 4);
+      driAddHingedBox(b, hx, hz, 'left', pivotDeg, leafW * 0.5, sy, 0, leafW - 0.04, 0.034, 0.23, { materialRole: 'wood', layer: 'body' });
+      if (s < 4) {
+        const books = Math.max(4, Math.round(leafW * 9));
+        for (let bk = 0; bk < books; bk++) {
+          const bx = 0.09 + (bk / Math.max(1, books - 1)) * (leafW - 0.18);
+          const bh = 0.2 + ((bk * 3 + s) % 3) * 0.045;
+          driAddHingedBox(b, hx, hz, 'left', pivotDeg, bx, sy + 0.017 + bh * 0.5, 0.02, 0.038, bh, 0.15, {
+            materialRole: bookColors[(bk + s) % bookColors.length],
+            layer: 'detail'
+          });
+        }
+      }
+    }
+  }
+
+  driPushDoorAnchors(meta, w, h, d);
+}
+
+function registerDoorsResidentialInteriorFamilies() {
+  registerObjectFamily({
+    id: 'residential_front_entry_doors',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', '10_residential', '29_residential_household'],
+    subcategory: 'Doors, Gates & Entryways',
+    subcategories: ['Doors, Gates & Entryways'],
+    label: 'Residential Front Entry & Exterior Doors',
+    description: 'Detailed exterior front entry doors with hollow jamb surrounds, translucent glass lites, opening angle control, and snap-ready wall anchors.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    architecturalStyle: 'residential',
+    sizeClass: 'medium',
+    functionalRole: 'infrastructure',
+    environmentTags: ['residential_interior', 'street', 'lobby', 'patio'],
+    tags: ['door', 'front_door', 'entryway', 'craftsman', 'victorian', 'dutch_door', 'pivot_door', 'snap'],
+    materialSlots: ['primary', 'secondary', 'accent', 'wood', 'glass', 'brass', 'chrome', 'darkMetal', 'whiteTrim', 'stone', 'lampGlow'],
+    schema: [
+      { group: 'Entry Door Configuration', tab: 'structure' },
+      {
+        key: 'doorStyle',
+        label: 'Entry Door Style',
+        type: 'select',
+        tab: 'structure',
+        default: 'craftsman_wood_front_door',
+        options: [
+          ['craftsman_wood_front_door', 'Craftsman Oak Front Door'],
+          ['victorian_arched_double_entry_door', 'Victorian Double Entry Door'],
+          ['colonial_six_panel_sidelights_door', 'Colonial Door With Sidelights'],
+          ['modern_pivot_slat_entry_door', 'Modern Pivot Slat Entry Door'],
+          ['dutch_split_cottage_door', 'Dutch Split Cottage Door'],
+          ['farmhouse_crossbuck_porch_door', 'Farmhouse Crossbuck Porch Door'],
+          ['midcentury_starburst_front_door', 'Midcentury Starburst Front Door'],
+          ['screen_storm_combo_entry_door', 'Screen & Storm Combo Door']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.9, max: 2.6, step: 0.05, unit: 'm', default: 1.22 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 2.0, max: 3.2, step: 0.05, unit: 'm', default: 2.32 },
+      { key: 'depth', label: 'Frame Depth', type: 'range', tab: 'structure', min: 0.12, max: 0.42, step: 0.02, unit: 'm', default: 0.2 },
+      { key: 'openAngleDeg', label: 'Open Swing Angle', type: 'range', tab: 'details', min: 0, max: 105, step: 1, unit: 'deg', default: 18 },
+      { key: 'includeTransom', label: 'Include Glass Transom', type: 'toggle', tab: 'details', default: true },
+      { key: 'lampLit', label: 'Porch Sconce Lit', type: 'toggle', tab: 'details', default: false }
+    ],
+    presets: [
+      { id: 'craftsman_wood_front_door', label: 'Craftsman Wood Front Door', locationContext: 'both', paletteFamily: 'residential', woodColor: '#7b4d2a', secondaryColor: '#5c371c', params: { doorStyle: 'craftsman_wood_front_door', width: 1.22, height: 2.34, openAngleDeg: 18, includeTransom: false } },
+      { id: 'victorian_arched_double_entry_door', label: 'Victorian Double Entry Door', locationContext: 'both', paletteFamily: 'heritage_brick', primaryColor: '#4c2620', woodColor: '#5e2c22', params: { doorStyle: 'victorian_arched_double_entry_door', width: 1.85, height: 2.65, openAngleDeg: 22, includeTransom: true, lampLit: true } },
+      { id: 'colonial_six_panel_sidelights_door', label: 'Colonial Door With Sidelights', locationContext: 'both', paletteFamily: 'clean_medical_office', primaryColor: '#233c59', whiteTrimColor: '#f1f3f5', params: { doorStyle: 'colonial_six_panel_sidelights_door', width: 1.92, height: 2.52, openAngleDeg: 15, includeTransom: true } },
+      { id: 'modern_pivot_slat_entry_door', label: 'Modern Pivot Slat Entry Door', locationContext: 'both', paletteFamily: 'modern_corporate', woodColor: '#694326', darkMetalColor: '#21262c', params: { doorStyle: 'modern_pivot_slat_entry_door', width: 1.56, height: 2.75, depth: 0.26, openAngleDeg: 24, includeTransom: false } },
+      { id: 'dutch_split_cottage_door', label: 'Dutch Split Cottage Door', locationContext: 'both', paletteFamily: 'residential', primaryColor: '#5c7c66', secondaryColor: '#46614f', params: { doorStyle: 'dutch_split_cottage_door', width: 1.12, height: 2.24, openAngleDeg: 26, includeTransom: false } },
+      { id: 'farmhouse_crossbuck_porch_door', label: 'Farmhouse Crossbuck Porch Door', locationContext: 'both', paletteFamily: 'residential', woodColor: '#986942', whiteTrimColor: '#f2efe9', params: { doorStyle: 'farmhouse_crossbuck_porch_door', width: 1.14, height: 2.28, openAngleDeg: 15, includeTransom: false } },
+      { id: 'midcentury_starburst_front_door', label: 'Midcentury Starburst Front Door', locationContext: 'both', paletteFamily: 'vibrant_arcade', accentColor: '#e0692b', whiteTrimColor: '#f3f1ea', params: { doorStyle: 'midcentury_starburst_front_door', width: 1.16, height: 2.26, openAngleDeg: 18, includeTransom: false } },
+      { id: 'screen_storm_combo_entry_door', label: 'Screen & Storm Combo Door', locationContext: 'both', paletteFamily: 'residential', woodColor: '#7a4d2b', chromeColor: '#d4dce3', params: { doorStyle: 'screen_storm_combo_entry_door', width: 1.18, height: 2.26, depth: 0.24, openAngleDeg: 28, includeTransom: false } }
+    ],
+    buildGeometry: driBuildResidentialFrontEntryDoors
+  });
+
+  registerObjectFamily({
+    id: 'interior_room_specialty_doors',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', '29_residential_household', 'office_public_interiors'],
+    subcategory: 'Doors, Gates & Entryways',
+    subcategories: ['Doors, Gates & Entryways'],
+    label: 'Interior Room, Sliding & Secret Doors',
+    description: 'Interior doors including bedroom panel doors, sliding barn doors, French glass double doors, pocket doors, bi-fold closets, Japanese shoji screens, saloon doors, and secret pivoting bookcases.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    architecturalStyle: 'residential',
+    sizeClass: 'medium',
+    functionalRole: 'infrastructure',
+    environmentTags: ['residential_interior', 'office', 'lobby', 'living_room', 'bedroom'],
+    tags: ['interior_door', 'barn_door', 'french_door', 'pocket_door', 'shoji', 'saloon_door', 'secret_door', 'snap'],
+    materialSlots: ['primary', 'secondary', 'accent', 'wood', 'glass', 'brass', 'chrome', 'darkMetal', 'whiteTrim', 'safetyRed', 'foliage'],
+    schema: [
+      { group: 'Interior Door Parameters', tab: 'structure' },
+      {
+        key: 'doorStyle',
+        label: 'Interior Door Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'classic_interior_bedroom_door',
+        options: [
+          ['classic_interior_bedroom_door', 'Classic 6-Panel Bedroom Door'],
+          ['sliding_rustic_barn_door', 'Sliding Rustic Barn Door'],
+          ['french_double_glass_doors', 'French Double Glass Doors'],
+          ['pocket_recessed_sliding_door', 'Pocket Recessed Sliding Door'],
+          ['louvered_bifold_closet_doors', 'Louvered Bi-Fold Closet Doors'],
+          ['japanese_shoji_sliding_door', 'Japanese Shoji Sliding Doors'],
+          ['western_swinging_saloon_doors', 'Swinging Cafe Saloon Doors'],
+          ['secret_bookcase_hidden_door', 'Secret Pivoting Bookcase Door']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 0.85, max: 2.6, step: 0.05, unit: 'm', default: 1.12 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 1.95, max: 3.0, step: 0.05, unit: 'm', default: 2.22 },
+      { key: 'depth', label: 'Wall Depth', type: 'range', tab: 'structure', min: 0.1, max: 0.35, step: 0.02, unit: 'm', default: 0.16 },
+      { key: 'openAmount', label: 'Open Amount', type: 'range', tab: 'details', min: 0, max: 1, step: 0.05, unit: 'ratio', default: 0.25 }
+    ],
+    presets: [
+      { id: 'classic_interior_bedroom_door', label: 'Classic 6-Panel Bedroom Door', locationContext: 'interior', paletteFamily: 'clean_medical_office', primaryColor: '#eff2f5', params: { doorStyle: 'classic_interior_bedroom_door', width: 1.05, height: 2.2, openAmount: 0.2 } },
+      { id: 'sliding_rustic_barn_door', label: 'Sliding Rustic Barn Door', locationContext: 'interior', paletteFamily: 'residential', woodColor: '#7a4d2c', primaryColor: '#e6e8ec', params: { doorStyle: 'sliding_rustic_barn_door', width: 2.0, height: 2.36, openAmount: 0.35 } },
+      { id: 'french_double_glass_doors', label: 'French Double Glass Doors', locationContext: 'interior', paletteFamily: 'clean_medical_office', whiteTrimColor: '#f3f5f7', glassColor: '#ccebff', params: { doorStyle: 'french_double_glass_doors', width: 1.75, height: 2.34, openAmount: 0.3 } },
+      { id: 'pocket_recessed_sliding_door', label: 'Pocket Recessed Sliding Door', locationContext: 'interior', paletteFamily: 'modern_corporate', primaryColor: '#dde2e7', woodColor: '#8d5b32', params: { doorStyle: 'pocket_recessed_sliding_door', width: 1.95, height: 2.28, openAmount: 0.45 } },
+      { id: 'louvered_bifold_closet_doors', label: 'Louvered Bi-Fold Closet Doors', locationContext: 'interior', paletteFamily: 'residential', woodColor: '#9b6d42', whiteTrimColor: '#f1efe9', params: { doorStyle: 'louvered_bifold_closet_doors', width: 1.56, height: 2.22, openAmount: 0.35 } },
+      { id: 'japanese_shoji_sliding_door', label: 'Japanese Shoji Sliding Doors', locationContext: 'interior', paletteFamily: 'residential', woodColor: '#a67647', glassColor: '#f7f5e8', params: { doorStyle: 'japanese_shoji_sliding_door', width: 1.95, height: 2.24, openAmount: 0.4 } },
+      { id: 'western_swinging_saloon_doors', label: 'Swinging Cafe Saloon Doors', locationContext: 'interior', paletteFamily: 'heritage_brick', woodColor: '#754724', secondaryColor: '#5b3419', params: { doorStyle: 'western_swinging_saloon_doors', width: 1.15, height: 2.2, openAmount: 0.3 } },
+      { id: 'secret_bookcase_hidden_door', label: 'Secret Pivoting Bookcase Door', locationContext: 'interior', paletteFamily: 'heritage_brick', woodColor: '#5c331c', params: { doorStyle: 'secret_bookcase_hidden_door', width: 1.24, height: 2.32, depth: 0.28, openAmount: 0.45 } }
+    ],
+    buildGeometry: driBuildInteriorRoomSpecialtyDoors
+  });
+}
+
+  // --- Module: generators/doors-commercial-industrial.js ---
+function dciPushDoorAnchors(meta, w, h, d) {
+  meta.snapAnchors.push(
+    { id: 'wall_edge_left', socketType: 'wall_edge', position: [-w * 0.5, h * 0.5, 0], normal: [-1, 0, 0] },
+    { id: 'wall_edge_right', socketType: 'wall_edge', position: [w * 0.5, h * 0.5, 0], normal: [1, 0, 0] },
+    { id: 'wall_edge_left_base', socketType: 'wall_base_corner', position: [-w * 0.5, 0, 0], normal: [-1, 0, 0] },
+    { id: 'wall_edge_right_base', socketType: 'wall_base_corner', position: [w * 0.5, 0, 0], normal: [1, 0, 0] },
+    { id: 'wall_top_stack', socketType: 'wall_stack', position: [0, h, 0], normal: [0, 1, 0] },
+    { id: 'wall_bottom_stack', socketType: 'wall_stack', position: [0, 0, 0], normal: [0, -1, 0] },
+    { id: 'wall_face_front', socketType: 'wall_mount_surface', position: [0, h * 0.5, d * 0.5], normal: [0, 0, 1] },
+    { id: 'doorway_threshold', socketType: 'door_entry', position: [0, 0, 0], normal: [0, 0, 1] }
+  );
+}
+
+function dciAddHingedBox(b, hingeX, hingeZ, side, openAngleDeg, lx, ly, lz, bw, bh, bd, opts) {
+  const dir = side === 'right' ? -1 : 1;
+  const rad = (openAngleDeg * Math.PI) / 180;
+  const signedLx = dir * lx;
+  const rotY = -dir * openAngleDeg;
+  const wx = hingeX + signedLx * Math.cos(rad) + lz * Math.sin(rad) * -dir;
+  const wz = hingeZ + lx * Math.sin(rad) + lz * Math.cos(rad);
+  b.addBox(wx, ly, wz, bw, bh, bd, { ...opts, rotYDeg: rotY });
+}
+
+function dciAddCommercialFrame(b, w, h, d, frameRole = 'chrome', jambW = 0.08, transomH = 0.32) {
+  const openW = Math.max(0.5, w - jambW * 2);
+  const clearTopY = h - transomH - 0.06;
+  b.addBox(-w * 0.5 + jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: frameRole, layer: 'body' });
+  b.addBox(w * 0.5 - jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: frameRole, layer: 'body' });
+  b.addBox(0, h - 0.04, 0, w, 0.08, d + 0.02, { materialRole: frameRole, layer: 'body' });
+  if (transomH > 0.14) {
+    b.addBox(0, clearTopY + 0.03, 0, openW, 0.06, d + 0.015, { materialRole: frameRole, layer: 'body' });
+  }
+  b.addBox(0, 0.014, 0, openW, 0.028, d + 0.02, { materialRole: 'chrome', layer: 'detail' });
+  return { openW, clearTopY, sillTop: 0.028 };
+}
+
+function dciBuildCommercialStorefrontDoors(group, cfg, b, mats, meta) {
+  const style = cfg.doorStyle || 'glass_revolving_lobby_door';
+  const w = clamp(cfg.width || 2.1, 1.1, 3.4);
+  const h = clamp(cfg.height || 2.6, 2.1, 3.4);
+  const d = clamp(cfg.depth || 0.24, 0.14, 2.4);
+  const openAmt = clamp(cfg.openAmount ?? 0.35, 0, 1);
+  const lampLit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'commercial_entry_door', openAmount: openAmt };
+
+  if (style === 'glass_revolving_lobby_door') {
+    const radius = Math.min(w * 0.45, Math.max(0.88, w * 0.44));
+    const canopyH = 0.24;
+    const drumH = h - canopyH;
+    // Overhead circular aluminum/brass drum canopy + base guide ring
+    b.addCylinder(0, drumH + canopyH * 0.5, 0, radius + 0.08, radius + 0.08, canopyH, 24, 'y', 'brass', 'body', 0);
+    b.addCylinder(0, drumH + 0.01, 0, radius - 0.04, radius - 0.04, 0.025, 20, 'y', lampLit ? 'lampGlow' : 'chrome', 'detail', 0);
+    b.addBox(-w * 0.5 + 0.05, h * 0.5, 0, 0.1, h, 0.14, { materialRole: 'brass', layer: 'body' });
+    b.addBox(w * 0.5 - 0.05, h * 0.5, 0, 0.1, h, 0.14, { materialRole: 'brass', layer: 'body' });
+    b.addBox(0, h - canopyH * 0.5, 0, w, canopyH * 0.72, 0.18, { materialRole: 'brass', layer: 'detail' });
+
+    // Curved segmented drum walls on left & right quadrants (leaving front +z & rear -z entry arcs open!)
+    const segs = 5;
+    for (const sideArc of [0, Math.PI]) {
+      for (let i = 0; i < segs; i++) {
+        const ang = sideArc - Math.PI * 0.28 + ((i + 0.5) / segs) * (Math.PI * 0.56);
+        const px = Math.cos(ang) * radius;
+        const pz = Math.sin(ang) * radius;
+        const rotYDeg = (-ang * 180) / Math.PI + 90;
+        const chordW = (radius * Math.PI * 0.56) / segs + 0.01;
+        b.addBox(px, drumH * 0.5, pz, chordW, drumH - 0.08, 0.018, { materialRole: 'glass', layer: 'detail', rotYDeg });
+        b.addBox(px, 0.05, pz, chordW, 0.1, 0.045, { materialRole: 'brass', layer: 'detail', rotYDeg });
+        b.addBox(px, drumH - 0.04, pz, chordW, 0.08, 0.045, { materialRole: 'brass', layer: 'detail', rotYDeg });
+      }
+    }
+
+    // Center rotating spindle column + 4 radial glass/brass revolving door wings
+    const wingAngleDeg = 18 + openAmt * 90;
+    b.addCylinder(0, drumH * 0.5, 0, 0.07, 0.07, drumH, 12, 'y', 'brass', 'body', 0);
+    const wingW = radius - 0.09;
+    for (let k = 0; k < 4; k++) {
+      const aDeg = wingAngleDeg + k * 90;
+      const rad = (aDeg * Math.PI) / 180;
+      const cx = Math.cos(rad) * (0.07 + wingW * 0.5);
+      const cz = Math.sin(rad) * (0.07 + wingW * 0.5);
+      const rotYDeg = -aDeg;
+      b.addBox(cx, drumH * 0.5, cz, wingW, drumH - 0.1, 0.016, { materialRole: 'glass', layer: 'detail', rotYDeg });
+      b.addBox(cx, 0.07, cz, wingW, 0.11, 0.036, { materialRole: 'brass', layer: 'detail', rotYDeg });
+      b.addBox(cx, drumH - 0.05, cz, wingW, 0.08, 0.036, { materialRole: 'brass', layer: 'detail', rotYDeg });
+      const edgeX = Math.cos(rad) * (0.07 + wingW - 0.02);
+      const edgeZ = Math.sin(rad) * (0.07 + wingW - 0.02);
+      b.addBox(edgeX, drumH * 0.5, edgeZ, 0.036, drumH - 0.06, 0.036, { materialRole: 'brass', layer: 'detail', rotYDeg });
+      const barX = Math.cos(rad) * (0.07 + wingW * 0.7);
+      const barZ = Math.sin(rad) * (0.07 + wingW * 0.7);
+      b.addBox(barX, 1.0, barZ, wingW * 0.52, 0.028, 0.065, { materialRole: 'chrome', layer: 'detail', rotYDeg });
+    }
+
+    if (lampLit) {
+      meta.lightSources.push({
+        id: 'revolving_canopy_glow',
+        position: [0, drumH - 0.08, 0],
+        color: '#ffe9b8',
+        intensity: 0.9,
+        range: 5.5,
+        enabled: true
+      });
+    }
+    dciPushDoorAnchors(meta, w, h, radius * 2);
+    return;
+  }
+
+  if (style === 'automatic_sliding_mall_doors') {
+    const frame = dciAddCommercialFrame(b, w, h, d, 'chrome', 0.07, 0.34);
+    const doorH = frame.clearTopY - frame.sillTop - 0.01;
+    const panelW = frame.openW * 0.255;
+
+    // Motion sensor black pod in transom header with glowing status LED
+    b.addBox(0, frame.clearTopY + 0.16, d * 0.5 + 0.03, 0.26, 0.07, 0.06, { materialRole: 'darkMetal', layer: 'detail' });
+    b.addBox(0.08, frame.clearTopY + 0.16, d * 0.5 + 0.062, 0.025, 0.018, 0.01, { materialRole: lampLit ? 'signalGreen' : 'darkMetal', layer: 'detail' });
+    b.addBox(0, frame.clearTopY + 0.17, 0, frame.openW, 0.22, 0.02, { materialRole: 'glass', layer: 'detail' });
+
+    // Fixed outer glass sidelights
+    for (const sx of [-1, 1]) {
+      const fx = sx * (frame.openW * 0.5 - panelW * 0.5);
+      b.addBox(fx, frame.sillTop + doorH * 0.5, -0.025, panelW - 0.04, doorH - 0.18, 0.016, { materialRole: 'glass', layer: 'detail' });
+      b.addBox(fx, frame.sillTop + 0.055, -0.025, panelW, 0.11, 0.04, { materialRole: 'chrome', layer: 'body' });
+      b.addBox(fx, frame.clearTopY - 0.045, -0.025, panelW, 0.09, 0.04, { materialRole: 'chrome', layer: 'body' });
+      b.addBox(fx - sx * (panelW * 0.46), frame.sillTop + doorH * 0.5, -0.025, 0.045, doorH, 0.04, { materialRole: 'chrome', layer: 'body' });
+    }
+
+    // Center-parting twin automatic sliding glass doors
+    const slideShift = openAmt * (panelW * 0.88);
+    for (const sx of [-1, 1]) {
+      const cx = sx * (panelW * 0.5 + slideShift);
+      b.addBox(cx, frame.sillTop + doorH * 0.5, 0.028, panelW - 0.06, doorH - 0.16, 0.016, { materialRole: 'glass', layer: 'detail' });
+      b.addBox(cx - panelW * 0.47, frame.sillTop + doorH * 0.5, 0.028, 0.048, doorH, 0.042, { materialRole: 'chrome', layer: 'body' });
+      b.addBox(cx + panelW * 0.47, frame.sillTop + doorH * 0.5, 0.028, 0.048, doorH, 0.042, { materialRole: 'chrome', layer: 'body' });
+      b.addBox(cx, frame.sillTop + 0.055, 0.028, panelW, 0.11, 0.042, { materialRole: 'chrome', layer: 'body' });
+      b.addBox(cx, frame.clearTopY - 0.045, 0.028, panelW, 0.09, 0.042, { materialRole: 'chrome', layer: 'body' });
+      // Etched safety stripe across glass middle
+      b.addBox(cx, 1.05, 0.028, panelW - 0.08, 0.04, 0.022, { materialRole: 'whiteTrim', layer: 'detail' });
+    }
+    if (lampLit) {
+      meta.lightSources.push({
+        id: 'mall_door_sensor_led',
+        position: [0, frame.clearTopY + 0.18, d * 0.5 + 0.12],
+        color: '#80f5b5',
+        intensity: 0.4,
+        range: 2.5,
+        enabled: true
+      });
+    }
+    dciPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  // Remaining commercial doors share clear aluminum/darkMetal frame & hinged leaf construction
+  const useTransom = style === 'aluminum_storefront_double_doors' || style === 'cinema_padded_auditorium_door' || style === 'emergency_panic_fire_exit_door';
+  const frameRole = style === 'aluminum_storefront_double_doors' || style === 'office_frameless_glass_suite_door'
+    ? 'chrome'
+    : (style === 'cinema_padded_auditorium_door' ? 'brass' : 'darkMetal');
+  const frame = dciAddCommercialFrame(b, w, h, d, frameRole, 0.075, useTransom ? 0.34 : 0);
+  const doorH = frame.clearTopY - frame.sillTop - 0.01;
+  const openDeg = openAmt * 95;
+  const hz = d * 0.22;
+
+  if (style === 'aluminum_storefront_double_doors') {
+    b.addBox(0, frame.clearTopY + 0.18, 0, frame.openW, 0.24, 0.018, { materialRole: 'glass', layer: 'detail' });
+    objCreateSignPlane(group, 'Open', 0.42, 0.18, '#17232e', '#7dffb2', {
+      x: 0,
+      y: frame.clearTopY + 0.18,
+      z: 0.022,
+      lit: lampLit,
+      doubleSided: true,
+      backOffset: 0.044
+    });
+
+    const leafW = (frame.openW - 0.012) * 0.5;
+    for (const side of ['left', 'right']) {
+      const hx = side === 'left' ? -frame.openW * 0.5 : frame.openW * 0.5;
+      dciAddHingedBox(b, hx, hz, side, openDeg, 0.045, frame.sillTop + doorH * 0.5, 0, 0.09, doorH, 0.046, { materialRole: 'chrome', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW - 0.045, frame.sillTop + doorH * 0.5, 0, 0.09, doorH, 0.046, { materialRole: 'chrome', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + 0.12, 0, leafW, 0.24, 0.046, { materialRole: 'chrome', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + doorH - 0.055, 0, leafW, 0.11, 0.046, { materialRole: 'chrome', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + doorH * 0.53, 0, Math.max(0.14, leafW - 0.18), doorH - 0.36, 0.016, { materialRole: 'glass', layer: 'detail' });
+      // Tubular commercial push bar + vertical pull handle
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.96, 0.045, leafW * 0.78, 0.032, 0.035, { materialRole: 'chrome', layer: 'detail' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW - 0.12, 1.04, -0.045, 0.028, 0.28, 0.035, { materialRole: 'chrome', layer: 'detail' });
+    }
+  } else if (style === 'hospital_double_swing_doors') {
+    const leafW = (frame.openW - 0.012) * 0.5;
+    for (const side of ['left', 'right']) {
+      const hx = side === 'left' ? -frame.openW * 0.5 : frame.openW * 0.5;
+      // Split panel around circular/octagonal porthole window
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + doorH * 0.32, 0, leafW, doorH * 0.64, 0.05, { materialRole: 'primary', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + doorH * 0.91, 0, leafW, doorH * 0.18, 0.05, { materialRole: 'primary', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.22, frame.sillTop + doorH * 0.73, 0, leafW * 0.44, doorH * 0.18, 0.05, { materialRole: 'primary', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.78, frame.sillTop + doorH * 0.73, 0, leafW * 0.44, doorH * 0.18, 0.05, { materialRole: 'primary', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + doorH * 0.73, 0, leafW * 0.28, doorH * 0.18, 0.016, { materialRole: 'glass', layer: 'detail' });
+      // Heavy stainless lower kickplate + rubber impact bumper + push plate
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + 0.18, 0.028, leafW * 0.94, 0.34, 0.012, { materialRole: 'chrome', layer: 'detail' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + 0.55, 0.032, leafW * 0.92, 0.14, 0.022, { materialRole: 'rubber', layer: 'detail' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.76, 1.05, 0.03, 0.11, 0.36, 0.014, { materialRole: 'chrome', layer: 'detail' });
+    }
+  } else if (style === 'stainless_restaurant_kitchen_door') {
+    const leafW = (frame.openW - 0.012) * 0.5;
+    for (const side of ['left', 'right']) {
+      const hx = side === 'left' ? -frame.openW * 0.5 : frame.openW * 0.5;
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + doorH * 0.33, 0, leafW, doorH * 0.66, 0.044, { materialRole: 'chrome', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + doorH * 0.92, 0, leafW, doorH * 0.16, 0.044, { materialRole: 'chrome', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.22, frame.sillTop + doorH * 0.75, 0, leafW * 0.44, doorH * 0.18, 0.044, { materialRole: 'chrome', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.78, frame.sillTop + doorH * 0.75, 0, leafW * 0.44, doorH * 0.18, 0.044, { materialRole: 'chrome', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + doorH * 0.75, 0, leafW * 0.26, doorH * 0.18, 0.016, { materialRole: 'glass', layer: 'detail' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + 0.28, 0.026, leafW * 0.94, 0.5, 0.016, { materialRole: 'secondary', layer: 'detail' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.98, 0.036, leafW * 0.85, 0.12, 0.022, { materialRole: 'rubber', layer: 'detail' });
+    }
+  } else if (style === 'cinema_padded_auditorium_door') {
+    b.addBox(0, frame.clearTopY + 0.18, 0, frame.openW, 0.26, d, { materialRole: 'darkMetal', layer: 'body' });
+    objCreateSignPlane(group, 'Exit', 0.46, 0.18, '#2b0909', '#ff5454', {
+      x: 0,
+      y: frame.clearTopY + 0.18,
+      z: d * 0.5 + 0.008,
+      lit: lampLit,
+      doubleSided: true,
+      backOffset: d + 0.016
+    });
+    const leafW = (frame.openW - 0.012) * 0.5;
+    for (const side of ['left', 'right']) {
+      const hx = side === 'left' ? -frame.openW * 0.5 : frame.openW * 0.5;
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + doorH * 0.5, 0, leafW, doorH, 0.068, { materialRole: 'safetyRed', layer: 'body' });
+      // Quilted tufted acoustic cushions + brass stud trim & panic bar
+      for (let r = 0; r < 3; r++) {
+        dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + doorH * (0.2 + r * 0.28), 0.038, leafW * 0.72, doorH * 0.2, 0.018, { materialRole: 'upholstery', layer: 'detail' });
+      }
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.96, 0.056, leafW * 0.82, 0.04, 0.042, { materialRole: 'brass', layer: 'detail' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + doorH * 0.78, 0.045, 0.08, 0.14, 0.025, { materialRole: 'glass', layer: 'detail' });
+    }
+  } else if (style === 'office_frameless_glass_suite_door') {
+    const leafW = (frame.openW - 0.012) * 0.5;
+    for (const side of ['left', 'right']) {
+      const hx = side === 'left' ? -frame.openW * 0.5 : frame.openW * 0.5;
+      // Full tempered glass leaf with minimal chrome patch clamps + long brushed ladder pull
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, frame.sillTop + doorH * 0.5, 0, leafW, doorH, 0.016, { materialRole: 'glass', layer: 'detail' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, 0.06, frame.sillTop + 0.045, 0, 0.12, 0.09, 0.036, { materialRole: 'chrome', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, 0.06, frame.sillTop + doorH - 0.045, 0, 0.12, 0.09, 0.036, { materialRole: 'chrome', layer: 'body' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 1.05, 0, leafW - 0.04, 0.24, 0.02, { materialRole: 'whiteTrim', layer: 'detail' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW - 0.1, 1.12, 0.04, 0.028, 0.78, 0.04, { materialRole: 'chrome', layer: 'detail' });
+      dciAddHingedBox(b, hx, hz, side, openDeg, leafW - 0.1, 1.12, -0.04, 0.028, 0.78, 0.04, { materialRole: 'chrome', layer: 'detail' });
+    }
+  } else {
+    // emergency_panic_fire_exit_door: single wide safety-red steel door with crash bar, hydraulic arm & lit Fire Exit sign
+    b.addBox(0, frame.clearTopY + 0.18, 0, frame.openW, 0.26, d, { materialRole: 'darkMetal', layer: 'body' });
+    objCreateSignPlane(group, 'Fire Exit', 0.62, 0.19, '#1f0b0b', '#ff5959', {
+      x: 0,
+      y: frame.clearTopY + 0.18,
+      z: d * 0.5 + 0.008,
+      lit: lampLit,
+      doubleSided: true,
+      backOffset: d + 0.016
+    });
+    const hx = -frame.openW * 0.5;
+    const leafW = frame.openW - 0.012;
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + doorH * 0.5, 0, leafW, doorH, 0.056, { materialRole: 'safetyRed', layer: 'body' });
+    // Narrow wired glass vision slit + chrome panic push bar + top hydraulic closer arm
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.75, frame.sillTop + doorH * 0.7, 0.01, 0.15, 0.42, 0.03, { materialRole: 'glass', layer: 'detail' });
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, 0.96, 0.056, leafW * 0.86, 0.058, 0.048, { materialRole: 'chrome', layer: 'detail' });
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.28, frame.sillTop + doorH - 0.09, 0.048, 0.26, 0.055, 0.045, { materialRole: 'chrome', layer: 'detail' });
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + 0.12, 0.032, leafW * 0.94, 0.22, 0.012, { materialRole: 'darkMetal', layer: 'detail' });
+    if (lampLit) {
+      meta.lightSources.push({
+        id: 'fire_exit_header_sign',
+        position: [0, frame.clearTopY + 0.18, d * 0.5 + 0.14],
+        color: '#ff6666',
+        intensity: 0.55,
+        range: 3.5,
+        enabled: true
+      });
+    }
+  }
+
+  dciPushDoorAnchors(meta, w, h, d);
+}
+
+function dciBuildIndustrialGarageUtilityDoors(group, cfg, b, mats, meta) {
+  const style = cfg.doorStyle || 'sectional_residential_garage_door';
+  const w = clamp(cfg.width || 2.8, 1.0, 5.0);
+  const h = clamp(cfg.height || 2.65, 2.1, 4.2);
+  const d = clamp(cfg.depth || 0.28, 0.16, 0.9);
+  const openAmt = clamp(cfg.openAmount ?? 0.3, 0, 1);
+  const lampLit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'industrial_utility_door', openAmount: openAmt };
+
+  if (style === 'sectional_residential_garage_door') {
+    const jambW = 0.11;
+    const openW = Math.max(0.8, w - jambW * 2);
+    const doorH = h - 0.14;
+    b.addBox(-w * 0.5 + jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(w * 0.5 - jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: 'whiteTrim', layer: 'body' });
+    b.addBox(0, h - 0.07, 0, w, 0.14, d + 0.03, { materialRole: 'whiteTrim', layer: 'body' });
+    // Interior vertical & ceiling overhead tracks
+    for (const sx of [-1, 1]) {
+      const tx = sx * (openW * 0.5 + 0.02);
+      b.addBox(tx, doorH * 0.5, -d * 0.45, 0.04, doorH, 0.045, { materialRole: 'chrome', layer: 'detail' });
+      b.addBox(tx, doorH + 0.02, -0.75, 0.04, 0.045, 1.35, { materialRole: 'chrome', layer: 'detail' });
+    }
+
+    const panelCount = 4;
+    const secH = doorH / panelCount;
+    const travel = openAmt * (doorH * 0.85);
+    const cols = Math.max(2, Math.round(openW / 0.72));
+    for (let s = 0; s < panelCount; s++) {
+      const rawY = (s + 0.5) * secH + travel;
+      if (rawY <= doorH - secH * 0.35) {
+        b.addBox(0, rawY, -0.02, openW, secH - 0.015, 0.048, { materialRole: 'primary', layer: 'body' });
+        for (let c = 0; c < cols; c++) {
+          const px = -openW * 0.5 + ((c + 0.5) / cols) * openW;
+          const isGlass = s === panelCount - 1;
+          b.addBox(px, rawY, 0.01, openW / cols - 0.09, secH * 0.58, isGlass ? 0.018 : 0.018, {
+            materialRole: isGlass ? 'glass' : 'whiteTrim',
+            layer: 'detail'
+          });
+        }
+      } else {
+        // Section has rounded the top radius onto the horizontal ceiling overhead tracks
+        const overZ = -(rawY - (doorH - secH * 0.35));
+        b.addBox(0, doorH - 0.03, overZ - 0.18, openW, 0.048, secH - 0.015, { materialRole: 'primary', layer: 'body' });
+      }
+    }
+    dciPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  if (style === 'industrial_corrugated_rollup_door' || style === 'loading_dock_bay_door_seal') {
+    const isDock = style === 'loading_dock_bay_door_seal';
+    const jambW = isDock ? 0.18 : 0.12;
+    const openW = Math.max(0.8, w - jambW * 2);
+    const coilR = 0.22;
+    const doorTopY = h - coilR * 2 - 0.04;
+
+    // Steel side guide channels + overhead cylindrical roll-up coil drum housing
+    b.addBox(-w * 0.5 + jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: isDock ? 'rubber' : 'darkMetal', layer: 'body' });
+    b.addBox(w * 0.5 - jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: isDock ? 'rubber' : 'darkMetal', layer: 'body' });
+    b.addBox(0, h - coilR - 0.02, 0, w, coilR * 2 + 0.04, d + 0.18, { materialRole: isDock ? 'rubber' : 'frame', layer: 'body' });
+    b.addCylinder(0, h - coilR - 0.02, 0.02, coilR * 0.82, coilR * 0.82, openW, 14, 'x', 'chrome', 'detail', 0);
+
+    // Rolled-down corrugated slats from openBottomY to doorTopY
+    const openBottomY = openAmt * (doorTopY * 0.86);
+    const activeH = Math.max(0.18, doorTopY - openBottomY);
+    const slatCount = Math.max(3, Math.round(activeH / 0.14));
+    for (let s = 0; s < slatCount; s++) {
+      const sy = openBottomY + ((s + 0.5) / slatCount) * activeH;
+      b.addBox(0, sy, 0, openW, activeH / slatCount - 0.008, 0.036, { materialRole: s === 0 ? 'warningYellow' : 'secondary', layer: 'body' });
+    }
+
+    if (isDock) {
+      // Laminated rubber dock bumper blocks + Dock bay sign + Red/Green traffic light box
+      for (const sx of [-1, 1]) {
+        b.addBox(sx * (openW * 0.5 + 0.09), 0.26, d * 0.5 + 0.08, 0.18, 0.42, 0.18, { materialRole: 'rubber', layer: 'detail' });
+      }
+      objCreateSignPlane(group, 'Bay 04', 0.48, 0.18, '#f5c733', '#161a1f', {
+        x: 0,
+        y: h - 0.16,
+        z: d * 0.5 + 0.12
+      });
+      b.addBox(w * 0.5 + 0.12, h * 0.72, d * 0.5 + 0.08, 0.16, 0.34, 0.14, { materialRole: 'warningYellow', layer: 'detail' });
+      b.addCylinder(w * 0.5 + 0.12, h * 0.72 + 0.07, d * 0.5 + 0.16, 0.042, 0.042, 0.02, 10, 'z', openAmt > 0.5 ? 'darkMetal' : 'signalRed', 'detail', 0);
+      b.addCylinder(w * 0.5 + 0.12, h * 0.72 - 0.07, d * 0.5 + 0.16, 0.042, 0.042, 0.02, 10, 'z', openAmt > 0.5 ? 'signalGreen' : 'darkMetal', 'detail', 0);
+      if (lampLit) {
+        meta.lightSources.push({
+          id: 'dock_traffic_signal',
+          position: [w * 0.5 + 0.12, h * 0.72, d * 0.5 + 0.24],
+          color: openAmt > 0.5 ? '#59ff9a' : '#ff5252',
+          intensity: 0.6,
+          range: 3.5,
+          enabled: true
+        });
+      }
+    } else {
+      // Protective yellow safety guard bollards + manual chain hoist loop
+      for (const sx of [-1, 1]) {
+        b.addCylinder(sx * (w * 0.5 + 0.14), 0.48, d * 0.5 + 0.18, 0.065, 0.065, 0.96, 12, 'y', 'warningYellow', 'detail', 0);
+      }
+      b.addCylinder(w * 0.5 - 0.06, doorTopY * 0.55, d * 0.5 + 0.06, 0.012, 0.012, doorTopY * 0.82, 8, 'y', 'chrome', 'detail', 0);
+    }
+    dciPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  if (style === 'pvc_industrial_strip_curtain_door') {
+    const jambW = 0.09;
+    const openW = Math.max(0.7, w - jambW * 2);
+    const doorH = h - 0.14;
+    b.addBox(-w * 0.5 + jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(w * 0.5 - jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, h - 0.07, 0, w, 0.14, d + 0.04, { materialRole: 'chrome', layer: 'body' });
+
+    // Row of overlapping hanging flexible PVC thermal strips parted near center by openAmt
+    const stripCount = Math.max(6, Math.round(openW * 5));
+    const stripW = (openW / stripCount) * 1.15;
+    for (let i = 0; i < stripCount; i++) {
+      const frac = (i + 0.5) / stripCount - 0.5;
+      const sx = frac * openW * (1 - openAmt * 0.42) + Math.sign(frac || 1) * openAmt * openW * 0.22;
+      const swingRotX = Math.sin(i * 1.7 + openAmt * 3) * (6 + openAmt * 18);
+      const sz = (i % 2 === 0 ? 0.012 : -0.012);
+      b.addBox(sx, doorH * 0.5, sz, stripW, doorH - 0.04, 0.01, {
+        materialRole: (i === 0 || i === stripCount - 1) ? 'warningYellow' : 'glass',
+        layer: 'detail',
+        rotXDeg: swingRotX
+      });
+    }
+    dciPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  if (style === 'aircraft_hangar_bifold_door') {
+    const jambW = 0.16;
+    const openW = Math.max(1.2, w - jambW * 2);
+    const doorH = h - 0.22;
+    const halfH = doorH * 0.5;
+    const foldRad = openAmt * 1.18;
+    b.addBox(-w * 0.5 + jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: 'frame', layer: 'body' });
+    b.addBox(w * 0.5 - jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: 'frame', layer: 'body' });
+    b.addBox(0, h - 0.11, 0, w, 0.22, d + 0.06, { materialRole: 'frame', layer: 'body' });
+
+    // Bi-fold upper leaf folding outward + lower leaf hanging downward from mid-hinge
+    const upY = doorH - (halfH * 0.5) * Math.cos(foldRad);
+    const upZ = (halfH * 0.5) * Math.sin(foldRad);
+    const hingeY = doorH - halfH * Math.cos(foldRad);
+    const hingeZ = halfH * Math.sin(foldRad);
+    const lowY = hingeY - (halfH * 0.5) * Math.cos(foldRad);
+    const lowZ = hingeZ - (halfH * 0.5) * Math.sin(foldRad);
+
+    b.addBox(0, upY, upZ, openW, halfH, 0.08, { materialRole: 'secondary', layer: 'body', rotXDeg: -(foldRad * 180) / Math.PI });
+    b.addBox(0, lowY, lowZ, openW, halfH, 0.08, { materialRole: 'secondary', layer: 'body', rotXDeg: (foldRad * 180) / Math.PI });
+    // Structural steel ribs + warning yellow hazard bottom beam
+    const ribs = Math.max(3, Math.round(openW / 0.8));
+    for (let r = 0; r < ribs; r++) {
+      const rx = -openW * 0.44 + (r / Math.max(1, ribs - 1)) * (openW * 0.88);
+      b.addBox(rx, upY, upZ, 0.06, halfH, 0.11, { materialRole: 'darkMetal', layer: 'detail', rotXDeg: -(foldRad * 180) / Math.PI });
+    }
+    b.addBox(0, Math.max(0.08, lowY - (halfH * 0.44) * Math.cos(foldRad)), lowZ - (halfH * 0.44) * Math.sin(foldRad), openW, 0.14, 0.1, {
+      materialRole: 'warningYellow',
+      layer: 'detail',
+      rotXDeg: (foldRad * 180) / Math.PI
+    });
+    dciPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  // Hinged utility/freezer/chainlink doors
+  const frame = dciAddCommercialFrame(b, w, h, d, style === 'walk_in_freezer_cooler_door' ? 'chrome' : 'darkMetal', 0.09, 0);
+  const doorH = frame.clearTopY - frame.sillTop - 0.01;
+  const openDeg = openAmt * 95;
+  const hx = -frame.openW * 0.5;
+  const hz = d * 0.25;
+  const leafW = frame.openW - 0.015;
+
+  if (style === 'walk_in_freezer_cooler_door') {
+    // Thick insulated stainless door with 3 heavy cam-lift hinges, latch & glowing temp readout
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + doorH * 0.5, 0, leafW, doorH, 0.11, { materialRole: 'chrome', layer: 'body' });
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + doorH * 0.5, -0.056, leafW + 0.03, doorH + 0.02, 0.02, { materialRole: 'rubber', layer: 'detail' });
+    for (const frac of [0.18, 0.5, 0.82]) {
+      dciAddHingedBox(b, hx, hz, 'left', openDeg, 0.1, frame.sillTop + doorH * frac, 0.065, 0.2, 0.055, 0.03, { materialRole: 'secondary', layer: 'detail' });
+    }
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.1, 1.0, 0.075, 0.07, 0.24, 0.06, { materialRole: 'darkMetal', layer: 'detail' });
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.1, 1.0, -0.075, 0.075, 0.075, 0.055, { materialRole: 'safetyRed', layer: 'detail' });
+    b.addBox(w * 0.5 + 0.09, h * 0.68, d * 0.5 + 0.02, 0.18, 0.14, 0.05, { materialRole: 'darkMetal', layer: 'detail' });
+    objCreateScreenPlane(group, 'terminal', 0.13, 0.08, '#6ef7ff', 'clean', 42, {
+      x: w * 0.5 + 0.09,
+      y: h * 0.68,
+      z: d * 0.5 + 0.048
+    });
+  } else if (style === 'heavy_chainlink_security_gate_door') {
+    // Tubular steel perimeter frame + vertical/diagonal wire-mesh bars + padlock hasp
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, 0.025, frame.sillTop + doorH * 0.5, 0, 0.05, doorH, 0.045, { materialRole: 'chrome', layer: 'body' });
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.025, frame.sillTop + doorH * 0.5, 0, 0.05, doorH, 0.045, { materialRole: 'chrome', layer: 'body' });
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + 0.025, 0, leafW, 0.05, 0.045, { materialRole: 'chrome', layer: 'body' });
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + doorH - 0.025, 0, leafW, 0.05, 0.045, { materialRole: 'chrome', layer: 'body' });
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + doorH * 0.5, 0, leafW * 1.15, 0.036, 0.03, { materialRole: 'chrome', layer: 'detail', rotZDeg: 52 });
+    const bars = Math.max(5, Math.round(leafW * 7));
+    for (let i = 1; i < bars; i++) {
+      dciAddHingedBox(b, hx, hz, 'left', openDeg, (i / bars) * leafW, frame.sillTop + doorH * 0.5, 0, 0.012, doorH - 0.08, 0.012, { materialRole: 'secondary', layer: 'detail' });
+    }
+    for (let r = 1; r <= 5; r++) {
+      dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + (r / 6) * doorH, 0, leafW - 0.08, 0.012, 0.012, { materialRole: 'secondary', layer: 'detail' });
+    }
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.06, 1.0, 0.035, 0.06, 0.09, 0.04, { materialRole: 'brass', layer: 'detail' });
+  } else {
+    // rooftop_steel_utility_hatch_door
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + doorH * 0.5, 0, leafW, doorH, 0.055, { materialRole: 'secondary', layer: 'body' });
+    for (let lv = 0; lv < 5; lv++) {
+      dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + 0.18 + lv * 0.055, 0.028, leafW * 0.62, 0.024, 0.02, { materialRole: 'darkMetal', layer: 'detail', rotXDeg: 28 });
+    }
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.08, 0.98, 0.042, 0.11, 0.028, 0.04, { materialRole: 'chrome', layer: 'detail' });
+    dciAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, frame.sillTop + doorH * 0.72, 0.032, Math.min(0.45, leafW * 0.58), 0.14, 0.008, { materialRole: 'warningYellow', layer: 'detail' });
+    objCreateSignPlane(group, 'Authorized Only', 0.42, 0.12, '#f5c733', '#15191d', {
+      x: 0,
+      y: h - 0.045,
+      z: d * 0.5 + 0.025
+    });
+  }
+
+  dciPushDoorAnchors(meta, w, h, d);
+}
+
+function registerDoorsCommercialIndustrialFamilies() {
+  registerObjectFamily({
+    id: 'commercial_storefront_doors',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', '09_commercial', 'office_public_interiors', '25_malls_libraries'],
+    subcategory: 'Doors, Gates & Entryways',
+    subcategories: ['Doors, Gates & Entryways'],
+    label: 'Commercial, Storefront & Lobby Doors',
+    description: 'Revolving glass lobby drums, automatic sliding mall doors, storefront push-bar double doors, hospital porthole doors, kitchen swing doors, padded cinema doors, frameless office suites, and fire exits.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    architecturalStyle: 'commercial',
+    sizeClass: 'large',
+    functionalRole: 'infrastructure',
+    environmentTags: ['commercial', 'mall', 'lobby', 'office', 'clinic'],
+    tags: ['storefront_door', 'revolving_door', 'automatic_door', 'fire_exit', 'hospital_door', 'cinema_door', 'snap'],
+    materialSlots: ['primary', 'secondary', 'chrome', 'brass', 'glass', 'darkMetal', 'rubber', 'safetyRed', 'upholstery', 'whiteTrim', 'lampGlow', 'signalGreen'],
+    schema: [
+      { group: 'Commercial Door Setup', tab: 'structure' },
+      {
+        key: 'doorStyle',
+        label: 'Commercial Door Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'glass_revolving_lobby_door',
+        options: [
+          ['glass_revolving_lobby_door', 'Glass Revolving Lobby Door'],
+          ['automatic_sliding_mall_doors', 'Automatic Sliding Mall Doors'],
+          ['aluminum_storefront_double_doors', 'Aluminum Storefront Double Doors'],
+          ['hospital_double_swing_doors', 'Hospital Porthole Double Doors'],
+          ['stainless_restaurant_kitchen_door', 'Stainless Kitchen Chef Door'],
+          ['cinema_padded_auditorium_door', 'Padded Cinema Auditorium Doors'],
+          ['office_frameless_glass_suite_door', 'Frameless Glass Office Suite Door'],
+          ['emergency_panic_fire_exit_door', 'Emergency Panic Fire Exit Door']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 1.1, max: 3.4, step: 0.05, unit: 'm', default: 2.1 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 2.1, max: 3.4, step: 0.05, unit: 'm', default: 2.6 },
+      { key: 'depth', label: 'Frame Depth', type: 'range', tab: 'structure', min: 0.14, max: 2.4, step: 0.02, unit: 'm', default: 0.24 },
+      { key: 'openAmount', label: 'Open / Rotation State', type: 'range', tab: 'details', min: 0, max: 1, step: 0.05, unit: 'ratio', default: 0.35 },
+      { key: 'lampLit', label: 'Header / Exit Lights Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'glass_revolving_lobby_door', label: 'Glass Revolving Lobby Door', locationContext: 'both', paletteFamily: 'modern_corporate', glassColor: '#c9ecff', params: { doorStyle: 'glass_revolving_lobby_door', width: 2.6, height: 2.75, depth: 2.1, openAmount: 0.25, lampLit: true } },
+      { id: 'automatic_sliding_mall_doors', label: 'Automatic Sliding Mall Doors', locationContext: 'both', paletteFamily: 'modern_corporate', glassColor: '#cdeeff', params: { doorStyle: 'automatic_sliding_mall_doors', width: 3.0, height: 2.75, openAmount: 0.55, lampLit: true } },
+      { id: 'aluminum_storefront_double_doors', label: 'Aluminum Storefront Double Doors', locationContext: 'both', paletteFamily: 'modern_corporate', glassColor: '#d0effc', params: { doorStyle: 'aluminum_storefront_double_doors', width: 2.1, height: 2.65, openAmount: 0.3, lampLit: true } },
+      { id: 'hospital_double_swing_doors', label: 'Hospital Porthole Double Doors', locationContext: 'interior', paletteFamily: 'clean_medical_office', primaryColor: '#e2ebf0', params: { doorStyle: 'hospital_double_swing_doors', width: 2.2, height: 2.45, openAmount: 0.25 } },
+      { id: 'stainless_restaurant_kitchen_door', label: 'Stainless Kitchen Chef Door', locationContext: 'interior', paletteFamily: 'modern_corporate', chromeColor: '#cfd7df', params: { doorStyle: 'stainless_restaurant_kitchen_door', width: 1.85, height: 2.32, openAmount: 0.28 } },
+      { id: 'cinema_padded_auditorium_door', label: 'Padded Cinema Auditorium Doors', locationContext: 'interior', paletteFamily: 'vibrant_arcade', safetyRedColor: '#8d1d24', upholsteryColor: '#691218', params: { doorStyle: 'cinema_padded_auditorium_door', width: 2.05, height: 2.65, openAmount: 0.25, lampLit: true } },
+      { id: 'office_frameless_glass_suite_door', label: 'Frameless Glass Office Suite Door', locationContext: 'interior', paletteFamily: 'clean_medical_office', glassColor: '#c6eaff', params: { doorStyle: 'office_frameless_glass_suite_door', width: 1.95, height: 2.55, openAmount: 0.32 } },
+      { id: 'emergency_panic_fire_exit_door', label: 'Emergency Panic Fire Exit Door', locationContext: 'both', paletteFamily: 'industrial_alley', safetyRedColor: '#b82522', params: { doorStyle: 'emergency_panic_fire_exit_door', width: 1.25, height: 2.45, openAmount: 0.22, lampLit: true } }
+    ],
+    buildGeometry: dciBuildCommercialStorefrontDoors
+  });
+
+  registerObjectFamily({
+    id: 'industrial_garage_utility_doors',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', '11_industrial', '10_residential', '26_trades_plumbing_electrical'],
+    subcategory: 'Doors, Gates & Entryways',
+    subcategories: ['Doors, Gates & Entryways'],
+    label: 'Garage, Roll-Up, Dock & Utility Doors',
+    description: 'Sectional garage doors, steel roll-up shutters, cushioned loading dock seals, walk-in freezer doors, Pvc strip curtains, chainlink gates, hangar bi-folds, and steel utility doors.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    architecturalStyle: 'industrial',
+    sizeClass: 'large',
+    functionalRole: 'infrastructure',
+    environmentTags: ['industrial_interior', 'warehouse', 'garage', 'electrical_room', 'plumbing_mechanical'],
+    tags: ['garage_door', 'rollup_door', 'loading_dock', 'freezer_door', 'strip_curtain', 'hangar_door', 'snap'],
+    materialSlots: ['primary', 'secondary', 'frame', 'chrome', 'darkMetal', 'rubber', 'warningYellow', 'safetyRed', 'glass', 'whiteTrim', 'signalRed', 'signalGreen', 'brass'],
+    schema: [
+      { group: 'Industrial Door Parameters', tab: 'structure' },
+      {
+        key: 'doorStyle',
+        label: 'Door Mechanism Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'sectional_residential_garage_door',
+        options: [
+          ['sectional_residential_garage_door', 'Sectional Overhead Garage Door'],
+          ['industrial_corrugated_rollup_door', 'Corrugated Steel Roll-Up Door'],
+          ['loading_dock_bay_door_seal', 'Loading Dock Bay Seal & Signal'],
+          ['walk_in_freezer_cooler_door', 'Walk-In Cooler / Freezer Door'],
+          ['pvc_industrial_strip_curtain_door', 'Pvc Industrial Strip Curtain'],
+          ['heavy_chainlink_security_gate_door', 'Chainlink Cage Security Gate'],
+          ['aircraft_hangar_bifold_door', 'Bi-Fold Hangar & Workshop Door'],
+          ['rooftop_steel_utility_hatch_door', 'Louvered Steel Utility Door']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 1.0, max: 5.0, step: 0.1, unit: 'm', default: 2.8 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 2.1, max: 4.2, step: 0.05, unit: 'm', default: 2.65 },
+      { key: 'depth', label: 'Frame Depth', type: 'range', tab: 'structure', min: 0.16, max: 0.9, step: 0.02, unit: 'm', default: 0.28 },
+      { key: 'openAmount', label: 'Lift / Fold / Swing Open', type: 'range', tab: 'details', min: 0, max: 1, step: 0.05, unit: 'ratio', default: 0.3 },
+      { key: 'lampLit', label: 'Indicator Signals Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'sectional_residential_garage_door', label: 'Sectional Overhead Garage Door', locationContext: 'both', paletteFamily: 'residential', primaryColor: '#ebeff2', params: { doorStyle: 'sectional_residential_garage_door', width: 2.9, height: 2.55, openAmount: 0.3 } },
+      { id: 'industrial_corrugated_rollup_door', label: 'Corrugated Steel Roll-Up Door', locationContext: 'both', paletteFamily: 'industrial_alley', secondaryColor: '#8d969f', params: { doorStyle: 'industrial_corrugated_rollup_door', width: 3.1, height: 3.3, openAmount: 0.35 } },
+      { id: 'loading_dock_bay_door_seal', label: 'Loading Dock Bay Seal & Signal', locationContext: 'both', paletteFamily: 'industrial_alley', secondaryColor: '#7b848e', params: { doorStyle: 'loading_dock_bay_door_seal', width: 3.2, height: 3.25, depth: 0.42, openAmount: 0.55, lampLit: true } },
+      { id: 'walk_in_freezer_cooler_door', label: 'Walk-In Cooler / Freezer Door', locationContext: 'interior', paletteFamily: 'clean_medical_office', chromeColor: '#d0d8e0', params: { doorStyle: 'walk_in_freezer_cooler_door', width: 1.35, height: 2.35, depth: 0.24, openAmount: 0.25 } },
+      { id: 'pvc_industrial_strip_curtain_door', label: 'Pvc Industrial Strip Curtain', locationContext: 'interior', paletteFamily: 'industrial_alley', glassColor: '#dcf2f7', params: { doorStyle: 'pvc_industrial_strip_curtain_door', width: 2.3, height: 2.65, openAmount: 0.25 } },
+      { id: 'heavy_chainlink_security_gate_door', label: 'Chainlink Cage Security Gate', locationContext: 'both', paletteFamily: 'industrial_alley', chromeColor: '#b5bec7', params: { doorStyle: 'heavy_chainlink_security_gate_door', width: 1.45, height: 2.35, openAmount: 0.35 } },
+      { id: 'aircraft_hangar_bifold_door', label: 'Bi-Fold Hangar & Workshop Door', locationContext: 'both', paletteFamily: 'industrial_alley', secondaryColor: '#69727b', params: { doorStyle: 'aircraft_hangar_bifold_door', width: 4.4, height: 3.6, depth: 0.36, openAmount: 0.4 } },
+      { id: 'rooftop_steel_utility_hatch_door', label: 'Louvered Steel Utility Door', locationContext: 'both', paletteFamily: 'industrial_alley', secondaryColor: '#68717a', params: { doorStyle: 'rooftop_steel_utility_hatch_door', width: 1.15, height: 2.25, openAmount: 0.22 } }
+    ],
+    buildGeometry: dciBuildIndustrialGarageUtilityDoors
+  });
+}
+
+  // --- Module: generators/doors-historic-security-scifi.js ---
+function dhsPushDoorAnchors(meta, w, h, d) {
+  meta.snapAnchors.push(
+    { id: 'wall_edge_left', socketType: 'wall_edge', position: [-w * 0.5, h * 0.5, 0], normal: [-1, 0, 0] },
+    { id: 'wall_edge_right', socketType: 'wall_edge', position: [w * 0.5, h * 0.5, 0], normal: [1, 0, 0] },
+    { id: 'wall_edge_left_base', socketType: 'wall_base_corner', position: [-w * 0.5, 0, 0], normal: [-1, 0, 0] },
+    { id: 'wall_edge_right_base', socketType: 'wall_base_corner', position: [w * 0.5, 0, 0], normal: [1, 0, 0] },
+    { id: 'wall_top_stack', socketType: 'wall_stack', position: [0, h, 0], normal: [0, 1, 0] },
+    { id: 'wall_bottom_stack', socketType: 'wall_stack', position: [0, 0, 0], normal: [0, -1, 0] },
+    { id: 'wall_face_front', socketType: 'wall_mount_surface', position: [0, h * 0.5, d * 0.5], normal: [0, 0, 1] },
+    { id: 'doorway_threshold', socketType: 'door_entry', position: [0, 0, 0], normal: [0, 0, 1] }
+  );
+}
+
+function dhsAddHingedBox(b, hingeX, hingeZ, side, openAngleDeg, lx, ly, lz, bw, bh, bd, opts) {
+  const dir = side === 'right' ? -1 : 1;
+  const rad = (openAngleDeg * Math.PI) / 180;
+  const signedLx = dir * lx;
+  const rotY = -dir * openAngleDeg;
+  const wx = hingeX + signedLx * Math.cos(rad) + lz * Math.sin(rad) * -dir;
+  const wz = hingeZ + lx * Math.sin(rad) + lz * Math.cos(rad);
+  b.addBox(wx, ly, wz, bw, bh, bd, { ...opts, rotYDeg: rotY });
+}
+
+function dhsBuildOrnateHistoricFantasyDoors(group, cfg, b, mats, meta) {
+  const style = cfg.doorStyle || 'medieval_castle_oak_iron_door';
+  const w = clamp(cfg.width || 1.55, 1.0, 3.2);
+  const h = clamp(cfg.height || 2.55, 1.8, 3.6);
+  const d = clamp(cfg.depth || 0.3, 0.16, 0.55);
+  const openDeg = clamp(cfg.openAngleDeg ?? 15, 0, 105);
+  meta.interaction = { interactable: true, actionType: 'historic_gate_door', openAngleDeg: openDeg };
+
+  if (style === 'hobbit_round_cottage_door') {
+    const r = Math.min(w * 0.42, h * 0.44);
+    const cy = r + 0.14;
+    // Masonry & timber wall block framing a real octagonal circular opening
+    b.addBox(-w * 0.5 + 0.14, h * 0.5, 0, 0.28, h, d, { materialRole: 'stone', layer: 'body' });
+    b.addBox(w * 0.5 - 0.14, h * 0.5, 0, 0.28, h, d, { materialRole: 'stone', layer: 'body' });
+    b.addBox(0, h - 0.12, 0, w, 0.24, d, { materialRole: 'stone', layer: 'body' });
+    b.addBox(0, 0.04, 0.02, w, 0.08, d + 0.06, { materialRole: 'stone', layer: 'detail' });
+    // Segmented round brick/timber ring arch around door circle
+    const ringSegs = 12;
+    for (let i = 0; i < ringSegs; i++) {
+      const a = (i / ringSegs) * Math.PI * 2;
+      const rx = Math.cos(a) * (r + 0.06);
+      const ry = cy + Math.sin(a) * (r + 0.06);
+      b.addBox(rx, Math.max(0.08, ry), 0.01, 0.12, 0.18, d + 0.04, {
+        materialRole: i % 2 === 0 ? 'brick' : 'wood',
+        layer: 'detail',
+        rotZDeg: (a * 180) / Math.PI
+      });
+    }
+
+    // Round wooden cottage door built from vertical planks clipped to circle chord, hinged on left rim
+    const hx = -r;
+    const hz = d * 0.25;
+    const planks = 7;
+    const leafW = r * 2;
+    for (let p = 0; p < planks; p++) {
+      const u = (p + 0.5) / planks * 2 - 1;
+      const chordH = Math.max(0.28, 2 * r * Math.sqrt(Math.max(0.05, 1 - u * u)));
+      const lx = (u + 1) * r;
+      dhsAddHingedBox(b, hx, hz, 'left', openDeg, lx, cy, 0, (leafW / planks) - 0.008, chordH, 0.055, {
+        materialRole: 'primary',
+        layer: 'body'
+      });
+    }
+    // Iron strap hinges & centered iconic brass knob
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.32, cy + r * 0.34, 0.032, leafW * 0.56, 0.055, 0.018, { materialRole: 'darkMetal', layer: 'detail' });
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.32, cy - r * 0.34, 0.032, leafW * 0.56, 0.055, 0.018, { materialRole: 'darkMetal', layer: 'detail' });
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, r, cy, 0.048, 0.075, 0.075, 0.055, { materialRole: 'brass', layer: 'detail' });
+    dhsPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  if (style === 'ornate_wrought_iron_estate_gate') {
+    const pierW = Math.max(0.22, w * 0.14);
+    const openW = Math.max(0.7, w - pierW * 2);
+    // Flanking capped masonry estate gate piers
+    for (const sx of [-1, 1]) {
+      const px = sx * (w * 0.5 - pierW * 0.5);
+      b.addBox(px, h * 0.45, 0, pierW, h * 0.9, d, { materialRole: 'brick', layer: 'body' });
+      b.addBox(px, h * 0.92, 0, pierW + 0.06, 0.1, d + 0.06, { materialRole: 'stone', layer: 'detail' });
+      b.addCylinder(px, h * 0.99, 0, 0.06, 0.09, 0.1, 10, 'y', 'stone', 'detail', 0);
+    }
+
+    const leafW = (openW - 0.02) * 0.5;
+    const gateH = h * 0.78;
+    const hz = 0;
+    for (const side of ['left', 'right']) {
+      const hx = side === 'left' ? -openW * 0.5 : openW * 0.5;
+      dhsAddHingedBox(b, hx, hz, side, openDeg, 0.025, 0.08 + gateH * 0.5, 0, 0.05, gateH, 0.045, { materialRole: 'darkMetal', layer: 'body' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW - 0.025, 0.08 + gateH * 0.5, 0, 0.05, gateH + 0.1, 0.045, { materialRole: 'darkMetal', layer: 'body' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.14, 0, leafW, 0.05, 0.04, { materialRole: 'darkMetal', layer: 'body' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.08 + gateH * 0.56, 0, leafW, 0.045, 0.04, { materialRole: 'darkMetal', layer: 'body' });
+      const pickets = Math.max(4, Math.round(leafW * 8));
+      for (let i = 1; i < pickets; i++) {
+        const lx = (i / pickets) * leafW;
+        const pH = gateH + (i / pickets) * 0.14;
+        dhsAddHingedBox(b, hx, hz, side, openDeg, lx, 0.12 + pH * 0.5, 0, 0.02, pH, 0.02, { materialRole: 'darkMetal', layer: 'detail' });
+        dhsAddHingedBox(b, hx, hz, side, openDeg, lx, 0.14 + pH + 0.03, 0, 0.038, 0.06, 0.024, { materialRole: 'brass', layer: 'detail', rotZDeg: 45 });
+      }
+      // Scrollwork bars across lower belly
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.42, 0, leafW * 0.72, 0.025, 0.025, { materialRole: 'brass', layer: 'detail', rotZDeg: 24 });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.42, 0, leafW * 0.72, 0.025, 0.025, { materialRole: 'brass', layer: 'detail', rotZDeg: -24 });
+    }
+    dhsPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  // Remaining 6 historic/fantasy portal doors use heavy carved surround jambs + header
+  const jambW = style === 'egyptian_temple_stone_portal_door' ? 0.24 : 0.14;
+  const openW = Math.max(0.65, w - jambW * 2);
+  const jambRole = (style === 'art_deco_brass_lobby_door' || style === 'medieval_castle_oak_iron_door' || style === 'cathedral_gothic_pointed_arch_door' || style === 'egyptian_temple_stone_portal_door')
+    ? 'stone'
+    : (style === 'speakeasy_peephole_alley_door' ? 'brick' : 'primary');
+  const clearH = h - 0.34;
+  const hz = d * 0.22;
+
+  b.addBox(-w * 0.5 + jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: jambRole, layer: 'body' });
+  b.addBox(w * 0.5 - jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: jambRole, layer: 'body' });
+  b.addBox(0, h - 0.17, 0, w, 0.34, d + 0.04, { materialRole: jambRole, layer: 'body' });
+  b.addBox(0, 0.02, 0.01, openW + 0.06, 0.04, d + 0.04, { materialRole: 'stone', layer: 'detail' });
+
+  if (style === 'medieval_castle_oak_iron_door') {
+    // Voussoir arch keystone crown
+    b.addTrapezoidBox(0, h - 0.08, d * 0.38, 0.18, 0.1, 0.24, 0.12, 0.24, { materialRole: 'stone', layer: 'detail' });
+    const leafW = (openW - 0.014) * 0.5;
+    const leafH = clearH - 0.04;
+    for (const side of ['left', 'right']) {
+      const hx = side === 'left' ? -openW * 0.5 : openW * 0.5;
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.04 + leafH * 0.5, 0, leafW, leafH, 0.065, { materialRole: 'wood', layer: 'body' });
+      for (const frac of [0.22, 0.78]) {
+        dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.42, 0.04 + leafH * frac, 0.036, leafW * 0.82, 0.065, 0.018, { materialRole: 'darkMetal', layer: 'detail' });
+        for (let r = 0; r < 3; r++) {
+          dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * (0.16 + r * 0.26), 0.04 + leafH * frac, 0.048, 0.026, 0.026, 0.018, { materialRole: 'chrome', layer: 'detail' });
+        }
+      }
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW - 0.1, 1.0, 0.05, 0.085, 0.085, 0.024, { materialRole: 'darkMetal', layer: 'detail' });
+    }
+  } else if (style === 'cathedral_gothic_pointed_arch_door') {
+    b.addTrapezoidBox(0, h + 0.14, 0, w + 0.08, d + 0.06, 0.28, d + 0.06, 0.34, { materialRole: 'stone', layer: 'detail' });
+    const leafW = (openW - 0.014) * 0.5;
+    const leafH = clearH - 0.04;
+    for (const side of ['left', 'right']) {
+      const hx = side === 'left' ? -openW * 0.5 : openW * 0.5;
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.04 + leafH * 0.34, 0, leafW, leafH * 0.68, 0.065, { materialRole: 'wood', layer: 'body' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, 0.055, 0.04 + leafH * 0.84, 0, 0.11, leafH * 0.32, 0.065, { materialRole: 'wood', layer: 'body' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW - 0.055, 0.04 + leafH * 0.84, 0, 0.11, leafH * 0.32, 0.065, { materialRole: 'wood', layer: 'body' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.04 + leafH * 0.84, 0, Math.max(0.1, leafW - 0.22), leafH * 0.28, 0.018, { materialRole: 'glass', layer: 'detail' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.04 + leafH * 0.45, 0.038, leafW * 0.86, 0.05, 0.016, { materialRole: 'brass', layer: 'detail' });
+    }
+  } else if (style === 'art_deco_brass_lobby_door') {
+    b.addBox(0, h + 0.08, 0, w * 0.72, 0.16, d + 0.06, { materialRole: 'stone', layer: 'detail' });
+    b.addBox(0, clearH + 0.15, 0, openW, 0.22, 0.02, { materialRole: 'glass', layer: 'detail' });
+    // Sunburst geometric brass rays inside transom
+    for (const deg of [-35, -18, 0, 18, 35]) {
+      b.addBox(Math.sin((deg * Math.PI) / 180) * 0.15, clearH + 0.15, 0.02, 0.02, 0.22, 0.025, { materialRole: 'brass', layer: 'detail', rotZDeg: deg });
+    }
+    const leafW = (openW - 0.012) * 0.5;
+    const leafH = clearH - 0.04;
+    for (const side of ['left', 'right']) {
+      const hx = side === 'left' ? -openW * 0.5 : openW * 0.5;
+      dhsAddHingedBox(b, hx, hz, side, openDeg, 0.045, 0.04 + leafH * 0.5, 0, 0.09, leafH, 0.048, { materialRole: 'brass', layer: 'body' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW - 0.045, 0.04 + leafH * 0.5, 0, 0.09, leafH, 0.048, { materialRole: 'brass', layer: 'body' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.16, 0, leafW, 0.24, 0.048, { materialRole: 'brass', layer: 'body' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.04 + leafH * 0.54, 0, Math.max(0.14, leafW - 0.18), leafH - 0.28, 0.016, { materialRole: 'glass', layer: 'detail' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.04 + leafH * 0.54, 0.02, leafW * 0.65, 0.03, 0.022, { materialRole: 'brass', layer: 'detail', rotZDeg: 45 });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.04 + leafH * 0.54, 0.02, leafW * 0.65, 0.03, 0.022, { materialRole: 'brass', layer: 'detail', rotZDeg: -45 });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW - 0.09, 1.02, 0.045, 0.03, 0.42, 0.035, { materialRole: 'brass', layer: 'detail' });
+    }
+  } else if (style === 'spanish_courtyard_arch_gate_door') {
+    b.addBox(0, h + 0.05, 0, w + 0.12, 0.1, d + 0.12, { materialRole: 'brick', layer: 'detail' });
+    const leafW = (openW - 0.012) * 0.5;
+    const leafH = clearH - 0.04;
+    for (const side of ['left', 'right']) {
+      const hx = side === 'left' ? -openW * 0.5 : openW * 0.5;
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.04 + leafH * 0.34, 0, leafW, leafH * 0.68, 0.06, { materialRole: 'wood', layer: 'body' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.04 + leafH * 0.92, 0, leafW, leafH * 0.16, 0.06, { materialRole: 'wood', layer: 'body' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, 0.06, 0.04 + leafH * 0.76, 0, 0.12, leafH * 0.18, 0.06, { materialRole: 'wood', layer: 'body' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW - 0.06, 0.04 + leafH * 0.76, 0, 0.12, leafH * 0.18, 0.06, { materialRole: 'wood', layer: 'body' });
+      // Wrought-iron speakeasy bars over open courtyard vision slot
+      for (let bIdx = 0; bIdx < 3; bIdx++) {
+        dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * (0.34 + bIdx * 0.16), 0.04 + leafH * 0.76, 0, 0.018, leafH * 0.18, 0.018, { materialRole: 'darkMetal', layer: 'detail' });
+      }
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW * 0.5, 0.42, 0.036, 0.04, 0.04, 0.02, { materialRole: 'darkMetal', layer: 'detail' });
+      dhsAddHingedBox(b, hx, hz, side, openDeg, leafW - 0.09, 0.96, 0.045, 0.04, 0.18, 0.03, { materialRole: 'darkMetal', layer: 'detail' });
+    }
+  } else if (style === 'egyptian_temple_stone_portal_door') {
+    b.addTrapezoidBox(0, h + 0.06, 0, w + 0.16, d + 0.06, w - 0.06, d + 0.02, 0.14, { materialRole: 'brass', layer: 'detail' });
+    b.addCylinder(0, h - 0.17, d * 0.5 + 0.03, 0.09, 0.09, 0.04, 12, 'z', 'brass', 'detail', 0);
+    const slabW = (openW - 0.014) * 0.5;
+    const slabH = clearH - 0.04;
+    const slideShift = (openDeg / 105) * (slabW * 0.82);
+    for (const sx of [-1, 1]) {
+      const cx = sx * (slabW * 0.5 + slideShift);
+      b.addBox(cx, 0.04 + slabH * 0.5, 0, slabW, slabH, 0.09, { materialRole: 'stone', layer: 'body' });
+      b.addBox(cx, 0.04 + slabH * 0.5, 0.05, slabW * 0.65, slabH * 0.74, 0.02, { materialRole: 'brass', layer: 'detail' });
+    }
+  } else {
+    // speakeasy_peephole_alley_door: heavy riveted steel alley back door with sliding brass peephole grille
+    const leafW = openW - 0.012;
+    const leafH = clearH - 0.04;
+    const hx = -openW * 0.5;
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, 0.04 + leafH * 0.5, 0, leafW, leafH, 0.056, { materialRole: 'darkMetal', layer: 'body' });
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, 1.54, 0.034, 0.22, 0.14, 0.022, { materialRole: 'brass', layer: 'detail' });
+    for (let k = -1; k <= 1; k++) {
+      dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5 + k * 0.045, 1.54, 0.046, 0.014, 0.11, 0.014, { materialRole: 'darkMetal', layer: 'detail' });
+    }
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.09, 0.98, 0.042, 0.08, 0.045, 0.036, { materialRole: 'brass', layer: 'detail' });
+    b.addBox(0, h - 0.18, d * 0.5 + 0.06, 0.12, 0.14, 0.12, { materialRole: 'lampGlow', layer: 'detail' });
+  }
+
+  dhsPushDoorAnchors(meta, w, h, d);
+}
+
+function dhsBuildSecurityVaultScifiDoors(group, cfg, b, mats, meta) {
+  const style = cfg.doorStyle || 'circular_bank_vault_door';
+  const w = clamp(cfg.width || 1.85, 1.1, 3.2);
+  const h = clamp(cfg.height || 2.45, 2.0, 3.2);
+  const d = clamp(cfg.depth || 0.38, 0.22, 0.75);
+  const openAmt = clamp(cfg.openAmount ?? 0.25, 0, 1);
+  const lampLit = cfg.lampLit !== false;
+  meta.interaction = { interactable: true, actionType: 'security_vault_door', openAmount: openAmt };
+
+  if (style === 'circular_bank_vault_door') {
+    const r = Math.min(w * 0.38, h * 0.38);
+    const cy = h * 0.5;
+    // Massive square steel/concrete vault portal surround with chamfered octagonal ring
+    const sideW = Math.max(0.2, w * 0.5 - r + 0.02);
+    b.addBox(-w * 0.5 + sideW * 0.5, h * 0.5, 0, sideW, h, d, { materialRole: 'concrete', layer: 'body' });
+    b.addBox(w * 0.5 - sideW * 0.5, h * 0.5, 0, sideW, h, d, { materialRole: 'concrete', layer: 'body' });
+    const capH = Math.max(0.2, h * 0.5 - r + 0.02);
+    b.addBox(0, capH * 0.5, 0, w, capH, d, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(0, h - capH * 0.5, 0, w, capH, d, { materialRole: 'chrome', layer: 'body' });
+    // Heavy articulated crane hinge arm on left side
+    const hx = -r;
+    const hz = d * 0.35;
+    b.addCylinder(hx - 0.08, cy, hz, 0.06, 0.06, r * 1.15, 12, 'y', 'darkMetal', 'body', 0);
+
+    // Thick circular vault door plug built from stacked horizontal slab strips inside circle chord
+    const openDeg = openAmt * 95;
+    const diskThick = Math.min(0.22, d * 0.55);
+    const slices = 7;
+    for (let i = 0; i < slices; i++) {
+      const u = ((i + 0.5) / slices) * 2 - 1;
+      const chordW = Math.max(0.24, 2 * r * Math.sqrt(Math.max(0.06, 1 - u * u)));
+      const sliceY = cy + u * r * 0.92;
+      dhsAddHingedBox(b, hx, hz, 'left', openDeg, r, sliceY, 0, chordW, (r * 2) / slices - 0.008, diskThick, {
+        materialRole: 'chrome',
+        layer: 'body'
+      });
+    }
+    // Crane hinge arm connecting hinge post to center of rotating vault disk
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, r * 0.5, cy + r * 0.32, diskThick * 0.5 + 0.04, r * 0.98, 0.09, 0.07, { materialRole: 'darkMetal', layer: 'detail' });
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, r * 0.5, cy - r * 0.32, diskThick * 0.5 + 0.04, r * 0.98, 0.09, 0.07, { materialRole: 'darkMetal', layer: 'detail' });
+    // Spoked brass locking handwheel & combination dial + radial locking bolts
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, r, cy, diskThick * 0.5 + 0.08, 0.34, 0.036, 0.036, { materialRole: 'brass', layer: 'detail' });
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, r, cy, diskThick * 0.5 + 0.08, 0.036, 0.34, 0.036, { materialRole: 'brass', layer: 'detail' });
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, r * 1.38, cy + r * 0.36, diskThick * 0.5 + 0.04, 0.14, 0.14, 0.05, { materialRole: 'darkMetal', layer: 'detail' });
+    for (let bIdx = 0; bIdx < 8; bIdx++) {
+      const ang = (bIdx / 8) * Math.PI * 2;
+      const bx = r + Math.cos(ang) * (r * 0.96);
+      const by = cy + Math.sin(ang) * (r * 0.92);
+      dhsAddHingedBox(b, hx, hz, 'left', openDeg, bx, by, 0, 0.09, 0.045, 0.045, { materialRole: 'brass', layer: 'detail', rotZDeg: (ang * 180) / Math.PI });
+    }
+    dhsPushDoorAnchors(meta, w, h, d);
+    return;
+  }
+
+  // Reinforced square bulkhead surround for prison/submarine/scifi/bunker/laser doors
+  const jambW = style === 'armored_bunker_blast_door' ? 0.22 : 0.15;
+  const openW = Math.max(0.7, w - jambW * 2);
+  const headH = 0.26;
+  const clearH = h - headH;
+  const frameRole = style === 'prison_steel_barred_cell_door'
+    ? 'concrete'
+    : (style === 'armored_bunker_blast_door' ? 'frame' : 'darkMetal');
+  b.addBox(-w * 0.5 + jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: frameRole, layer: 'body' });
+  b.addBox(w * 0.5 - jambW * 0.5, h * 0.5, 0, jambW, h, d, { materialRole: frameRole, layer: 'body' });
+  b.addBox(0, h - headH * 0.5, 0, w, headH, d + 0.04, { materialRole: frameRole, layer: 'body' });
+  b.addBox(0, 0.03, 0, openW, 0.06, d + 0.02, { materialRole: 'darkMetal', layer: 'detail' });
+
+  if (style === 'prison_steel_barred_cell_door') {
+    b.addBox(0, h - headH - 0.08, 0, openW, 0.16, d * 0.8, { materialRole: 'darkMetal', layer: 'body' });
+    const shiftX = openAmt * (openW * 0.78);
+    const bars = Math.max(6, Math.round(openW * 6));
+    const gateW = openW * 0.98;
+    const gateH = clearH - 0.2;
+    const gateCx = -shiftX;
+    // Top, mid & bottom welded steel gate rails + solid lockbox + vertical welded bars
+    b.addBox(gateCx, 0.12, 0, gateW, 0.07, 0.06, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(gateCx, 0.06 + gateH * 0.5, 0, gateW, 0.07, 0.06, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(gateCx, 0.06 + gateH, 0, gateW, 0.07, 0.06, { materialRole: 'chrome', layer: 'body' });
+    for (let i = 0; i < bars; i++) {
+      const bx = gateCx - gateW * 0.46 + (i / (bars - 1)) * (gateW * 0.92);
+      b.addCylinder(bx, 0.08 + gateH * 0.5, 0, 0.018, 0.018, gateH, 8, 'y', 'chrome', 'detail', 0);
+    }
+    b.addBox(gateCx + gateW * 0.4, 1.05, 0.02, 0.16, 0.28, 0.09, { materialRole: 'darkMetal', layer: 'detail' });
+  } else if (style === 'submarine_watertight_bulkhead_door') {
+    const coamH = 0.24;
+    b.addBox(0, coamH * 0.5, 0, openW, coamH, d + 0.04, { materialRole: 'secondary', layer: 'body' });
+    const leafW = openW - 0.14;
+    const leafH = clearH - coamH - 0.14;
+    const hx = -openW * 0.5 + 0.07;
+    const hz = d * 0.26;
+    const openDeg = openAmt * 95;
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, coamH + 0.07 + leafH * 0.5, 0, leafW, leafH, 0.075, { materialRole: 'secondary', layer: 'body' });
+    // Naval round brass porthole glass window + central dogging handwheel + rim dog latches
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, coamH + 0.07 + leafH * 0.72, 0.01, 0.24, 0.24, 0.09, { materialRole: 'brass', layer: 'detail' });
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, coamH + 0.07 + leafH * 0.72, 0.02, 0.18, 0.18, 0.095, { materialRole: 'glass', layer: 'detail' });
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, coamH + 0.07 + leafH * 0.42, 0.065, 0.28, 0.032, 0.032, { materialRole: 'brass', layer: 'detail' });
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.5, coamH + 0.07 + leafH * 0.42, 0.065, 0.032, 0.28, 0.032, { materialRole: 'brass', layer: 'detail' });
+    for (const dy of [0.22, 0.52, 0.82]) {
+      dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.04, coamH + 0.07 + leafH * dy, 0.05, 0.09, 0.035, 0.035, { materialRole: 'warningYellow', layer: 'detail' });
+    }
+  } else if (style === 'biometric_keycard_security_door') {
+    const leafW = openW - 0.014;
+    const leafH = clearH - 0.08;
+    const hx = -openW * 0.5;
+    const hz = d * 0.24;
+    const openDeg = openAmt * 95;
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.6, 0.06 + leafH * 0.5, 0, leafW * 0.8, leafH, 0.065, { materialRole: 'secondary', layer: 'body' });
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.11, 0.06 + leafH * 0.35, 0, leafW * 0.22, leafH * 0.7, 0.065, { materialRole: 'secondary', layer: 'body' });
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.11, 0.06 + leafH * 0.85, 0, leafW * 0.22, leafH * 0.3, 0.065, { materialRole: 'secondary', layer: 'body' });
+    // Narrow armored vertical slit window & wall biometric scanner pad
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW * 0.26, 0.06 + leafH * 0.68, 0, 0.14, 0.56, 0.022, { materialRole: 'glass', layer: 'detail' });
+    dhsAddHingedBox(b, hx, hz, 'left', openDeg, leafW - 0.09, 1.0, 0.048, 0.035, 0.38, 0.04, { materialRole: 'chrome', layer: 'detail' });
+    b.addBox(w * 0.5 - 0.08, 1.25, d * 0.5 + 0.02, 0.11, 0.2, 0.04, { materialRole: 'darkMetal', layer: 'detail' });
+    objCreateScreenPlane(group, 'login', 0.075, 0.12, '#62f2ff', 'clean', 88, {
+      x: w * 0.5 - 0.08,
+      y: 1.25,
+      z: d * 0.5 + 0.042
+    });
+    b.addBox(0, h - headH * 0.5, d * 0.5 + 0.025, 0.14, 0.045, 0.02, { materialRole: lampLit ? 'signalGreen' : 'signalRed', layer: 'detail' });
+  } else if (style === 'scifi_chevron_airlock_door') {
+    const halfW = openW * 0.52;
+    const leafH = clearH - 0.06;
+    const slide = openAmt * (openW * 0.45);
+    for (const sx of [-1, 1]) {
+      const cx = sx * (openW * 0.25 + slide);
+      // Armored sci-fi bulkhead panels parting left & right with glowing cyan holoEnergy strips
+      b.addBox(cx, 0.06 + leafH * 0.5, 0, halfW, leafH, 0.085, { materialRole: 'secondary', layer: 'body' });
+      b.addBox(cx - sx * (halfW * 0.42), 0.06 + leafH * 0.5, 0.046, 0.065, leafH * 0.92, 0.022, { materialRole: 'warningYellow', layer: 'detail' });
+      b.addBox(cx, 0.06 + leafH * 0.5, 0.05, halfW * 0.46, leafH * 0.55, 0.022, {
+        materialRole: lampLit ? 'holoEnergy' : 'darkMetal',
+        layer: 'detail',
+        rotZDeg: sx * 24
+      });
+    }
+    b.addBox(0, h - headH * 0.48, d * 0.5 + 0.025, openW * 0.44, 0.055, 0.025, { materialRole: lampLit ? 'holoEnergy' : 'darkMetal', layer: 'detail' });
+    if (lampLit) {
+      meta.lightSources.push({
+        id: 'airlock_chevron_glow',
+        position: [0, h - headH * 0.48, d * 0.5 + 0.14],
+        color: '#54ebff',
+        intensity: 0.75,
+        range: 4.5,
+        enabled: true
+      });
+    }
+  } else if (style === 'scifi_iris_aperture_portal_door') {
+    const cy = 0.06 + (clearH - 0.06) * 0.5;
+    const portalR = Math.min(openW, clearH - 0.06) * 0.48;
+    // Octagonal bulkhead ring framing 8 triangular iris blades that retract radially with openAmt
+    b.addCylinder(0, cy, 0, portalR + 0.09, portalR + 0.09, 0.14, 8, 'z', 'darkMetal', 'body', 0);
+    b.addCylinder(0, cy, 0.02, portalR, portalR, 0.06, 8, 'z', lampLit ? 'holoEnergy' : 'chrome', 'detail', 0);
+    const bladeCount = 8;
+    for (let i = 0; i < bladeCount; i++) {
+      const a = (i / bladeCount) * Math.PI * 2;
+      const radialDist = portalR * (0.26 + openAmt * 0.62);
+      const bx = Math.cos(a) * radialDist;
+      const by = cy + Math.sin(a) * radialDist;
+      const bladeW = portalR * (0.85 - openAmt * 0.35);
+      b.addTrapezoidBox(bx, by, (i % 2 === 0 ? 0.015 : -0.015), bladeW, 0.024, bladeW * 0.35, 0.024, portalR * 0.48, {
+        materialRole: 'chrome',
+        layer: 'body',
+        rotZDeg: (a * 180) / Math.PI + 90
+      });
+    }
+    if (lampLit) {
+      meta.lightSources.push({
+        id: 'iris_portal_ring',
+        position: [0, cy, d * 0.5 + 0.12],
+        color: '#6af2ff',
+        intensity: 0.65,
+        range: 4.2,
+        enabled: true
+      });
+    }
+  } else if (style === 'armored_bunker_blast_door') {
+    const slabH = clearH - 0.06;
+    const slide = openAmt * (openW * 0.8);
+    // Heavy beveled blast door driven by twin chrome hydraulic piston cylinders
+    b.addTrapezoidBox(-slide, 0.06 + slabH * 0.5, 0, openW, 0.24, openW * 0.92, 0.16, slabH, { materialRole: 'chrome', layer: 'body' });
+    b.addBox(-slide, 0.18, 0.13, openW * 0.88, 0.12, 0.025, { materialRole: 'warningYellow', layer: 'detail' });
+    b.addBox(-slide, 0.06 + slabH * 0.52, 0.13, openW * 0.56, slabH * 0.4, 0.035, { materialRole: 'darkMetal', layer: 'detail' });
+    for (const ry of [0.35, 0.72]) {
+      b.addCylinder(-openW * 0.48 - slide * 0.5, 0.06 + slabH * ry, 0.16, 0.038, 0.038, openW * 0.5 + slide * 0.5, 10, 'x', 'brass', 'detail', 0);
+    }
+    b.addCylinder(0, h - 0.08, d * 0.5 + 0.08, 0.055, 0.055, 0.09, 10, 'y', lampLit ? 'signalRed' : 'darkMetal', 'detail', 0);
+  } else {
+    // laser_energy_containment_door: futuristic pylons projecting active laser bars across opening
+    const beamsActive = openAmt < 0.75;
+    if (beamsActive) {
+      const beamCount = 6;
+      for (let i = 0; i < beamCount; i++) {
+        const by = 0.28 + (i / (beamCount - 1)) * (clearH - 0.48);
+        b.addCylinder(0, by, 0, 0.018, 0.018, openW, 8, 'x', i % 2 === 0 ? 'holoEnergy' : 'neonGlow', 'detail', 0);
+      }
+      if (lampLit) {
+        meta.lightSources.push({
+          id: 'laser_containment_field',
+          position: [0, clearH * 0.5, d * 0.5 + 0.1],
+          color: '#ff427a',
+          intensity: 0.75,
+          range: 4.5,
+          enabled: true
+        });
+      }
+    }
+    // Side holographic control terminal + emitter lens nodes
+    for (let i = 0; i < 6; i++) {
+      const by = 0.28 + (i / 5) * (clearH - 0.48);
+      for (const sx of [-1, 1]) {
+        b.addBox(sx * (openW * 0.5 - 0.01), by, 0, 0.04, 0.055, 0.055, { materialRole: 'chrome', layer: 'detail' });
+      }
+    }
+    b.addBox(w * 0.5 + 0.08, 1.18, d * 0.5 + 0.04, 0.16, 0.24, 0.06, { materialRole: 'darkMetal', layer: 'detail' });
+    objCreateScreenPlane(group, 'futuristic_hud', 0.12, 0.16, '#ff487d', 'clean', 91, {
+      x: w * 0.5 + 0.08,
+      y: 1.18,
+      z: d * 0.5 + 0.072
+    });
+  }
+
+  dhsPushDoorAnchors(meta, w, h, d);
+}
+
+function registerDoorsHistoricSecurityScifiFamilies() {
+  registerObjectFamily({
+    id: 'ornate_historic_fantasy_doors',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', '10_residential', '13_parks', '29_residential_household'],
+    subcategory: 'Doors, Gates & Entryways',
+    subcategories: ['Doors, Gates & Entryways'],
+    label: 'Ornate, Historic & Fantasy Portals',
+    description: 'Medieval castle oak doors, Gothic cathedral pointed arches, round Hobbit cottage doors, Art Deco brass lobbies, Spanish courtyard gates, Egyptian temple portals, estate gates, and speakeasy alley doors.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'both',
+    architecturalStyle: 'heritage',
+    sizeClass: 'large',
+    functionalRole: 'infrastructure',
+    environmentTags: ['residential_interior', 'lobby', 'street', 'patio'],
+    tags: ['castle_door', 'gothic_door', 'round_door', 'art_deco_door', 'wrought_iron_gate', 'speakeasy', 'snap'],
+    materialSlots: ['primary', 'secondary', 'wood', 'stone', 'brick', 'brass', 'chrome', 'darkMetal', 'glass', 'lampGlow'],
+    schema: [
+      { group: 'Historic Portal Configuration', tab: 'structure' },
+      {
+        key: 'doorStyle',
+        label: 'Historic / Fantasy Style',
+        type: 'select',
+        tab: 'structure',
+        default: 'medieval_castle_oak_iron_door',
+        options: [
+          ['medieval_castle_oak_iron_door', 'Medieval Castle Oak & Iron Door'],
+          ['cathedral_gothic_pointed_arch_door', 'Cathedral Gothic Pointed Arch'],
+          ['hobbit_round_cottage_door', 'Round Hobbit Cottage Door'],
+          ['art_deco_brass_lobby_door', 'Art Deco Brass Lobby Doors'],
+          ['spanish_courtyard_arch_gate_door', 'Spanish Courtyard Arch Gate'],
+          ['egyptian_temple_stone_portal_door', 'Egyptian Temple Stone Portal'],
+          ['ornate_wrought_iron_estate_gate', 'Wrought-Iron Estate Gate'],
+          ['speakeasy_peephole_alley_door', 'Speakeasy Peephole Alley Door']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 1.0, max: 3.2, step: 0.05, unit: 'm', default: 1.55 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 1.8, max: 3.6, step: 0.05, unit: 'm', default: 2.55 },
+      { key: 'depth', label: 'Surround Depth', type: 'range', tab: 'structure', min: 0.16, max: 0.55, step: 0.02, unit: 'm', default: 0.3 },
+      { key: 'openAngleDeg', label: 'Open Swing / Slide', type: 'range', tab: 'details', min: 0, max: 105, step: 1, unit: 'deg', default: 15 }
+    ],
+    presets: [
+      { id: 'medieval_castle_oak_iron_door', label: 'Medieval Castle Oak & Iron Door', locationContext: 'both', paletteFamily: 'heritage_brick', woodColor: '#663c20', stoneColor: '#8d877d', params: { doorStyle: 'medieval_castle_oak_iron_door', width: 1.65, height: 2.65, depth: 0.36, openAngleDeg: 18 } },
+      { id: 'cathedral_gothic_pointed_arch_door', label: 'Cathedral Gothic Pointed Arch', locationContext: 'both', paletteFamily: 'heritage_brick', woodColor: '#4e2d1a', stoneColor: '#9b958b', params: { doorStyle: 'cathedral_gothic_pointed_arch_door', width: 1.85, height: 3.05, depth: 0.38, openAngleDeg: 14 } },
+      { id: 'hobbit_round_cottage_door', label: 'Round Hobbit Cottage Door', locationContext: 'both', paletteFamily: 'residential', primaryColor: '#2d7a47', brickColor: '#9e503b', params: { doorStyle: 'hobbit_round_cottage_door', width: 1.68, height: 2.1, depth: 0.32, openAngleDeg: 22 } },
+      { id: 'art_deco_brass_lobby_door', label: 'Art Deco Brass Lobby Doors', locationContext: 'both', paletteFamily: 'modern_corporate', stoneColor: '#272b33', brassColor: '#d9b154', params: { doorStyle: 'art_deco_brass_lobby_door', width: 1.95, height: 2.85, openAngleDeg: 20 } },
+      { id: 'spanish_courtyard_arch_gate_door', label: 'Spanish Courtyard Arch Gate', locationContext: 'both', paletteFamily: 'heritage_brick', primaryColor: '#ebd9bd', woodColor: '#5c341d', params: { doorStyle: 'spanish_courtyard_arch_gate_door', width: 1.72, height: 2.58, openAngleDeg: 18 } },
+      { id: 'egyptian_temple_stone_portal_door', label: 'Egyptian Temple Stone Portal', locationContext: 'both', paletteFamily: 'heritage_brick', stoneColor: '#c7a472', brassColor: '#dcb44a', params: { doorStyle: 'egyptian_temple_stone_portal_door', width: 2.1, height: 2.95, depth: 0.42, openAngleDeg: 28 } },
+      { id: 'ornate_wrought_iron_estate_gate', label: 'Wrought-Iron Estate Gate', locationContext: 'exterior', paletteFamily: 'heritage_brick', brickColor: '#914132', darkMetalColor: '#1f2328', params: { doorStyle: 'ornate_wrought_iron_estate_gate', width: 2.8, height: 2.45, depth: 0.38, openAngleDeg: 25 } },
+      { id: 'speakeasy_peephole_alley_door', label: 'Speakeasy Peephole Alley Door', locationContext: 'both', paletteFamily: 'industrial_alley', brickColor: '#7b352a', darkMetalColor: '#24292e', params: { doorStyle: 'speakeasy_peephole_alley_door', width: 1.18, height: 2.24, openAngleDeg: 12 } }
+    ],
+    buildGeometry: dhsBuildOrnateHistoricFantasyDoors
+  });
+
+  registerObjectFamily({
+    id: 'security_vault_scifi_doors',
+    categoryId: '31_architecture_structural',
+    categories: ['31_architecture_structural', '20_futuristic', '22_police_municipal', '24_labs_research', 'office_public_interiors'],
+    subcategory: 'Doors, Gates & Entryways',
+    subcategories: ['Doors, Gates & Entryways'],
+    label: 'Security, Bank Vault & Sci-Fi Doors',
+    description: 'Massive circular bank vault doors, barred prison cell doors, submarine watertight bulkheads, biometric keycard doors, chevron airlocks, iris portals, blast doors, and laser containment gates.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    architecturalStyle: 'futuristic',
+    sizeClass: 'large',
+    functionalRole: 'infrastructure',
+    environmentTags: ['superhero_base', 'police_station', 'laboratory', 'industrial_interior', 'office'],
+    tags: ['vault_door', 'bank_vault', 'prison_cell', 'bulkhead', 'airlock', 'iris_door', 'blast_door', 'laser_door', 'snap'],
+    materialSlots: ['primary', 'secondary', 'frame', 'chrome', 'brass', 'concrete', 'darkMetal', 'glass', 'warningYellow', 'signalRed', 'signalGreen', 'holoEnergy', 'neonGlow'],
+    schema: [
+      { group: 'Security & Sci-Fi Door Setup', tab: 'structure' },
+      {
+        key: 'doorStyle',
+        label: 'Security / Airlock Type',
+        type: 'select',
+        tab: 'structure',
+        default: 'circular_bank_vault_door',
+        options: [
+          ['circular_bank_vault_door', 'Circular Bank Vault Door'],
+          ['prison_steel_barred_cell_door', 'Prison Steel Barred Cell Door'],
+          ['submarine_watertight_bulkhead_door', 'Submarine Watertight Bulkhead'],
+          ['biometric_keycard_security_door', 'Biometric Keycard Security Door'],
+          ['scifi_chevron_airlock_door', 'Sci-Fi Chevron Airlock Door'],
+          ['scifi_iris_aperture_portal_door', 'Sci-Fi Iris Aperture Portal'],
+          ['armored_bunker_blast_door', 'Armored Bunker Blast Door'],
+          ['laser_energy_containment_door', 'Laser Energy Containment Door']
+        ]
+      },
+      { key: 'width', label: 'Width', type: 'range', tab: 'structure', min: 1.1, max: 3.2, step: 0.05, unit: 'm', default: 1.85 },
+      { key: 'height', label: 'Height', type: 'range', tab: 'structure', min: 2.0, max: 3.2, step: 0.05, unit: 'm', default: 2.45 },
+      { key: 'depth', label: 'Bulkhead Depth', type: 'range', tab: 'structure', min: 0.22, max: 0.75, step: 0.02, unit: 'm', default: 0.38 },
+      { key: 'openAmount', label: 'Door Open State', type: 'range', tab: 'details', min: 0, max: 1, step: 0.05, unit: 'ratio', default: 0.25 },
+      { key: 'lampLit', label: 'Indicators & Fields Lit', type: 'toggle', tab: 'details', default: true }
+    ],
+    presets: [
+      { id: 'circular_bank_vault_door', label: 'Circular Bank Vault Door', locationContext: 'interior', paletteFamily: 'modern_corporate', chromeColor: '#cdd5de', brassColor: '#d9ae4b', params: { doorStyle: 'circular_bank_vault_door', width: 2.15, height: 2.45, depth: 0.45, openAmount: 0.3 } },
+      { id: 'prison_steel_barred_cell_door', label: 'Prison Steel Barred Cell Door', locationContext: 'interior', paletteFamily: 'industrial_alley', chromeColor: '#98a1ab', concreteColor: '#8d9299', params: { doorStyle: 'prison_steel_barred_cell_door', width: 1.45, height: 2.38, openAmount: 0.35 } },
+      { id: 'submarine_watertight_bulkhead_door', label: 'Submarine Watertight Bulkhead', locationContext: 'interior', paletteFamily: 'industrial_alley', secondaryColor: '#566470', params: { doorStyle: 'submarine_watertight_bulkhead_door', width: 1.38, height: 2.35, openAmount: 0.3 } },
+      { id: 'biometric_keycard_security_door', label: 'Biometric Keycard Security Door', locationContext: 'interior', paletteFamily: 'clean_medical_office', secondaryColor: '#3a4654', params: { doorStyle: 'biometric_keycard_security_door', width: 1.32, height: 2.38, openAmount: 0.25, lampLit: true } },
+      { id: 'scifi_chevron_airlock_door', label: 'Sci-Fi Chevron Airlock Door', locationContext: 'interior', paletteFamily: 'futuristic_neon', secondaryColor: '#36414f', holoEnergyColor: '#4be8ff', params: { doorStyle: 'scifi_chevron_airlock_door', width: 1.95, height: 2.48, depth: 0.36, openAmount: 0.35, lampLit: true } },
+      { id: 'scifi_iris_aperture_portal_door', label: 'Sci-Fi Iris Aperture Portal', locationContext: 'interior', paletteFamily: 'futuristic_neon', chromeColor: '#8894a3', holoEnergyColor: '#59f0ff', params: { doorStyle: 'scifi_iris_aperture_portal_door', width: 2.15, height: 2.48, depth: 0.4, openAmount: 0.4, lampLit: true } },
+      { id: 'armored_bunker_blast_door', label: 'Armored Bunker Blast Door', locationContext: 'both', paletteFamily: 'industrial_alley', chromeColor: '#767f89', frameColor: '#484f57', params: { doorStyle: 'armored_bunker_blast_door', width: 2.25, height: 2.55, depth: 0.5, openAmount: 0.35, lampLit: true } },
+      { id: 'laser_energy_containment_door', label: 'Laser Energy Containment Door', locationContext: 'interior', paletteFamily: 'futuristic_neon', holoEnergyColor: '#ff3870', neonGlowColor: '#ff528a', params: { doorStyle: 'laser_energy_containment_door', width: 1.75, height: 2.45, openAmount: 0.2, lampLit: true } }
+    ],
+    buildGeometry: dhsBuildSecurityVaultScifiDoors
+  });
+}
+
   // --- Module: generators/composite-assemblies.js ---
 const ASM_COMMON_SCHEMA = [
   { group: 'Layout & Composition', tab: 'structure' },
@@ -37246,6 +39022,96 @@ function registerCompositeAssemblies() {
       { id: 'asm_botanical_indoor_plant_sanctuary', label: 'Botanical Indoor Garden & Sunroom', condition: 'clean', paletteFamily: 'clean_medical_office', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
     ]
   });
+
+  registerObjectFamily({
+    id: 'grand_architectural_door_gallery',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '31_architecture_structural', '29_residential_household'],
+    subcategory: 'Doors, Gates & Entryways',
+    subcategories: ['Doors, Gates & Entryways', 'Architectural Assemblies', 'Residential & Rooftop'],
+    label: 'Architectural Doorway Showroom Bay',
+    description: 'Walk-through doorway gallery pairing modular wall panes with Craftsman entry doors, French double glass doors, rustic sliding barn doors, round cottage doors, revolving doors, and potted plants.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['residential_interior', 'lobby', 'atrium', 'commercial'],
+    architecturalStyle: 'modern',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'doors', 'showroom', 'entryway', 'french_door', 'barn_door', 'revolving_door', 'snap'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'wall_left', familyId: 'modular_solid_architectural_walls', presetId: 'standard_2m_drywall_wall_pane', pos: [-3.2, 0, -1.6], rotDeg: [0, 0, 0], overrides: { width: 1.6, height: 2.4, variationMode: 'none' } },
+        { componentId: 'craftsman_entry', familyId: 'residential_front_entry_doors', presetId: 'craftsman_wood_front_door', pos: [-1.78, 0, -1.6], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } },
+        { componentId: 'french_doors', familyId: 'interior_room_specialty_doors', presetId: 'french_double_glass_doors', pos: [-0.25, 0, -1.6], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } },
+        { componentId: 'barn_door', familyId: 'interior_room_specialty_doors', presetId: 'sliding_rustic_barn_door', pos: [1.68, 0, -1.6], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'hobbit_portal', familyId: 'ornate_historic_fantasy_doors', presetId: 'hobbit_round_cottage_door', pos: [-2.6, 0, 0.85], rotDeg: [0, 45, 0], overrides: { variationMode: 'none' } },
+          { componentId: 'revolving_entry', familyId: 'commercial_storefront_doors', presetId: 'glass_revolving_lobby_door', pos: [1.95, 0, 0.95], rotDeg: [0, -30, 0], overrides: { variationMode: 'none' } }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'gallery_fig_left', familyId: 'tall_floor_indoor_plants', presetId: 'fiddle_leaf_fig_ceramic_planter', pos: [-3.55, 0, -0.65], rotDeg: [0, 0, 0] },
+          { componentId: 'gallery_fig_right', familyId: 'tall_floor_indoor_plants', presetId: 'monstera_deliciosa_woven_basket', pos: [3.15, 0, -0.65], rotDeg: [0, -20, 0] }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_grand_architectural_door_gallery', label: 'Architectural Doorway Showroom Bay', condition: 'clean', paletteFamily: 'modern_corporate', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
+
+  registerObjectFamily({
+    id: 'high_security_vault_airlock_corridor',
+    isAssembly: true,
+    categoryId: 'assemblies',
+    categories: ['assemblies', '31_architecture_structural', '20_futuristic', '24_labs_research'],
+    subcategory: 'Doors, Gates & Entryways',
+    subcategories: ['Doors, Gates & Entryways', 'Architectural Assemblies', 'Office & Public Interiors'],
+    label: 'High-Security Vault & Sci-Fi Airlock Corridor',
+    description: 'Reinforced concrete corridor bay linking a circular bank vault door, sci-fi chevron airlock, biometric keycard door, laser containment gate, and industrial safety railings.',
+    attachmentProfile: 'ground_standing',
+    supportedAttachments: ['ground_standing'],
+    locationContext: 'interior',
+    environmentTags: ['superhero_base', 'laboratory', 'industrial_interior', 'warehouse'],
+    architecturalStyle: 'futuristic',
+    sizeClass: 'assembly',
+    functionalRole: 'assembly',
+    tags: ['assembly', 'vault_door', 'airlock', 'biometric_door', 'laser_door', 'security', 'snap'],
+    schema: ASM_COMMON_SCHEMA,
+    getComponents: (cfg) => {
+      const list = [
+        { componentId: 'concrete_flank_left', familyId: 'modular_solid_architectural_walls', presetId: 'thick_concrete_structural_wall', pos: [-3.35, 0, -1.4], rotDeg: [0, 0, 0], overrides: { width: 1.8, height: 2.5, variationMode: 'none' } },
+        { componentId: 'bank_vault_door', familyId: 'security_vault_scifi_doors', presetId: 'circular_bank_vault_door', pos: [-1.35, 0, -1.4], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } },
+        { componentId: 'chevron_airlock', familyId: 'security_vault_scifi_doors', presetId: 'scifi_chevron_airlock_door', pos: [0.85, 0, -1.4], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } },
+        { componentId: 'biometric_door', familyId: 'security_vault_scifi_doors', presetId: 'biometric_keycard_security_door', pos: [2.6, 0, -1.4], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } }
+      ];
+      if (cfg.includeSecondaryProps !== false) {
+        list.push(
+          { componentId: 'laser_gate', familyId: 'security_vault_scifi_doors', presetId: 'laser_energy_containment_door', pos: [-0.25, 0, 1.35], rotDeg: [0, 0, 0], overrides: { variationMode: 'none' } },
+          { componentId: 'bunker_blast', familyId: 'security_vault_scifi_doors', presetId: 'armored_bunker_blast_door', pos: [-2.85, 0, 0.95], rotDeg: [0, 55, 0], overrides: { variationMode: 'none' } }
+        );
+      }
+      if (cfg.includeClutter !== false) {
+        list.push(
+          { componentId: 'safety_rail_left', familyId: 'architectural_railings_guards', presetId: 'industrial_safety_yellow_rail', pos: [-2.1, 0, 0.2], rotDeg: [0, 90, 0] },
+          { componentId: 'safety_rail_right', familyId: 'architectural_railings_guards', presetId: 'industrial_safety_yellow_rail', pos: [2.25, 0, 0.2], rotDeg: [0, 90, 0] }
+        );
+      }
+      return list;
+    },
+    buildGeometry: () => {},
+    presets: [
+      { id: 'asm_high_security_vault_airlock_corridor', label: 'High-Security Vault & Airlock Corridor', condition: 'clean', paletteFamily: 'futuristic_neon', params: { spacingScale: 1.0, includeSecondaryProps: true, includeClutter: true } }
+    ]
+  });
 }
 
   // --- Module: core/blueprints.js ---
@@ -37948,6 +39814,9 @@ function ensureCityObjectRegistry() {
   registerArchitectureModularWallPanesFamilies();
   registerPetsBirdsAndToysFamilies();
   registerInteriorDesignPlantsFamilies();
+  registerDoorsResidentialInteriorFamilies();
+  registerDoorsCommercialIndustrialFamilies();
+  registerDoorsHistoricSecurityScifiFamilies();
   registerCompositeAssemblies();
   runRegisteredGeneratorModules();
   asmRegistryInitialized = true;
