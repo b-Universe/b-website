@@ -641,6 +641,8 @@ export function objCreateSignPlane(parent, text, w, h, bgHex = '#f2f4f7', fgHex 
     layer: options.layer || 'detail',
     materialRole: 'signFace'
   };
+  if (options.slotId) plane.userData.signageSlot = { id: options.slotId, name: options.slotId === 'rear' ? 'Rear face' : 'Front face',
+    side: options.slotId, surface: 'panel', width: w, height: h, aspect: w / h, treatments: ['painted sign', 'vinyl', 'backlit'] };
   if (parent) parent.add(plane);
 
   if (options.doubleSided) {
@@ -654,6 +656,7 @@ export function objCreateSignPlane(parent, text, w, h, bgHex = '#f2f4f7', fgHex 
     back.rotation.y = (options.rotY || 0) + Math.PI;
     back.name = `${plane.name}_Back`;
     back.userData = { layer: options.layer || 'detail', materialRole: 'signFace' };
+    if (plane.userData.signageSlot) back.userData.signageSlot = { ...plane.userData.signageSlot, id: 'rear', name: 'Rear face', side: 'rear' };
     if (parent) parent.add(back);
   }
   return plane;

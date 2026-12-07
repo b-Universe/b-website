@@ -308,7 +308,7 @@ export function buildDefaultConfigForFamily(familyId, presetId = null) {
     familyId: fam.id,
     presetId: preset.id || `${fam.id}_default`,
     seed: preset.seed || 1024,
-    variationMode: 'moderate',
+    variationMode: preset.variationMode || 'moderate',
     condition: preset.condition || 'clean',
     paletteFamily: preset.paletteFamily || fam.defaultPalette || 'municipal',
     attachmentProfile: preset.attachmentProfile || fam.attachmentProfile || 'ground_standing',

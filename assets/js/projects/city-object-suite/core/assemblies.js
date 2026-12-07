@@ -25,6 +25,7 @@ import { registerOfficeTechAndMachinesFamilies } from '../generators/office-tech
 import { registerOfficeStorageAndPartitionsFamilies } from '../generators/office-storage-partitions.js';
 import { registerOfficeLobbiesAmenitiesAndCivicFamilies } from '../generators/office-lobbies-amenities-civic.js';
 import { registerMunicipalPoliceClinicsAndLabsFamilies } from '../generators/municipal-police-clinics-labs.js';
+import { registerWheelchairFamilies } from '../generators/wheelchairs.js';
 import { registerTradesCubiclesAndSimsMiscFamilies } from '../generators/trades-cubicles-sims-misc.js';
 import { registerArcadeControlsModule } from '../generators/arcade-controls.js';
 import { registerArcadeCabinetFamilies } from '../generators/arcade-cabinets.js';
@@ -81,6 +82,7 @@ export function ensureCityObjectRegistry() {
   registerOfficeStorageAndPartitionsFamilies();
   registerOfficeLobbiesAmenitiesAndCivicFamilies();
   registerMunicipalPoliceClinicsAndLabsFamilies();
+  registerWheelchairFamilies();
   registerTradesCubiclesAndSimsMiscFamilies();
   registerArcadeControlsModule();
   registerArcadeCabinetFamilies();

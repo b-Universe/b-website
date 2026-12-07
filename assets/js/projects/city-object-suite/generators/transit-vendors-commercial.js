@@ -233,7 +233,8 @@ function tvcBuildNewspaperBox(group, cfg, b, mats, meta) {
       x: 0,
       y: signY,
       z: signZ,
-      rotX: -tiltRad
+      rotX: -tiltRad,
+      slotId: 'front'
     });
     objCreateSignPlane(group, cfg.signText || 'Daily Special', w * 0.82, legH * 0.72, '#1d242b', '#f2f4f7', {
       x: 0,
@@ -241,7 +242,8 @@ function tvcBuildNewspaperBox(group, cfg, b, mats, meta) {
       z: -signZ,
       rotY: Math.PI,
       rotX: tiltRad,
-      name: 'ObjectSignFace_Back'
+      name: 'ObjectSignFace_Back',
+      slotId: 'rear'
     });
     return;
   }
@@ -253,7 +255,8 @@ function tvcBuildNewspaperBox(group, cfg, b, mats, meta) {
       x: 0,
       y: 0,
       z: d + 0.02,
-      lit: true
+      lit: true,
+      slotId: 'front'
     });
     return;
   }
@@ -266,6 +269,7 @@ function tvcBuildNewspaperBox(group, cfg, b, mats, meta) {
       y: h * 0.52 + 0.08,
       z: d * 0.5 + 0.018,
       lit: style === 'illuminated_ad_totem',
+      slotId: 'front',
       doubleSided: true,
       backOffset: d + 0.036
     });

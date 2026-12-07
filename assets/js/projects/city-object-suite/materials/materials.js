@@ -1059,6 +1059,9 @@ export function resolveObjectMaterialBundle(cfg, options = {}) {
       condition,
       seed: seed + 127
     }),
+    ...(cfg.chairTireColor ? {
+      chairTire: getObjectMaterial('rubber', cfg.chairTireColor, { role: 'chairTire', condition, seed: seed + 131 })
+    } : {}),
     fabric: getObjectMaterial('fabric', cfg.accentColor || '#b83d35', {
       role: 'fabric',
       condition,

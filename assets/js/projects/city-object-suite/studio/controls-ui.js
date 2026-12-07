@@ -427,6 +427,8 @@ export function renderObjectControlsPanel(state, view, locks, activeTab, bluepri
         <button type="button" id="btn-tab-export-bp" class="studio-btn">
           <i class="fa-solid fa-file-code"></i> Export Blueprint .Json (${isAssembly ? 'Assembly v1' : 'Object v1'})
         </button>
+        ${blueprint?.interaction?.actionType === 'wheelchair' ?
+          '<button type="button" id="btn-tab-export-wheelchair" class="studio-btn">Export Builder Descriptor</button>' : ''}
         <button type="button" id="btn-tab-export-pack" class="studio-btn">
           <i class="fa-solid fa-boxes-stacked"></i> Export Family Seed Pack (.Json)
         </button>
@@ -516,6 +518,7 @@ export function renderObjectControlsPanel(state, view, locks, activeTab, bluepri
 
   $('#btn-tab-export-glb')?.addEventListener('click', () => callbacks.onExportGlb?.());
   $('#btn-tab-export-bp')?.addEventListener('click', () => callbacks.onExportBlueprint?.());
+  $('#btn-tab-export-wheelchair')?.addEventListener('click', () => callbacks.onExportWheelchairDescriptor?.());
   $('#btn-tab-export-pack')?.addEventListener('click', () => callbacks.onExportPack?.());
   $('#btn-tab-import-json')?.addEventListener('click', () => callbacks.onTriggerImport?.());
 

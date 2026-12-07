@@ -78,6 +78,7 @@ import { renderObjectControlsPanel } from './studio/controls-ui.js';
 import {
   exportCityObjectGLB,
   exportCityObjectBlueprint,
+  exportWheelchairBuilderDescriptor,
   exportCityAssemblyPack,
   applyImportedObjectData,
   handleObjectFileImport
@@ -436,6 +437,7 @@ function objAppRenderRightPanel(bp = null) {
     },
     onExportGlb: () => exportCityObjectGLB(objPropRoot?.children?.[0], objState, objAppToast),
     onExportBlueprint: () => exportCityObjectBlueprint(objPropRoot?.children?.[0], objState, objAppToast),
+    onExportWheelchairDescriptor: () => exportWheelchairBuilderDescriptor(objPropRoot?.children?.[0], objAppToast),
     onExportPack: () => exportCityAssemblyPack(objState, objLocks, objAppToast),
     onTriggerImport: () => $('#file-import')?.click(),
     onRefreshSaved: (msg) => {

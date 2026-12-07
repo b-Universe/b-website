@@ -62,6 +62,26 @@ export function exportCityObjectBlueprint(objectGroup, state, toast) {
   return blueprint;
 }
 
+export function exportWheelchairBuilderDescriptor(objectGroup, toast) {
+  const bp = objectGroup?.userData?.blueprint;
+  if (bp?.interaction?.actionType !== 'wheelchair') return;
+  const { familyId, presetId, presetLabel, seed, revisionHash } = bp.identity;
+  const { min, max, center } = bp.dimensions.boundsMeters;
+  const vec = ({ x, y, z }) => [x, y, z];
+  const assetId = `cos_${familyId}_custom_${revisionHash}`;
+  const descriptor = {
+    schemaVersion: 'b.city-asset.v1', assetId, assetRevision: revisionHash, name: `${presetLabel} Custom`,
+    sourceGenerator: { id: 'city-object-suite', name: 'B Remastered 3D City Object Suite', version: '1.0.0' },
+    familyId, presetId, seed, generatorSettings: objectGroup.userData.config,
+    pivot: bp.placement.originRule, forwardAxis: '+z', placement: bp.placement,
+    boundsMeters: { min: vec(min), max: vec(max), center: vec(center) },
+    collision: { localBoxesMeters: [[...vec(min), ...vec(max)]] },
+    materials: bp.materials, interaction: bp.interaction
+  };
+  expTriggerDownload(new Blob([JSON.stringify(descriptor, null, 2)], { type: 'application/json' }), assetId + '.json');
+  toast?.('Exported Wheelchair Builder Descriptor');
+}
+
 export function exportCityAssemblyPack(state, locks = new Set(), toast) {
   const candidates = generateVariationCandidates(state, 6, locks);
   const variants = candidates.map((cand) => {

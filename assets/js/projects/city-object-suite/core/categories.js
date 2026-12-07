@@ -277,7 +277,8 @@ export const OBJECT_CATEGORIES = [
     subcategories: [
       'Waiting Rooms & Public Lobbies',
       'Medical Office & Professional Waiting Areas',
-      'Waiting Room Amenities'
+      'Waiting Room Amenities',
+      'Mobility Equipment'
     ]
   },
   {
