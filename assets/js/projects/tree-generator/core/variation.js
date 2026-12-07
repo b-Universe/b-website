@@ -56,9 +56,9 @@ export function generateTreeVariations(rawCfg, count = 6, locks = new Set()) {
   return results;
 }
 
-export function randomizeTreeSettings(category, rawCfg, locks = new Set()) {
+export function randomizeTreeSettings(category, rawCfg, locks = new Set(), randomSeed = Date.now() % 100000) {
   const cfg = sanitiseTreeConfig(rawCfg);
-  const r = treeRng32((cfg.seed + Date.now() % 100000) >>> 0);
+  const r = treeRng32((cfg.seed + randomSeed) >>> 0);
   const next = treeCopy(cfg);
   const isLocked = (k) => locks && locks.has(k);
 
