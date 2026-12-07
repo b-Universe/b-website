@@ -122,7 +122,7 @@ function podiumBuildMainDoorway(parent, batcher, materials, ent, cfg) {
       1.05,
       '#18222e',
       '#edf6ff',
-      { frameMaterial: materials.trim }
+      { frameMaterial: materials.trim, slotId: 'fascia-1' }
     );
   }
 }

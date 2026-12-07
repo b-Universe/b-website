@@ -534,13 +534,15 @@ export function addEntrance(parent, seg, cfg, r) {
   if (cfg.signage !== 'none') {
     const signY = cfg.awning ? cfg.floorHeight * 0.94 : cfg.floorHeight * 0.86;
     const sign = worldRoot(parent, cx, signY, wallZ + 0.08);
-    signboard(sign, cfg.signText, Math.min(usableW * 0.68, 9.5), 0.62, cfg.signage === 'marquee' ? '#302b2b' : '#40322d', cfg.signColor);
+    signboard(sign, cfg.signText, Math.min(usableW * 0.68, 9.5), 0.62, cfg.signage === 'marquee' ? '#302b2b' : '#40322d', cfg.signColor,
+      { id: 'fascia-1', name: 'Storefront fascia', surface: 'fascia' });
   }
 
   if (cfg.groundUse !== 'shop') {
     const doorHalf = layout.doorWidth * 0.5;
     const plaque = worldRoot(parent, cx - doorHalf - 0.56, totalRise + 1.38, wallZ + 0.055);
-    signboard(plaque, String((cfg.seed % 900) + 100), 0.42, 0.25, '#323437', '#ead6ac');
+    signboard(plaque, String((cfg.seed % 900) + 100), 0.42, 0.25, '#323437', '#ead6ac',
+      { id: 'entrance-plaque', name: 'Entrance plaque', surface: 'panel' });
     for (const s of [-1, 1]) {
       box(parent, cx + s * (doorHalf + 0.22), totalRise + 1.50, wallZ + 0.07, 0.08, 0.28, 0.10, solid('#d8ad70'));
     }

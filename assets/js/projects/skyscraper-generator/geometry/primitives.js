@@ -66,6 +66,11 @@ export function skySignboard(parent, text, w, h, bgHex = '#19222d', fgHex = '#e6
   const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), faceMat);
   face.position.z = 0.09;
   face.userData = { layer: 'ground', materialRole: 'signFace', _tex: tex };
+  if (options.slotId) {
+    face.name = 'signage_' + options.slotId;
+    face.userData.signageSlot = { id: options.slotId, name: 'Building identification', surface: 'fascia',
+      side: 'front', width: w, height: h, aspect: w / h, treatments: ['painted sign', 'backlit', 'emissive'] };
+  }
   const backing = skyBox(parent, 0, 0, 0, w + 0.16, h + 0.16, 0.15, options.frameMaterial, {
     layer: 'ground',
     materialRole: 'trim'

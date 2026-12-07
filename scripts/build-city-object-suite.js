@@ -24,6 +24,7 @@ const moduleOrder = [
   'generators/office-storage-partitions.js',
   'generators/office-lobbies-amenities-civic.js',
   'generators/municipal-police-clinics-labs.js',
+  'generators/wheelchairs.js',
   'generators/trades-cubicles-sims-misc.js',
   'generators/arcade-controls.js',
   'generators/arcade-cabinets.js',

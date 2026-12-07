@@ -80,7 +80,7 @@ export function sagCable(group, a, b, sag, radius, material, segments = 6) {
   }
 }
 
-export function signboard(group, txt, w, h, base = '#302e32', fg = '#f5dea6') {
+export function signboard(group, txt, w, h, base = '#302e32', fg = '#f5dea6', slot = null) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 128;
@@ -106,6 +106,11 @@ export function signboard(group, txt, w, h, base = '#302e32', fg = '#f5dea6') {
   registerTexture('sign-' + signCounter, tex);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
   face.position.z = 0.065;
+  if (slot) {
+    face.name = 'signage_' + slot.id;
+    face.userData.signageSlot = { ...slot, side: 'front', width: w, height: h, aspect: w / h,
+      treatments: ['painted sign', 'vinyl', 'backlit'] };
+  }
   const frame = box(group, 0, 0, 0, w + 0.14, h + 0.14, 0.11, solid('#191c20'));
   group.add(face);
   return frame;
