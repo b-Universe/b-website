@@ -64,24 +64,25 @@ export function createSpecialtyBuilding(rawCfg = {}, options = {}) {
   }
 
   // Register primary footprint & roof bound if family didn't register custom ones
+  const baseShellHeight = context.roofTopY || (cfg.floors * cfg.floorHeight);
   if (placementCtx.buildingFootprints.length === 0) {
     registerBuildingFootprint(placementCtx, {
       id: 'main_building',
-      minX: -context.buildingBounds.width * 0.5,
-      maxX: context.buildingBounds.width * 0.5,
-      minZ: -context.buildingBounds.depth * 0.5,
-      maxZ: context.buildingBounds.depth * 0.5,
-      maxY: context.buildingBounds.height
+      minX: -cfg.width * 0.5,
+      maxX: cfg.width * 0.5,
+      minZ: -cfg.depth * 0.5,
+      maxZ: cfg.depth * 0.5,
+      maxY: baseShellHeight
     });
   }
   if (placementCtx.roofBounds.length === 0) {
-    const roofY = context.roofTopY || context.buildingBounds.height;
+    const roofY = baseShellHeight;
     registerRoofBound(placementCtx, {
       id: 'main_roof',
-      minX: -context.buildingBounds.width * 0.5,
-      maxX: context.buildingBounds.width * 0.5,
-      minZ: -context.buildingBounds.depth * 0.5,
-      maxZ: context.buildingBounds.depth * 0.5,
+      minX: -cfg.width * 0.5,
+      maxX: cfg.width * 0.5,
+      minZ: -cfg.depth * 0.5,
+      maxZ: cfg.depth * 0.5,
       y: roofY
     });
     if (!placementCtx.anchors.has('roof_main')) {
@@ -145,7 +146,7 @@ export function createSpecialtyBuilding(rawCfg = {}, options = {}) {
       localOffset: [0, 0, 0]
     });
   }
-  if (cfg.includeUtilityPipes) {
+  if (cfg.includeUtilityPipes && !context.handlesOwnUtilities) {
     objectSpecs.push({
       familyId: 'exposed_pipes',
       presetId: 'building_wall_pipe_cluster',
@@ -163,7 +164,7 @@ export function createSpecialtyBuilding(rawCfg = {}, options = {}) {
       minDensity: 0.45
     });
   }
-  if (cfg.includeSecurityCameras) {
+  if (cfg.includeSecurityCameras && !context.handlesOwnUtilities) {
     objectSpecs.push({
       familyId: 'residential_entry',
       presetId: 'ptz_security_camera_mount',
@@ -229,7 +230,10 @@ export function createSpecialtyBuilding(rawCfg = {}, options = {}) {
     placementCtx,
     placedObjects: layerCResult.placedRecords,
     missingDependencies: layerCResult.missingDependencies,
-    availableObjectGroups: layerCResult.availableGroups
+    availableObjectGroups: layerCResult.availableGroups,
+    collision: context.collision || null,
+    proxyBoxesMeters: context.proxyBoxesMeters || null,
+    parkingGarage: context.parkingGarageMeta || null
   });
 
   root.userData = {

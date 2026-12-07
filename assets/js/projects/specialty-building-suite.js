@@ -733,8 +733,9 @@ function sanitiseSpecialtyConfig(rawCfg = {}) {
         merged[field.key] = Boolean(merged[field.key]);
       } else if (field.type === 'select' && Array.isArray(field.options)) {
         const optId = (opt) => (Array.isArray(opt) ? opt[0] : opt?.id);
-        const valid = field.options.some((opt) => optId(opt) === merged[field.key]);
-        if (!valid) merged[field.key] = field.default ?? optId(field.options[0]);
+        const match = field.options.find((opt) => String(optId(opt)) === String(merged[field.key]));
+        if (match) merged[field.key] = optId(match);
+        else merged[field.key] = field.default ?? optId(field.options[0]);
       }
     }
   }
@@ -1354,7 +1355,8 @@ function buildLayerCObjects(objectSpecs, placementCtx, cfg, options = {}) {
       anchorId: spec.anchorId || null,
       sourceFamilyId: spec.familyId,
       sourcePresetId: objCfg.presetId || spec.presetId || null,
-      seed: objCfg.seed
+      seed: objCfg.seed,
+      ...(spec.keepInStructure ? { keepInStructure: true } : {})
     };
 
     // Group into named subgroups per groupKey
@@ -1950,7 +1952,10 @@ function generateSpecialtyBlueprint(rawCfg, assemblyData = {}) {
       accentColor: settings.accentColor,
       trimColor: settings.trimColor,
       glassColor: settings.glassColor
-    }
+    },
+    ...(assemblyData.collision ? { collision: assemblyData.collision } : {}),
+    ...(assemblyData.proxyBoxesMeters ? { proxyBoxesMeters: assemblyData.proxyBoxesMeters } : {}),
+    ...(assemblyData.parkingGarage ? { parkingGarage: assemblyData.parkingGarage } : {})
   };
 
   return blueprint;
@@ -2196,35 +2201,63 @@ function surfaceMaterial(kind = 'concrete', hex = '#8c949c', condition = 'clean'
   return mat;
 }
 
-function signboardMaterial(text = 'SPECIALTY', bgHex = '#1e3552', fgHex = '#ffffff', lit = true, lightingTime = 'day') {
+function signboardMaterial(text = 'SPECIALTY', bgHex = '#1e3552', fgHex = '#ffffff', lit = true, lightingTime = 'day', aspect = 4) {
   const bg = colorHex(bgHex, '#1e3552');
   const fg = colorHex(fgHex, '#ffffff');
-  const label = String(text || 'B REMASTERED').slice(0, 32);
-  const key = `sign:${label}:${bg}:${fg}:${lit}:${lightingTime}`;
+  const label = String(text || 'Specialty').slice(0, 36).trim();
+  const aspectBucket = Math.round(clamp(Number(aspect) || 4, 0.45, 12) * 10) / 10;
+  const key = `sign:${label}:${bg}:${fg}:${lit}:${lightingTime}:${aspectBucket}`;
   if (matCache.has(key)) return matCache.get(key);
 
+  const cw = aspectBucket >= 1 ? clamp(Math.round(256 * aspectBucket), 320, 2048) : 512;
+  const ch = aspectBucket >= 1 ? 256 : clamp(Math.round(512 / aspectBucket), 320, 1024);
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
+  canvas.width = cw;
+  canvas.height = ch;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillRect(0, 0, cw, ch);
+    const frameW = Math.max(6, Math.round(Math.min(cw, ch) * 0.032));
+    const pad = frameW + 4;
     ctx.strokeStyle = fg;
-    ctx.lineWidth = 6;
-    ctx.strokeRect(8, 8, 496, 112);
+    ctx.lineWidth = frameW;
+    ctx.strokeRect(pad, pad, cw - pad * 2, ch - pad * 2);
     ctx.fillStyle = fg;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    let fontSize = 48;
+
+    let lines = [label];
+    if (aspectBucket < 1.65 && label.includes(' ')) {
+      const mid = label.length * 0.5;
+      let bestIdx = -1;
+      for (let i = 1; i < label.length - 1; i++) {
+        if (label[i] === ' ' && (bestIdx < 0 || Math.abs(i - mid) < Math.abs(bestIdx - mid))) {
+          bestIdx = i;
+        }
+      }
+      if (bestIdx > 0) {
+        lines = [label.slice(0, bestIdx).trim(), label.slice(bestIdx + 1).trim()];
+      }
+    }
+
+    const maxW = cw * 0.84;
+    let fontSize = Math.min(Math.round(ch * (lines.length > 1 ? 0.3 : 0.56)), 140);
     ctx.font = `bold ${fontSize}px Arial`;
-    while (fontSize > 18 && ctx.measureText(label).width > 456) {
-      fontSize -= 2;
+    while (fontSize > 22 && lines.some((ln) => ctx.measureText(ln).width > maxW)) {
+      fontSize -= 4;
       ctx.font = `bold ${fontSize}px Arial`;
     }
-    ctx.fillText(label, 256, 66);
+    if (lines.length === 1) {
+      ctx.fillText(lines[0], cw * 0.5, ch * 0.51);
+    } else {
+      const gap = fontSize * 1.18;
+      ctx.fillText(lines[0], cw * 0.5, ch * 0.5 - gap * 0.46);
+      ctx.fillText(lines[1], cw * 0.5, ch * 0.5 + gap * 0.5);
+    }
   }
   const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = Math.max(4, Math.min(maxAnisotropy, 8));
   const isNight = lightingTime === 'night' || lightingTime === 'dusk';
   const mat = new THREE.MeshLambertMaterial({
     map: tex,
@@ -2441,7 +2474,7 @@ function addRoofStructure(parent, x, baseY, z, w, d, cfg) {
     addBox(parent, x, baseY + 0.12, z, w + 0.2, 0.24, d + 0.2, deckMat);
     addBox(parent, x, baseY + 0.24 + paraH * 0.5, z + d * 0.5 - 0.12, w * 0.96, paraH, 0.24, trimMat);
     addBox(parent, x, baseY + 0.24 + paraH + 0.35, z + d * 0.5 - 0.16, w * 0.58, 0.7, 0.28, solidMaterial(cfg.accentColor || '#d9a441'));
-    return baseY + 0.24 + paraH + 0.7;
+    return baseY + 0.24;
   }
 
   // Default flat parapet roof
@@ -2461,14 +2494,24 @@ function addSignboardUnit(parent, x, y, z, w, h, text, bgHex, fgHex, cfg, option
   const frameMat = solidMaterial(cfg.trimColor || '#1d2228');
   addBox(g, 0, 0, 0, w + 0.14, h + 0.14, 0.12, frameMat);
   const lit = cfg.includeIlluminatedSigns !== false;
-  const faceMat = signboardMaterial(text, bgHex, fgHex, lit, cfg.lightingTime);
+  const faceMat = signboardMaterial(text, bgHex, fgHex, lit, cfg.lightingTime, w / Math.max(0.1, h));
   const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), faceMat);
   face.position.z = 0.068;
+  const tagFace = (mesh, side) => {
+    if (!options.slotId) return;
+    const id = side === 'front' ? options.slotId : options.slotId + '-rear';
+    mesh.name = 'signage_' + id;
+    mesh.userData.signageSlot = { id, name: (options.slotName || 'Sign face') + (side === 'rear' ? ' (rear)' : ''),
+      surface: options.surface || 'fascia', side, width: w, height: h, aspect: w / h,
+      treatments: lit ? ['painted sign', 'backlit', 'emissive'] : ['painted sign', 'vinyl'] };
+  };
+  tagFace(face, 'front');
   g.add(face);
   if (options.doubleSided) {
     const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), faceMat);
     back.position.z = -0.068;
     back.rotation.y = Math.PI;
+    tagFace(back, 'rear');
     g.add(back);
   }
   if (cfg.signageStyle === 'neon_marquee' && lit) {
@@ -2587,6 +2630,12 @@ function addWindowAdDecals(parent, x, y, z, spanW, spanH, cfg, density = 0.65, s
     const mat = windowAdPosterMaterial(seed + i * 3, cfg.condition);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mat);
     mesh.position.set(px, py, pz);
+    if (options.slotPrefix) {
+      const id = options.slotPrefix + '-' + (i + 1);
+      mesh.name = 'signage_' + id;
+      mesh.userData.signageSlot = { id, name: (options.slotName || 'Window graphic') + ' ' + (i + 1),
+        surface: 'window', side: 'front', width: pw, height: ph, aspect: pw / ph, treatments: ['window graphic', 'vinyl'] };
+    }
     g.add(mesh);
   }
   parent.add(g);
@@ -2803,7 +2852,8 @@ function addStandardBuildingShell(parent, ctx, options = {}) {
     const signW = clamp(w * 0.62, 2.4, 9.5);
     const signH = clamp(fh * 0.24, 0.65, 1.15);
     const signY = Math.min(totalH - 0.3, fh + 0.25);
-    addSignboardUnit(parent, cx, signY, cz + d * 0.5 + 0.08, signW, signH, cfg.signText, cfg.secondaryColor, '#ffffff', cfg);
+    addSignboardUnit(parent, cx, signY, cz + d * 0.5 + 0.08, signW, signH, cfg.signText, cfg.secondaryColor, '#ffffff', cfg,
+      { slotId: options.signageSlotId || 'fascia-1', slotName: options.signageSlotName || 'Main storefront fascia' });
   }
 
   // Register storefront, roof, and wall anchors
@@ -2850,12 +2900,12 @@ function addStandardBuildingShell(parent, ctx, options = {}) {
   // --- Module: geometry/lot-mesh.js ---
 function addParkingStallMarkings(parent, stall, surfaceY = 0) {
   const group = new THREE.Group();
-  group.position.set(stall.x, surfaceY + 0.012, stall.z);
+  group.position.set(stall.x, surfaceY + 0.014, stall.z);
   group.rotation.y = stall.rotationY || 0;
   const stripeMat = solidMaterial('#e8ecf0');
   const stopMat = solidMaterial('#b0b6bc');
   for (const edge of [-0.48, 0.48]) {
-    addBox(group, stall.width * edge, 0, 0, 0.08, 0.015, stall.depth, stripeMat, { cast: false });
+    addBox(group, stall.width * edge, 0, 0, 0.08, 0.016, stall.depth, stripeMat, { cast: false });
   }
   addBox(group, 0, 0.06, -stall.depth * 0.36, stall.width * 0.65, 0.11, 0.16, stopMat);
   parent.add(group);
@@ -2904,12 +2954,12 @@ function buildLotLayerMesh(lotLayout, cfg) {
 
   // Service yard concrete pad
   if (serviceYard) {
-    addBox(group, serviceYard.x, 0.02, serviceYard.z, serviceYard.width, 0.04, serviceYard.depth, sidewalkMat, { cast: false });
+    addBox(group, serviceYard.x, 0.025, serviceYard.z, serviceYard.width, 0.04, serviceYard.depth, sidewalkMat, { cast: false });
   }
 
   // Loading apron slab
   if (loadingApron) {
-    addBox(group, loadingApron.x, 0.025, loadingApron.z, loadingApron.width, 0.05, loadingApron.depth, sidewalkMat, { cast: false });
+    addBox(group, loadingApron.x, 0.03, loadingApron.z, loadingApron.width, 0.05, loadingApron.depth, sidewalkMat, { cast: false });
   }
 
   // Patio deck
@@ -3025,24 +3075,25 @@ function createSpecialtyBuilding(rawCfg = {}, options = {}) {
   }
 
   // Register primary footprint & roof bound if family didn't register custom ones
+  const baseShellHeight = context.roofTopY || (cfg.floors * cfg.floorHeight);
   if (placementCtx.buildingFootprints.length === 0) {
     registerBuildingFootprint(placementCtx, {
       id: 'main_building',
-      minX: -context.buildingBounds.width * 0.5,
-      maxX: context.buildingBounds.width * 0.5,
-      minZ: -context.buildingBounds.depth * 0.5,
-      maxZ: context.buildingBounds.depth * 0.5,
-      maxY: context.buildingBounds.height
+      minX: -cfg.width * 0.5,
+      maxX: cfg.width * 0.5,
+      minZ: -cfg.depth * 0.5,
+      maxZ: cfg.depth * 0.5,
+      maxY: baseShellHeight
     });
   }
   if (placementCtx.roofBounds.length === 0) {
-    const roofY = context.roofTopY || context.buildingBounds.height;
+    const roofY = baseShellHeight;
     registerRoofBound(placementCtx, {
       id: 'main_roof',
-      minX: -context.buildingBounds.width * 0.5,
-      maxX: context.buildingBounds.width * 0.5,
-      minZ: -context.buildingBounds.depth * 0.5,
-      maxZ: context.buildingBounds.depth * 0.5,
+      minX: -cfg.width * 0.5,
+      maxX: cfg.width * 0.5,
+      minZ: -cfg.depth * 0.5,
+      maxZ: cfg.depth * 0.5,
       y: roofY
     });
     if (!placementCtx.anchors.has('roof_main')) {
@@ -3106,7 +3157,7 @@ function createSpecialtyBuilding(rawCfg = {}, options = {}) {
       localOffset: [0, 0, 0]
     });
   }
-  if (cfg.includeUtilityPipes) {
+  if (cfg.includeUtilityPipes && !context.handlesOwnUtilities) {
     objectSpecs.push({
       familyId: 'exposed_pipes',
       presetId: 'building_wall_pipe_cluster',
@@ -3124,7 +3175,7 @@ function createSpecialtyBuilding(rawCfg = {}, options = {}) {
       minDensity: 0.45
     });
   }
-  if (cfg.includeSecurityCameras) {
+  if (cfg.includeSecurityCameras && !context.handlesOwnUtilities) {
     objectSpecs.push({
       familyId: 'residential_entry',
       presetId: 'ptz_security_camera_mount',
@@ -3190,7 +3241,10 @@ function createSpecialtyBuilding(rawCfg = {}, options = {}) {
     placementCtx,
     placedObjects: layerCResult.placedRecords,
     missingDependencies: layerCResult.missingDependencies,
-    availableObjectGroups: layerCResult.availableGroups
+    availableObjectGroups: layerCResult.availableGroups,
+    collision: context.collision || null,
+    proxyBoxesMeters: context.proxyBoxesMeters || null,
+    parkingGarage: context.parkingGarageMeta || null
   });
 
   root.userData = {
@@ -3228,8 +3282,10 @@ function buildGasStationStructure(ctx) {
   if (cfg.includeWindowAds && adDensity > 0.02) {
     const leftSpan = Math.max(1.2, w * 0.34);
     const rightSpan = Math.max(1.2, w * 0.34);
-    addWindowAdDecals(mainBuildingGroup, -w * 0.28, 1.45, d * 0.5 + 0.08, leftSpan, 1.4, cfg, adDensity, cfg.seed + 11);
-    addWindowAdDecals(mainBuildingGroup, w * 0.28, 1.45, d * 0.5 + 0.08, rightSpan, 1.4, cfg, adDensity, cfg.seed + 29);
+    addWindowAdDecals(mainBuildingGroup, -w * 0.28, 1.45, d * 0.5 + 0.08, leftSpan, 1.4, cfg, adDensity, cfg.seed + 11,
+      { slotPrefix: 'left-window', slotName: 'Left window graphic' });
+    addWindowAdDecals(mainBuildingGroup, w * 0.28, 1.45, d * 0.5 + 0.08, rightSpan, 1.4, cfg, adDensity, cfg.seed + 29,
+      { slotPrefix: 'right-window', slotName: 'Right window graphic' });
   }
 
   // Optional Attached Repair Garage Wing on Right Side
@@ -3279,7 +3335,8 @@ function buildGasStationStructure(ctx) {
     addBox(attachedGroup, cx, ch + 0.15, cz, cw + 0.2, 0.3, cd + 0.2, solidMaterial(cfg.accentColor));
     addRollUpGarageDoor(attachedGroup, cx, 0, cz + cd * 0.5, 3.1, 2.85, cfg, { openRatio: 0.78 });
     addRollUpGarageDoor(attachedGroup, cx, 0, cz - cd * 0.5, 3.1, 2.85, cfg, { rotY: Math.PI, openRatio: 0.78 });
-    addSignboardUnit(attachedGroup, cx, ch - 0.35, cz + cd * 0.5 + 0.12, 3.4, 0.68, 'CAR WASH', cfg.secondaryColor, '#ffffff', cfg);
+    addSignboardUnit(attachedGroup, cx, ch - 0.35, cz + cd * 0.5 + 0.12, 3.4, 0.68, 'CAR WASH', cfg.secondaryColor, '#ffffff', cfg,
+      { slotId: 'car-wash', slotName: 'Car wash fascia' });
     registerBuildingFootprint(placementCtx, {
       id: 'car_wash_tunnel',
       minX: cx - cw * 0.5,
@@ -3321,7 +3378,8 @@ function buildGasStationStructure(ctx) {
   addBox(attachedGroup, canopyX + canopyW * 0.5 + 0.04, canopyH + 0.28, canopyZ, 0.08, 0.42, canopyD + 0.08, fasciaMat);
 
   if (cfg.includeIlluminatedSigns !== false) {
-    addSignboardUnit(attachedGroup, canopyX, canopyH + 0.28, canopyZ + canopyD * 0.5 + 0.14, Math.min(canopyW * 0.52, 5.4), 0.46, cfg.signText || 'STARFUEL', cfg.secondaryColor, '#ffffff', cfg);
+    addSignboardUnit(attachedGroup, canopyX, canopyH + 0.28, canopyZ + canopyD * 0.5 + 0.14, Math.min(canopyW * 0.52, 5.4), 0.46, cfg.signText || 'STARFUEL', cfg.secondaryColor, '#ffffff', cfg,
+      { slotId: 'fuel-canopy', slotName: 'Fuel canopy identification' });
   }
 
   // Structural canopy columns + recessed LED panels + pump islands
@@ -3586,7 +3644,8 @@ function buildAutoRepairGarageStructure(ctx) {
   }
 
   // Overhead shop sign
-  addSignboardUnit(mainBuildingGroup, 0, shopH - 0.45, shopD * 0.5 + 0.1, Math.min(shopW * 0.72, 9.5), 0.85, cfg.signText || 'METRO AUTO REPAIR', cfg.secondaryColor, '#ffffff', cfg);
+  addSignboardUnit(mainBuildingGroup, 0, shopH - 0.45, shopD * 0.5 + 0.1, Math.min(shopW * 0.72, 9.5), 0.85, cfg.signText || 'METRO AUTO REPAIR', cfg.secondaryColor, '#ffffff', cfg,
+    { slotId: 'fascia-1', slotName: 'Repair shop fascia' });
 
   // Exhaust ventilation stacks on roof
   for (let i = 0; i < Math.min(3, bays); i++) {
@@ -4085,7 +4144,8 @@ function buildRestaurantStructure(ctx) {
 
   // Front window menu/promo decals
   if (cfg.includeWindowAds && (cfg.windowAdDensity || 0) > 0.05 && !isKiosk) {
-    addWindowAdDecals(mainBuildingGroup, -w * 0.28, 1.5, d * 0.5 + 0.09, Math.max(1.2, w * 0.32), 1.2, cfg, cfg.windowAdDensity, cfg.seed + 71);
+    addWindowAdDecals(mainBuildingGroup, -w * 0.28, 1.5, d * 0.5 + 0.09, Math.max(1.2, w * 0.32), 1.2, cfg, cfg.windowAdDensity, cfg.seed + 71,
+      { slotPrefix: 'storefront-window' });
   }
 
   // Kitchen exhaust hood & duct stack
@@ -5502,7 +5562,8 @@ function buildPawnShopStructure(ctx) {
   addSignboardUnit(attachedGroup, -w * 0.5 - 0.55, 2.8, d * 0.35, 0.95, 1.45, 'PAWN', '#1c2026', '#ffcc29', cfg, { rotY: Math.PI / 2 });
 
   if (cfg.includeWindowAds !== false) {
-    addWindowAdDecals(mainBuildingGroup, -w * 0.27, 1.4, d * 0.5 + 0.11, Math.max(1.2, w * 0.3), 1.1, cfg, clamp(cfg.storefrontClutterDensity ?? 0.65, 0, 1), cfg.seed + 83);
+    addWindowAdDecals(mainBuildingGroup, -w * 0.27, 1.4, d * 0.5 + 0.11, Math.max(1.2, w * 0.3), 1.1, cfg, clamp(cfg.storefrontClutterDensity ?? 0.65, 0, 1), cfg.seed + 83,
+      { slotPrefix: 'storefront-window' });
   }
 
   ctx.buildingBounds = { width: w + 0.8, depth: d, height: shell.roofTopY + 0.4 };
@@ -5769,18 +5830,27 @@ function buildBankFinancialStructure(ctx) {
   const floors = cfg.floors || 1;
   const fh = Math.max(cfg.floorHeight || 4.0, 3.6);
 
+  const vaultW = 1.7;
+  const vaultH = 4.2;
+  const vaultD = d * 0.55;
+  const vaultZ = -d * 0.1;
+  const vaultX = -w * 0.5 - vaultW * 0.5;
+  const vaultTopY = vaultH + 0.22;
+
   const shell = addStandardBuildingShell(mainBuildingGroup, ctx, {
     width: w,
     depth: d,
     floors,
     floorHeight: fh,
     entranceAwning: false,
-    signY: floors * fh - 0.35
+    signY: floors * fh - 0.35,
+    extraLeftSkips: [[vaultZ - vaultD * 0.5 - 0.35, vaultZ + vaultD * 0.5 + 0.35]]
   });
   ctx.entrances.push(...shell.entrances);
   ctx.roofTopY = shell.roofTopY;
 
   const stoneMat = solidMaterial(cfg.secondaryColor || '#dfd8cc');
+  const trimMat = solidMaterial(cfg.trimColor || '#2a333d');
   // Classical temple columns & pediment or Deco fins
   if (cfg.bankStyle === 'classical_stone') {
     const colCount = 4;
@@ -5792,14 +5862,52 @@ function buildBankFinancialStructure(ctx) {
     addBox(attachedGroup, 0, 0.14, d * 0.5 + 0.75, w * 0.84, 0.28, 1.5, stoneMat);
   }
 
-  // Heavy Reinforced Concrete Vault Wing projecting out side/rear
-  addBox(attachedGroup, -w * 0.5 - 0.85, 2.2, -d * 0.1, 1.7, 4.2, d * 0.55, solidMaterial('#7d858c'));
+  // Grounded Reinforced Concrete Vault Wing projecting out left side
+  const vaultWallMat = surfaceMaterial('concrete', cfg.secondaryColor || '#b9b4a8', cfg.condition, (cfg.seed || 2108) + 41, 2, 1);
+  addBox(attachedGroup, vaultX, 0.15, vaultZ, vaultW + 0.08, 0.3, vaultD + 0.08, trimMat);
+  addBox(attachedGroup, vaultX, vaultH * 0.5, vaultZ, vaultW, vaultH, vaultD, vaultWallMat);
+  addBox(attachedGroup, vaultX, vaultH + 0.11, vaultZ, vaultW + 0.14, 0.22, vaultD + 0.14, trimMat);
+  for (const rz of [-0.34, 0, 0.34]) {
+    addBox(attachedGroup, -w * 0.5 - vaultW - 0.04, vaultH * 0.5, vaultZ + vaultD * rz, 0.12, vaultH - 0.12, 0.28, stoneMat);
+  }
+
+  registerBuildingFootprint(placementCtx, {
+    id: 'main_building',
+    minX: -w * 0.5,
+    maxX: w * 0.5,
+    minZ: -d * 0.5,
+    maxZ: d * 0.5,
+    maxY: shell.roofTopY
+  });
+  registerBuildingFootprint(placementCtx, {
+    id: 'bank_vault_wing',
+    minX: -w * 0.5 - vaultW,
+    maxX: -w * 0.5,
+    minZ: vaultZ - vaultD * 0.5,
+    maxZ: vaultZ + vaultD * 0.5,
+    maxY: vaultTopY
+  });
+  registerRoofBound(placementCtx, {
+    id: 'main_roof',
+    minX: -w * 0.5,
+    maxX: w * 0.5,
+    minZ: -d * 0.5,
+    maxZ: d * 0.5,
+    y: shell.roofTopY
+  });
+  ctx.attachedStructures.push({
+    id: 'bank_vault_wing',
+    type: 'vault_wing',
+    width: vaultW,
+    depth: vaultD,
+    height: vaultTopY
+  });
 
   let rightExtra = 0;
   if (cfg.includeDriveThru) {
     const cw = 3.4;
     const ch = 3.4;
-    addBox(attachedGroup, w * 0.5 + cw * 0.5, ch, 0, cw, 0.34, d * 0.88, solidMaterial(cfg.trimColor || '#26323e'));
+    addBox(attachedGroup, w * 0.5 + cw * 0.5, ch, 0, cw, 0.34, d * 0.88, trimMat);
     addBox(attachedGroup, w * 0.5 + cw - 0.2, ch * 0.5, d * 0.3, 0.24, ch, 0.24, stoneMat);
     addBox(attachedGroup, w * 0.5 + cw - 0.2, ch * 0.5, -d * 0.3, 0.24, ch, 0.24, stoneMat);
     registerLaneClearance(placementCtx, {
@@ -5813,7 +5921,7 @@ function buildBankFinancialStructure(ctx) {
     rightExtra = cw;
   }
 
-  ctx.buildingBounds = { width: w + rightExtra + 1.8, depth: d + 1.4, height: shell.roofTopY + 0.5 };
+  ctx.buildingBounds = { width: w + rightExtra + vaultW + 0.1, depth: d + 1.4, height: shell.roofTopY + 0.5 };
   ctx.lotOptions = { rearMargin: 4.0 };
 }
 
@@ -7857,6 +7965,5273 @@ registerSpecialtyFamily({
   planObjects: planSchoolUniversityObjects
 });
 
+  // --- Module: families/parking-garage/config.js ---
+const PARKING_GARAGE_DEFAULTS = {
+  width: 24,
+  depth: 18,
+  floors: 4,
+  deckLevels: 4,
+  floorHeight: 3.8,
+  slabThickness: 0.28,
+  beamDepth: 0.34,
+  entranceClearance: 2.8,
+  rampClearance: 2.7,
+  columnSpacing: 7.5,
+  laneWidth: 6.0,
+  stallWidth: 2.65,
+  stallLength: 5.2,
+  exteriorMaterial: 'concrete',
+  primaryColor: '#8d959d',
+  secondaryColor: '#b7c0c8',
+  trimColor: '#2e3842',
+  accentColor: '#f2c14e',
+  glassColor: '#4e83a6',
+  signText: 'Downtown Parking Deck',
+  lotType: 'compact_urban',
+  lotWidth: 34,
+  lotDepth: 28,
+  frontSetback: 6.0,
+  parkingCount: 0,
+  includeRooftopHvac: false,
+  includeUtilityPipes: false,
+  includeSecurityCameras: false,
+
+  // 1. General Structure
+  garageStyle: 'open_concrete_deck',
+  structuralSystem: 'cast_in_place_frame',
+
+  // 3. Parking Layout
+  parkingLayoutStyle: 'standard_rows',
+  parkingStripeColor: 'yellow',
+  parkingAngle: '90',
+  accessibleRatio: 0.08,
+  evBayCount: 2,
+  familyBayCount: 0,
+  deliveryBayCount: 0,
+  vipBayCount: 0,
+  motorcycleBayCount: 2,
+  compactRatio: 0.15,
+  reservedCount: 2,
+  includeRideshareZone: false,
+  includeFloorMarkings: true,
+
+  // 4. Ramps and Vehicle Navigation
+  rampLayout: 'side_mounted',
+  rampWidth: 4.4,
+  rampInclineDeg: 8.5,
+  spiralCoreRadius: 2.8,
+  rampDirection: 'counter_clockwise',
+  rampGuardrails: true,
+
+  // 5. Entrances and Exits
+  entranceMode: 'split_entry_exit',
+  paidAccessMode: 'automated_kiosk',
+  payBoothLocation: 'none',
+  payBoothLaneCount: 1,
+  includeInteriorPayStation: true,
+  barrierMountSide: 'left',
+  includeClearanceBar: true,
+  includeEntranceBollards: true,
+  includePedestrianEntry: true,
+  includeRetailGround: false,
+
+  // 6. Pedestrian Access
+  includeProtectedWalkways: true,
+  includeEmergencyExits: true,
+  includePedestrianCrossings: true,
+
+  // 7. Elevators and Stairwells
+  stairwellMode: 'enclosed_concrete',
+  elevatorMode: 'ready_shaft',
+  coreCorner: 'front_right',
+
+  // 8. Exterior Walls and Edges
+  groundWallCoverage: 'partial_retaining',
+  upperPerimeterStyle: 'concrete_spandrel',
+  edgeNorth: 'open_perimeter',
+  edgeSouth: 'open_perimeter',
+  edgeEast: 'open_perimeter',
+  edgeWest: 'open_perimeter',
+
+  // 9. Rooftop Configuration
+  rooftopMode: 'open_parking',
+  includeRoofSolar: false,
+  includeRoofUtilityFence: true,
+  aerialPadCount: 2,
+  aerialPermitHook: 'aerial_parking_permit',
+
+  // 10. Utilities
+  utilityDensity: 0.65,
+  includeFireSuppression: true,
+  includeDrainageRisers: true,
+  includeVentilationFans: true,
+  includeElectricalRoom: true,
+
+  // 11. Lighting
+  lightingFixtureStyle: 'fluorescent_strip',
+  includeStairLighting: true,
+  includeRooftopLights: true,
+  includeExitSigns: true,
+
+  // 12. Signage and Artwork
+  rateText: '$4/Hr · Max $24',
+  includeAdPosters: true,
+  includeFloorSigns: true,
+  includeRooftopSign: false,
+  includeInteriorWayfinding: true,
+  includeRoadMarkings: true,
+  includeTrafficSigns: true,
+
+  // 13. Environmental Details
+  detailDensity: 0.7,
+  includeWheelStops: true,
+  includeTrafficMirrors: true,
+  includeFloorStains: true,
+  includeCombatCover: true,
+  includeGameplayMarkers: false,
+
+  // 14. Vehicle Population Preview
+  previewOccupancy: '0',
+  previewVehicleSeed: 401,
+
+  // 15. Experimental Building Connections
+  experimentalConnectionsEnabled: false,
+  connectionEdge: 'east',
+  connectionFloorStart: 1,
+  connectionFloorEnd: 2,
+  connectionOffset: 0,
+  connectionWidth: 3.0,
+  connectionHeight: 2.8,
+  connectionDoorwayType: 'double_glass_airlock',
+  connectionHasLobby: true,
+  connectionMatched: false,
+
+  // 16. Metadata and Validation / View Helpers
+  isolatedFloor: -1,
+  overlayParkingSpaces: false,
+  overlayDrivingLanes: false,
+  overlayFloorOpenings: false,
+  overlayCollisionBoxes: false,
+  overlayClearance: false,
+  overlayPedestrianRoutes: false,
+  overlayBuildingConnections: false,
+  overlayGameplayMarkers: false
+};
+
+const PARKING_GARAGE_SCHEMA = [
+  { group: 'General Structure', groupOrder: 1, defaultOpen: true },
+  {
+    key: 'deckLevels',
+    label: 'Total Garage Decks',
+    type: 'range',
+    min: 2,
+    max: 8,
+    step: 1,
+    tooltip: 'Total parking levels including ground deck and rooftop deck.'
+  },
+  {
+    key: 'garageStyle',
+    label: 'Architectural Style',
+    type: 'select',
+    options: [
+      ['open_concrete_deck', 'Open Concrete Deck'],
+      ['modern_commercial', 'Modern Commercial Facade'],
+      ['municipal_civic', 'Municipal Civic Structure'],
+      ['industrial_heavy', 'Industrial Heavy Frame'],
+      ['brutalist_ribbed', 'Brutalist Ribbed Concrete'],
+      ['aerial_skyport', 'Aerial Skyport Deck']
+    ],
+    tooltip: 'Controls structural spandrel, column, and facade framing style.'
+  },
+  {
+    key: 'structuralSystem',
+    label: 'Structural Frame',
+    type: 'select',
+    options: [
+      ['cast_in_place_frame', 'Cast-In-Place Concrete Frame'],
+      ['precast_double_tee', 'Precast Double-Tee Beams'],
+      ['steel_composite', 'Exposed Steel Composite']
+    ]
+  },
+
+  { group: 'Floors And Dimensions', groupOrder: 2, defaultOpen: true },
+  {
+    key: 'slabThickness',
+    label: 'Floor Slab Thickness',
+    type: 'range',
+    min: 0.2,
+    max: 0.5,
+    step: 0.02,
+    unit: 'm',
+    tooltip: 'Structural concrete slab thickness per elevated deck.'
+  },
+  {
+    key: 'beamDepth',
+    label: 'Ceiling Beam Depth',
+    type: 'range',
+    min: 0.16,
+    max: 0.65,
+    step: 0.02,
+    unit: 'm'
+  },
+  {
+    key: 'entranceClearance',
+    label: 'Entrance Clearance',
+    type: 'range',
+    min: 2.2,
+    max: 4.8,
+    step: 0.1,
+    unit: 'm',
+    tooltip: 'Clear height beneath ground portal header and clearance bar.'
+  },
+  {
+    key: 'rampClearance',
+    label: 'Ramp Headroom Clearance',
+    type: 'range',
+    min: 2.2,
+    max: 4.8,
+    step: 0.1,
+    unit: 'm',
+    tooltip: 'Minimum unobstructed headroom maintained along every ramp.'
+  },
+  {
+    key: 'columnSpacing',
+    label: 'Column Bay Spacing',
+    type: 'range',
+    min: 5.5,
+    max: 12.0,
+    step: 0.5,
+    unit: 'm'
+  },
+  {
+    key: 'laneWidth',
+    label: 'Driving Aisle Width',
+    type: 'range',
+    min: 3.6,
+    max: 8.0,
+    step: 0.2,
+    unit: 'm'
+  },
+  {
+    key: 'stallWidth',
+    label: 'Parking Space Width',
+    type: 'range',
+    min: 2.3,
+    max: 3.6,
+    step: 0.05,
+    unit: 'm'
+  },
+  {
+    key: 'stallLength',
+    label: 'Parking Space Length',
+    type: 'range',
+    min: 4.4,
+    max: 7.0,
+    step: 0.1,
+    unit: 'm'
+  },
+
+  { group: 'Parking Layout', groupOrder: 3 },
+  {
+    key: 'parkingLayoutStyle',
+    label: 'Parking Stall Pattern',
+    type: 'select',
+    options: [
+      ['standard_rows', 'Standard Aisle Rows'],
+      ['double_loaded_island', 'Double-Loaded Center Island'],
+      ['perimeter_only', 'Perimeter Bays Only'],
+      ['high_density_compact', 'High-Density Compact Grid']
+    ]
+  },
+  {
+    key: 'parkingStripeColor',
+    label: 'Stall Striping Color',
+    type: 'select',
+    options: [
+      ['yellow', 'Safety Yellow'],
+      ['white', 'Crisp White'],
+      ['accent', 'Building Accent'],
+      ['high_contrast', 'High-Contrast Cyan & Yellow']
+    ]
+  },
+  {
+    key: 'parkingAngle',
+    label: 'Parking Stall Angle',
+    type: 'select',
+    options: [
+      ['90', '90 Degrees (Perpendicular)'],
+      ['60', '60 Degrees (Angled)'],
+      ['45', '45 Degrees (Angled)'],
+      ['0', '0 Degrees (Parallel)']
+    ]
+  },
+  { key: 'accessibleRatio', label: 'Accessible Stall Share', type: 'range', min: 0, max: 0.25, step: 0.02 },
+  { key: 'evBayCount', label: 'Electric Charging Bays', type: 'range', min: 0, max: 12, step: 1 },
+  { key: 'familyBayCount', label: 'Family & Stroller Bays', type: 'range', min: 0, max: 8, step: 1 },
+  { key: 'deliveryBayCount', label: 'Delivery & Loading Bays', type: 'range', min: 0, max: 4, step: 1 },
+  { key: 'vipBayCount', label: 'Priority & Vip Bays', type: 'range', min: 0, max: 8, step: 1 },
+  { key: 'motorcycleBayCount', label: 'Motorcycle Bays', type: 'range', min: 0, max: 8, step: 1 },
+  { key: 'compactRatio', label: 'Compact Stall Share', type: 'range', min: 0, max: 0.4, step: 0.05 },
+  { key: 'reservedCount', label: 'Reserved Stalls', type: 'range', min: 0, max: 10, step: 1 },
+  { key: 'includeRideshareZone', label: 'Rideshare Drop-Off Zone', type: 'boolean' },
+  { key: 'includeFloorMarkings', label: 'Pavement Striping & Arrows', type: 'boolean' },
+
+  { group: 'Ramps And Vehicle Navigation', groupOrder: 4, defaultOpen: true },
+  {
+    key: 'rampLayout',
+    label: 'Ramp Configuration',
+    type: 'select',
+    options: [
+      ['side_mounted', 'Side-Mounted Continuous Ramp'],
+      ['straight_internal', 'Straight Internal Ramp'],
+      ['alternating_switchback', 'Alternating Switchback Ramps'],
+      ['parallel_dual', 'Parallel Up/Down Ramps'],
+      ['central', 'Central Express Ramp'],
+      ['exterior', 'Exterior Attached Ramp'],
+      ['split_level', 'Split-Level Half Ramps'],
+      ['spiral', 'Spiral Helical Tower']
+    ]
+  },
+  { key: 'rampWidth', label: 'Ramp Width', type: 'range', min: 3.2, max: 7.2, step: 0.2, unit: 'm' },
+  { key: 'rampInclineDeg', label: 'Ramp Incline Angle', type: 'range', min: 5.5, max: 14.0, step: 0.5, unit: 'deg' },
+  {
+    key: 'spiralCoreRadius',
+    label: 'Spiral Core Radius',
+    type: 'range',
+    min: 2.2,
+    max: 5.5,
+    step: 0.1,
+    unit: 'm',
+    tooltip: 'Minimum inner concrete core radius for spiral helical ramps (auto-expands for tall floors or gentler gradients).'
+  },
+  {
+    key: 'rampDirection',
+    label: 'Circulation Direction',
+    type: 'select',
+    options: [
+      ['counter_clockwise', 'Counter-Clockwise Loop'],
+      ['clockwise', 'Clockwise Loop']
+    ]
+  },
+  { key: 'rampGuardrails', label: 'Ramp Edge Curbs & Guardrails', type: 'boolean' },
+
+  { group: 'Entrances And Exits', groupOrder: 5, defaultOpen: true },
+  {
+    key: 'entranceMode',
+    label: 'Vehicle Portal Layout',
+    type: 'select',
+    options: [
+      ['split_entry_exit', 'Split Entry & Exit Lanes'],
+      ['combined_two_way', 'Combined Two-Way Portal'],
+      ['single_lane', 'Single-Lane Entry Portal'],
+      ['open_free_flow', 'Wide Open Free-Flow Bay']
+    ]
+  },
+  {
+    key: 'paidAccessMode',
+    label: 'Gate & Payment Control',
+    type: 'select',
+    options: [
+      ['automated_kiosk', 'Automated Kiosk + Barrier Arm'],
+      ['gated_booth', 'Attendant Booth + Barrier Arm'],
+      ['free_open', 'Free / Open Access (No Gate)']
+    ]
+  },
+  {
+    key: 'payBoothLocation',
+    label: 'Pay Booth Placement',
+    type: 'select',
+    options: [
+      ['none', 'Auto / Kiosk Only'],
+      ['interior_entry', 'Interior Entry Plaza'],
+      ['exterior_plaza', 'Exterior Gate Plaza'],
+      ['dual_interior_exterior', 'Dual Interior + Exterior Booths']
+    ]
+  },
+  {
+    key: 'payBoothLaneCount',
+    label: 'Pay Booth Gate Lanes',
+    type: 'range',
+    min: 1,
+    max: 4,
+    step: 1,
+    tooltip: 'Number of vehicle toll/gate lanes (wide lots support 2 to 4 lanes).'
+  },
+  { key: 'includeInteriorPayStation', label: 'Interior Card Pay Station', type: 'boolean' },
+  {
+    key: 'barrierMountSide',
+    label: 'Barrier Arm Mount Side',
+    type: 'select',
+    options: [
+      ['left', 'Left-Mounted Housing'],
+      ['right', 'Right-Mounted Housing']
+    ]
+  },
+  { key: 'includeClearanceBar', label: 'Suspended Clearance Bar', type: 'boolean' },
+  { key: 'includeEntranceBollards', label: 'Entrance Protective Bollards', type: 'boolean' },
+  { key: 'includePedestrianEntry', label: 'Dedicated Pedestrian Doorway', type: 'boolean' },
+  { key: 'includeRetailGround', label: 'Enclosed Ground Retail Bay', type: 'boolean' },
+
+  { group: 'Pedestrian Access', groupOrder: 6 },
+  { key: 'includeProtectedWalkways', label: 'Protected Pedestrian Walkways', type: 'boolean' },
+  { key: 'includeEmergencyExits', label: 'Emergency Exit Doors', type: 'boolean' },
+  { key: 'includePedestrianCrossings', label: 'Crosswalk Striping', type: 'boolean' },
+
+  { group: 'Elevators And Stairwells', groupOrder: 7 },
+  {
+    key: 'stairwellMode',
+    label: 'Stairwell Configuration',
+    type: 'select',
+    options: [
+      ['enclosed_concrete', 'Enclosed Concrete Stair Tower'],
+      ['open_industrial', 'Open Industrial Steel Stairs'],
+      ['external_attached', 'External Attached Stair Tower'],
+      ['dual_cores', 'Dual Opposite Stair Cores'],
+      ['none', 'No Stairwell']
+    ]
+  },
+  {
+    key: 'elevatorMode',
+    label: 'Elevator Core Readiness',
+    type: 'select',
+    options: [
+      ['ready_shaft', 'Concrete Elevator-Ready Shaft'],
+      ['glass_scenic', 'Scenic Glass Hoistway Shaft'],
+      ['freight_core', 'Heavy Freight Lift Shaft'],
+      ['none', 'No Elevator Shaft']
+    ]
+  },
+  {
+    key: 'coreCorner',
+    label: 'Vertical Core Corner',
+    type: 'select',
+    options: [
+      ['front_right', 'Front Right Corner'],
+      ['front_left', 'Front Left Corner'],
+      ['rear_right', 'Rear Right Corner'],
+      ['rear_left', 'Rear Left Corner']
+    ]
+  },
+
+  { group: 'Exterior Walls And Edges', groupOrder: 8 },
+  {
+    key: 'groundWallCoverage',
+    label: 'Ground Perimeter Walls',
+    type: 'select',
+    options: [
+      ['partial_retaining', 'Partial Retaining Walls'],
+      ['full_enclosed', 'Full Enclosed Ground Perimeter'],
+      ['open_pillars', 'Open Structural Pillars'],
+      ['retail_corner', 'Corner Retail + Retaining Wall']
+    ]
+  },
+  {
+    key: 'upperPerimeterStyle',
+    label: 'Upper Deck Barrier Style',
+    type: 'select',
+    options: [
+      ['concrete_spandrel', 'Concrete Spandrel Panels'],
+      ['cable_guardrail', 'Open Steel Cable Guardrails'],
+      ['louvered_screen', 'Architectural Louvered Screen'],
+      ['full_wall', 'Full Solid Wall With Vents']
+    ]
+  },
+  {
+    key: 'edgeNorth',
+    label: 'Rear (-Z) Edge Mode',
+    type: 'select',
+    options: [
+      ['open_perimeter', 'Standard Open Perimeter'],
+      ['partial_wall', 'Partial Perimeter Wall'],
+      ['full_wall', 'Full Exterior Wall'],
+      ['flush_attachment', 'Flush Attachment Edge'],
+      ['building_connection', 'Building Connection Edge'],
+      ['pedestrian_bridge', 'Pedestrian Bridge Edge'],
+      ['external_core', 'External Stair/Lift Edge']
+    ]
+  },
+  {
+    key: 'edgeSouth',
+    label: 'Front (+Z) Edge Mode',
+    type: 'select',
+    options: [
+      ['open_perimeter', 'Standard Open Perimeter'],
+      ['partial_wall', 'Partial Perimeter Wall'],
+      ['full_wall', 'Full Exterior Wall'],
+      ['flush_attachment', 'Flush Attachment Edge']
+    ]
+  },
+  {
+    key: 'edgeEast',
+    label: 'Right (+X) Edge Mode',
+    type: 'select',
+    options: [
+      ['open_perimeter', 'Standard Open Perimeter'],
+      ['partial_wall', 'Partial Perimeter Wall'],
+      ['full_wall', 'Full Exterior Wall'],
+      ['flush_attachment', 'Flush Attachment Edge'],
+      ['building_connection', 'Building Connection Edge'],
+      ['pedestrian_bridge', 'Pedestrian Bridge Edge'],
+      ['external_core', 'External Stair/Lift Edge']
+    ]
+  },
+  {
+    key: 'edgeWest',
+    label: 'Left (-X) Edge Mode',
+    type: 'select',
+    options: [
+      ['open_perimeter', 'Standard Open Perimeter'],
+      ['partial_wall', 'Partial Perimeter Wall'],
+      ['full_wall', 'Full Exterior Wall'],
+      ['flush_attachment', 'Flush Attachment Edge'],
+      ['building_connection', 'Building Connection Edge'],
+      ['pedestrian_bridge', 'Pedestrian Bridge Edge'],
+      ['external_core', 'External Stair/Lift Edge']
+    ]
+  },
+
+  { group: 'Rooftop Configuration', groupOrder: 9, defaultOpen: true },
+  {
+    key: 'rooftopMode',
+    label: 'Rooftop Mode',
+    type: 'select',
+    options: [
+      ['open_parking', 'Open Rooftop Parking'],
+      ['flying_vehicle', 'Flying Vehicle Landing Deck'],
+      ['restricted_utility', 'Restricted Utility Rooftop'],
+      ['closed', 'Closed Non-Public Roof'],
+      ['mixed', 'Mixed Parking & Utility Deck']
+    ]
+  },
+  { key: 'includeRoofSolar', label: 'Rooftop Solar Panel Canopy', type: 'boolean' },
+  { key: 'includeRoofUtilityFence', label: 'Fenced Utility Compound', type: 'boolean' },
+  { key: 'aerialPadCount', label: 'Aerial Landing Pads', type: 'range', min: 1, max: 4, step: 1 },
+  {
+    key: 'aerialPermitHook',
+    label: 'Aerial Access Permit Rule',
+    type: 'select',
+    options: [
+      ['aerial_parking_permit', 'Standard Aerial Parking Permit'],
+      ['commercial_flight_clearance', 'Commercial Flight Clearance'],
+      ['public_hover_access', 'Public Hover Access']
+    ]
+  },
+
+  { group: 'Utilities', groupOrder: 10 },
+  { key: 'utilityDensity', label: 'Utility Detail Density', type: 'range', min: 0, max: 1, step: 0.05 },
+  { key: 'includeFireSuppression', label: 'Fire Standpipes & Sprinklers', type: 'boolean' },
+  { key: 'includeDrainageRisers', label: 'Aligned Drainage Risers', type: 'boolean' },
+  { key: 'includeVentilationFans', label: 'Exhaust Ventilation Fans', type: 'boolean' },
+  { key: 'includeElectricalRoom', label: 'Electrical Switchgear Room', type: 'boolean' },
+
+  { group: 'Lighting', groupOrder: 11 },
+  {
+    key: 'lightingFixtureStyle',
+    label: 'Interior Light Fixtures',
+    type: 'select',
+    options: [
+      ['fluorescent_strip', 'Ceiling Fluorescent Strips'],
+      ['led_bar', 'Modern Linear Led Bars'],
+      ['industrial_pendant', 'Industrial Cage Pendants']
+    ]
+  },
+  { key: 'includeStairLighting', label: 'Stairwell & Lobby Lighting', type: 'boolean' },
+  { key: 'includeRooftopLights', label: 'Rooftop Light Masts', type: 'boolean' },
+  { key: 'includeExitSigns', label: 'Illuminated Exit Signs', type: 'boolean' },
+
+  { group: 'Signage And Artwork', groupOrder: 12 },
+  { key: 'rateText', label: 'Rate Board Text', type: 'text' },
+  { key: 'includeAdPosters', label: 'Wall Advertisement Slots', type: 'boolean' },
+  { key: 'includeFloorSigns', label: 'Level Identification Signs', type: 'boolean' },
+  { key: 'includeRooftopSign', label: 'Rooftop Identification Sign', type: 'boolean' },
+  { key: 'includeInteriorWayfinding', label: 'Interior Wayfinding & Zone Signs', type: 'boolean' },
+  { key: 'includeRoadMarkings', label: 'Road Stencils & Crosswalks', type: 'boolean' },
+  { key: 'includeTrafficSigns', label: 'Traffic & Speed Signs', type: 'boolean' },
+
+  { group: 'Environmental Details', groupOrder: 13 },
+  { key: 'detailDensity', label: 'Environmental Detail Density', type: 'range', min: 0, max: 1, step: 0.05 },
+  { key: 'includeWheelStops', label: 'Rubber Wheel Stops', type: 'boolean' },
+  { key: 'includeTrafficMirrors', label: 'Convex Corner Mirrors', type: 'boolean' },
+  { key: 'includeFloorStains', label: 'Oil & Weathering Floor Stains', type: 'boolean' },
+  { key: 'includeCombatCover', label: 'Barriers, Cones & Cover Props', type: 'boolean' },
+  { key: 'includeGameplayMarkers', label: 'Export Encounter & Patrol Markers', type: 'boolean' },
+
+  { group: 'Vehicle Population Preview', groupOrder: 14 },
+  {
+    key: 'previewOccupancy',
+    label: 'Builder Preview Occupancy',
+    type: 'select',
+    options: [
+      ['0', 'Empty (0%)'],
+      ['0.25', '25% Occupied'],
+      ['0.5', '50% Occupied'],
+      ['0.75', '75% Occupied'],
+      ['1', 'Fully Occupied (100%)']
+    ],
+    tooltip: 'Preview vehicles are visual only and are automatically stripped before .glb export.'
+  },
+  { key: 'previewVehicleSeed', label: 'Vehicle Mix Seed', type: 'range', min: 1, max: 9999, step: 1 },
+
+  { group: 'Experimental Building Connections', groupOrder: 15 },
+  {
+    key: 'experimentalConnectionsEnabled',
+    label: 'Enable Building Connections (Experimental)',
+    type: 'boolean',
+    tooltip: 'Disabled by default. Unmatched connections remain sealed with collision bulkheads.'
+  },
+  {
+    key: 'connectionEdge',
+    label: 'Connection Edge',
+    type: 'select',
+    options: [
+      ['east', 'Right (+X) Edge'],
+      ['west', 'Left (-X) Edge'],
+      ['north', 'Rear (-Z) Edge']
+    ]
+  },
+  { key: 'connectionFloorStart', label: 'First Connected Floor', type: 'range', min: 0, max: 7, step: 1 },
+  { key: 'connectionFloorEnd', label: 'Last Connected Floor', type: 'range', min: 0, max: 7, step: 1 },
+  { key: 'connectionOffset', label: 'Horizontal Offset', type: 'range', min: -10, max: 10, step: 0.5, unit: 'm' },
+  { key: 'connectionWidth', label: 'Doorway Width', type: 'range', min: 1.8, max: 6.0, step: 0.2, unit: 'm' },
+  { key: 'connectionHeight', label: 'Doorway Height', type: 'range', min: 2.2, max: 4.0, step: 0.1, unit: 'm' },
+  {
+    key: 'connectionDoorwayType',
+    label: 'Connection Doorway Type',
+    type: 'select',
+    options: [
+      ['double_glass_airlock', 'Double Glass Vestibule'],
+      ['fire_rated_corridor', 'Fire-Rated Corridor Portal'],
+      ['skybridge_portal', 'Enclosed Skybridge Portal']
+    ]
+  },
+  { key: 'connectionHasLobby', label: 'Include Connection Lobby', type: 'boolean' },
+  { key: 'connectionMatched', label: 'Matched Neighbor Building Present', type: 'boolean' },
+
+  { group: 'Metadata And Validation', groupOrder: 16 },
+  {
+    key: 'isolatedFloor',
+    label: 'Floor Isolation View',
+    type: 'range',
+    min: -1,
+    max: 8,
+    step: 1,
+    tooltip: 'Set -1 to view all levels, or 0..N to hide decks above the selected floor.'
+  },
+  { key: 'overlayParkingSpaces', label: 'Overlay: Parking Space Ids', type: 'boolean' },
+  { key: 'overlayDrivingLanes', label: 'Overlay: Driving Lanes & Ramps', type: 'boolean' },
+  { key: 'overlayFloorOpenings', label: 'Overlay: Floor Openings', type: 'boolean' },
+  { key: 'overlayCollisionBoxes', label: 'Overlay: Collision Geometry', type: 'boolean' },
+  { key: 'overlayClearance', label: 'Overlay: Vehicle Clearance', type: 'boolean' },
+  { key: 'overlayPedestrianRoutes', label: 'Overlay: Pedestrian & Elevator Anchors', type: 'boolean' },
+  { key: 'overlayBuildingConnections', label: 'Overlay: Connection Anchors', type: 'boolean' },
+  { key: 'overlayGameplayMarkers', label: 'Overlay: Encounter & Patrol Markers', type: 'boolean' }
+];
+
+const PARKING_GARAGE_PRESETS = [
+  {
+    id: 'downtown_concrete_parking_deck',
+    label: 'Downtown Concrete Parking Deck',
+    description: 'Functional multi-level concrete parking deck with side-mounted ramps, automated kiosk, and open rooftop parking.',
+    environmentTags: ['downtown', 'urban'],
+    params: {
+      width: 24,
+      depth: 18,
+      deckLevels: 4,
+      floorHeight: 3.8,
+      primaryColor: '#879099',
+      secondaryColor: '#b7c0c8',
+      accentColor: '#f2c14e',
+      signText: 'Central Parking Garage',
+      rampLayout: 'side_mounted',
+      rooftopMode: 'open_parking',
+      paidAccessMode: 'automated_kiosk',
+      entranceMode: 'split_entry_exit',
+      includeInteriorPayStation: true,
+      includeTrafficSigns: true,
+      includeRoadMarkings: true,
+      includeRetailGround: false
+    }
+  },
+  {
+    id: 'modern_commercial_parking_garage',
+    label: 'Modern Commercial Parking Garage',
+    description: 'Contemporary glass-core commercial deck with parallel dual ramps, multi-lane pay plaza, LED lighting, and EV charging bays.',
+    environmentTags: ['downtown', 'commercial', 'urban'],
+    params: {
+      width: 28,
+      depth: 20,
+      deckLevels: 5,
+      floorHeight: 3.9,
+      garageStyle: 'modern_commercial',
+      structuralSystem: 'precast_double_tee',
+      primaryColor: '#98a3ad',
+      secondaryColor: '#cfd8e0',
+      accentColor: '#22c55e',
+      signText: 'Metro Plaza Parking',
+      rampLayout: 'parallel_dual',
+      elevatorMode: 'glass_scenic',
+      upperPerimeterStyle: 'cable_guardrail',
+      lightingFixtureStyle: 'led_bar',
+      parkingLayoutStyle: 'double_loaded_island',
+      payBoothLocation: 'interior_entry',
+      payBoothLaneCount: 2,
+      evBayCount: 6,
+      familyBayCount: 2,
+      includeRideshareZone: true,
+      rooftopMode: 'mixed'
+    }
+  },
+  {
+    id: 'municipal_parking_garage',
+    label: 'Municipal Parking Garage',
+    description: 'Public city-operated garage with free open entry, clear wayfinding, and durable concrete stairs.',
+    environmentTags: ['civic', 'urban', 'downtown'],
+    params: {
+      width: 26,
+      depth: 19,
+      deckLevels: 4,
+      floorHeight: 3.8,
+      garageStyle: 'municipal_civic',
+      primaryColor: '#7c8791',
+      secondaryColor: '#aeb7c0',
+      accentColor: '#3b82f6',
+      signText: 'Municipal Lot 4',
+      paidAccessMode: 'free_open',
+      entranceMode: 'combined_two_way',
+      stairwellMode: 'dual_cores',
+      rooftopMode: 'open_parking',
+      rateText: 'Free Public Parking'
+    }
+  },
+  {
+    id: 'modern_hospital_transit_garage',
+    label: 'Solar-Topped Medical / Transit Garage',
+    description: 'High-capacity hospital and transit parking structure with rooftop solar canopy and extra accessible bays.',
+    environmentTags: ['medical', 'transit', 'downtown'],
+    params: {
+      width: 28,
+      depth: 20,
+      deckLevels: 5,
+      floorHeight: 4.0,
+      garageStyle: 'modern_commercial',
+      primaryColor: '#a8b2bc',
+      secondaryColor: '#d4dce3',
+      accentColor: '#22c55e',
+      signText: 'Medical Center Parking',
+      rampLayout: 'alternating_switchback',
+      accessibleRatio: 0.16,
+      elevatorMode: 'glass_scenic',
+      includeRoofSolar: true,
+      rooftopMode: 'mixed',
+      paidAccessMode: 'gated_booth',
+      payBoothLocation: 'exterior_plaza',
+      payBoothLaneCount: 2,
+      familyBayCount: 2,
+      includeRideshareZone: true
+    }
+  },
+  {
+    id: 'compact_urban_parking_structure',
+    label: 'Mixed-Use Urban Parking Deck',
+    description: 'Compact urban parking deck with an enclosed ground-floor retail bay and automated barrier control.',
+    environmentTags: ['urban', 'downtown'],
+    params: {
+      width: 22,
+      depth: 17,
+      deckLevels: 3,
+      floorHeight: 3.8,
+      includeRetailGround: true,
+      groundWallCoverage: 'retail_corner',
+      primaryColor: '#75808a',
+      accentColor: '#e07a32',
+      signText: 'Market Street Parking',
+      lotWidth: 30,
+      lotDepth: 25,
+      rooftopMode: 'open_parking'
+    }
+  },
+  {
+    id: 'residential_parking_garage',
+    label: 'Residential Parking Garage',
+    description: 'Neighborhood apartment parking structure with gated resident access, louvers, and closed utility roof.',
+    environmentTags: ['urban', 'suburban'],
+    params: {
+      width: 22,
+      depth: 17,
+      deckLevels: 3,
+      floorHeight: 3.6,
+      primaryColor: '#9c968b',
+      secondaryColor: '#c7bfb2',
+      accentColor: '#d97706',
+      signText: 'Harborview Resident Deck',
+      groundWallCoverage: 'full_enclosed',
+      upperPerimeterStyle: 'louvered_screen',
+      paidAccessMode: 'gated_booth',
+      rooftopMode: 'closed',
+      includeAdPosters: false,
+      rateText: 'Resident Permit Only'
+    }
+  },
+  {
+    id: 'industrial_high_clearance_garage',
+    label: 'Industrial High-Clearance Garage',
+    description: 'Heavy steel-composite service structure with 4.8m floor height for vans, trucks, and utility fleets.',
+    environmentTags: ['industrial', 'service'],
+    params: {
+      width: 30,
+      depth: 22,
+      deckLevels: 3,
+      floorHeight: 4.8,
+      entranceClearance: 4.0,
+      rampClearance: 3.9,
+      rampWidth: 5.4,
+      rampInclineDeg: 7.0,
+      laneWidth: 7.0,
+      stallWidth: 3.2,
+      stallLength: 6.4,
+      garageStyle: 'industrial_heavy',
+      structuralSystem: 'steel_composite',
+      exteriorMaterial: 'industrial_steel',
+      primaryColor: '#5d6770',
+      secondaryColor: '#3f4852',
+      accentColor: '#f59e0b',
+      signText: 'Eastside Fleet Garage',
+      stairwellMode: 'open_industrial',
+      elevatorMode: 'freight_core',
+      lightingFixtureStyle: 'industrial_pendant',
+      rooftopMode: 'restricted_utility'
+    }
+  },
+  {
+    id: 'high_rise_parking_podium',
+    label: 'High-Rise Parking Podium',
+    description: 'Tall 7-level downtown parking podium with exterior connection readiness and dual stair/lift cores.',
+    environmentTags: ['downtown', 'superhero_city'],
+    params: {
+      width: 32,
+      depth: 22,
+      deckLevels: 7,
+      floorHeight: 3.8,
+      garageStyle: 'modern_commercial',
+      primaryColor: '#6f7b88',
+      secondaryColor: '#9fb0bf',
+      accentColor: '#00a8e8',
+      signText: 'Apex Tower Podium',
+      rampLayout: 'parallel_dual',
+      stairwellMode: 'dual_cores',
+      elevatorMode: 'ready_shaft',
+      includeRetailGround: true,
+      groundWallCoverage: 'retail_corner',
+      rooftopMode: 'restricted_utility',
+      parkingLayoutStyle: 'double_loaded_island',
+      payBoothLocation: 'exterior_plaza',
+      payBoothLaneCount: 3,
+      vipBayCount: 4,
+      deliveryBayCount: 1,
+      includeRideshareZone: true
+    }
+  },
+  {
+    id: 'mixed_ground_aerial_garage',
+    label: 'Mixed Ground And Aerial Parking Garage',
+    description: 'Conventional multi-level street garage topped with an open aerial vehicle landing deck.',
+    environmentTags: ['superhero_city', 'downtown'],
+    params: {
+      width: 28,
+      depth: 20,
+      deckLevels: 4,
+      floorHeight: 4.0,
+      garageStyle: 'aerial_skyport',
+      primaryColor: '#7c8a99',
+      secondaryColor: '#b9c6d4',
+      accentColor: '#38bdf8',
+      signText: 'Paragon Auto & Sky Deck',
+      rooftopMode: 'flying_vehicle',
+      aerialPadCount: 2,
+      includeRooftopSign: true,
+      elevatorMode: 'glass_scenic'
+    }
+  },
+  {
+    id: 'dedicated_aerial_parking_facility',
+    label: 'Dedicated Aerial Parking Facility',
+    description: 'High-clearance skyport structure engineered for flying vehicles with multi-pad rooftop flight deck.',
+    environmentTags: ['superhero_city', 'transit'],
+    params: {
+      width: 30,
+      depth: 22,
+      deckLevels: 4,
+      floorHeight: 4.6,
+      entranceClearance: 3.8,
+      rampClearance: 3.7,
+      garageStyle: 'aerial_skyport',
+      structuralSystem: 'steel_composite',
+      primaryColor: '#485869',
+      secondaryColor: '#8ea2b8',
+      accentColor: '#06b6d4',
+      signText: 'Atlas Skyport Parking',
+      rooftopMode: 'flying_vehicle',
+      aerialPadCount: 4,
+      aerialPermitHook: 'commercial_flight_clearance',
+      upperPerimeterStyle: 'cable_guardrail',
+      includeRooftopSign: true,
+      lightingFixtureStyle: 'led_bar'
+    }
+  },
+  {
+    id: 'retro_spiral_ramp_garage',
+    label: '1970s Brutalist City Garage',
+    description: 'Weathered 1970s brutalist parking deck with continuous helical spiral ramp tower.',
+    environmentTags: ['retro', 'downtown'],
+    params: {
+      width: 24,
+      depth: 18,
+      deckLevels: 4,
+      floorHeight: 3.7,
+      architecturalEra: '1960s_1970s',
+      garageStyle: 'brutalist_ribbed',
+      primaryColor: '#918c82',
+      secondaryColor: '#736f67',
+      accentColor: '#d98a2b',
+      signText: 'Municipal Garage B',
+      rampLayout: 'spiral',
+      rampWidth: 4.8,
+      rampInclineDeg: 8.5,
+      spiralCoreRadius: 2.8,
+      lotWidth: 48,
+      lotDepth: 30,
+      rooftopMode: 'open_parking'
+    }
+  },
+  {
+    id: 'underground_parking_facility',
+    label: 'Subsurface Plaza Parking Bunker',
+    description: 'Ground-entry enclosed bunker garage modeled after subterranean transit decks with heavy retaining walls.',
+    environmentTags: ['urban', 'downtown', 'civic'],
+    params: {
+      width: 26,
+      depth: 18,
+      deckLevels: 3,
+      floorHeight: 3.9,
+      garageStyle: 'brutalist_ribbed',
+      primaryColor: '#697078',
+      secondaryColor: '#969ea6',
+      accentColor: '#eab308',
+      signText: 'Sub-Level Plaza Garage',
+      groundWallCoverage: 'full_enclosed',
+      upperPerimeterStyle: 'full_wall',
+      rooftopMode: 'closed',
+      includeElectricalRoom: true,
+      includeVentilationFans: true
+    }
+  }
+];
+
+  // --- Module: families/parking-garage/layout-solver.js ---
+function degToRad(deg) {
+  return (Number(deg) * Math.PI) / 180;
+}
+
+function radToDeg(rad) {
+  return (Number(rad) * 180) / Math.PI;
+}
+
+function obbAxes(cx, cz, width, length, rotY) {
+  const c = Math.cos(rotY || 0);
+  const s = Math.sin(rotY || 0);
+  return {
+    cx,
+    cz,
+    ux: c,
+    uz: -s,
+    vx: s,
+    vz: c,
+    hw: width * 0.5,
+    hl: length * 0.5
+  };
+}
+
+function obbOverlaps(a, b, pad = 0.04) {
+  const dx = b.cx - a.cx;
+  const dz = b.cz - a.cz;
+  const axes = [
+    [a.ux, a.uz],
+    [a.vx, a.vz],
+    [b.ux, b.uz],
+    [b.vx, b.vz]
+  ];
+  for (const [ax, az] of axes) {
+    const dist = Math.abs(dx * ax + dz * az);
+    const projA = a.hw * Math.abs(a.ux * ax + a.uz * az) + a.hl * Math.abs(a.vx * ax + a.vz * az);
+    const projB = b.hw * Math.abs(b.ux * ax + b.uz * az) + b.hl * Math.abs(b.vx * ax + b.vz * az);
+    if (dist >= projA + projB - pad) return false;
+  }
+  return true;
+}
+
+function boxOverlaps2D(a, b, pad = 0.05) {
+  return (
+    a.minX < b.maxX - pad &&
+    a.maxX > b.minX + pad &&
+    a.minZ < b.maxZ - pad &&
+    a.maxZ > b.minZ + pad
+  );
+}
+
+function subtractRectangles(baseRect, cutouts) {
+  let pieces = [{ ...baseRect }];
+  for (const hole of cutouts) {
+    if (!hole || hole.maxX <= hole.minX || hole.maxZ <= hole.minZ) continue;
+    const next = [];
+    for (const p of pieces) {
+      const lx = Math.max(p.minX, Math.min(p.maxX, hole.minX));
+      const rx = Math.max(p.minX, Math.min(p.maxX, hole.maxX));
+      const fz = Math.max(p.minZ, Math.min(p.maxZ, hole.minZ));
+      const bz = Math.max(p.minZ, Math.min(p.maxZ, hole.maxZ));
+      if (rx <= lx + 0.01 || bz <= fz + 0.01) {
+        next.push(p);
+        continue;
+      }
+      if (lx - p.minX > 0.04) next.push({ minX: p.minX, maxX: lx, minZ: p.minZ, maxZ: p.maxZ });
+      if (p.maxX - rx > 0.04) next.push({ minX: rx, maxX: p.maxX, minZ: p.minZ, maxZ: p.maxZ });
+      if (fz - p.minZ > 0.04) next.push({ minX: lx, maxX: rx, minZ: p.minZ, maxZ: fz });
+      if (p.maxZ - bz > 0.04) next.push({ minX: lx, maxX: rx, minZ: bz, maxZ: p.maxZ });
+    }
+    pieces = next;
+  }
+  return pieces;
+}
+
+function makeCenteredBox(cx, cz, bottomY, width, depth, height) {
+  return [
+    roundNum(cx - width * 0.5, 4),
+    roundNum(bottomY, 4),
+    roundNum(cz - depth * 0.5, 4),
+    roundNum(cx + width * 0.5, 4),
+    roundNum(bottomY + height, 4),
+    roundNum(cz + depth * 0.5, 4)
+  ];
+}
+
+function makeMinMaxBox(minX, minY, minZ, maxX, maxY, maxZ) {
+  return [
+    roundNum(Math.min(minX, maxX), 4),
+    roundNum(Math.min(minY, maxY), 4),
+    roundNum(Math.min(minZ, maxZ), 4),
+    roundNum(Math.max(minX, maxX), 4),
+    roundNum(Math.max(minY, maxY), 4),
+    roundNum(Math.max(minZ, maxZ), 4)
+  ];
+}
+
+function resolveCorePosition(corner, w, d, coreW, coreD, edgeModes) {
+  const flushN = edgeModes.north === 'flush_attachment';
+  const flushS = edgeModes.south === 'flush_attachment';
+  const flushE = edgeModes.east === 'flush_attachment';
+  const flushW = edgeModes.west === 'flush_attachment';
+  const isLeft = corner === 'front_left' || corner === 'rear_left';
+  const isRear = corner === 'rear_left' || corner === 'rear_right';
+  const padX = isLeft ? (flushW ? 0 : -0.1) : (flushE ? 0 : 0.1);
+  const padZ = isRear ? (flushN ? 0 : -0.1) : (flushS ? 0 : 0.1);
+  const cx = isLeft ? -w * 0.5 + coreW * 0.5 + padX : w * 0.5 - coreW * 0.5 + padX;
+  const cz = isRear ? -d * 0.5 + coreD * 0.5 + padZ : d * 0.5 - coreD * 0.5 + padZ;
+  return { cx: roundNum(cx, 3), cz: roundNum(cz, 3), isLeft, isRear };
+}
+
+function buildRampSegmentData(spec, slabThickness, rampClearance, floorHeight) {
+  const {
+    id,
+    fromFloor,
+    toFloor,
+    startX,
+    startZ,
+    endX,
+    endZ,
+    yStart,
+    yEnd,
+    width,
+    guardrails,
+    isSplit = false
+  } = spec;
+
+  const dx = endX - startX;
+  const dz = endZ - startZ;
+  const horizLen = Math.hypot(dx, dz);
+  const rise = yEnd - yStart;
+  const slopeAngle = Math.atan2(rise, Math.max(0.01, horizLen));
+  const inclineDeg = roundNum(radToDeg(slopeAngle), 2);
+  const yaw = Math.atan2(dx, dz);
+
+  const steps = Math.max(8, Math.ceil(Math.abs(rise) / 0.13));
+  const collisionBoxes = [];
+  for (let i = 0; i < steps; i++) {
+    const t0 = i / steps;
+    const t1 = (i + 1) / steps;
+    const tm = (t0 + t1) * 0.5;
+    const stepTop = yStart + t1 * rise;
+    const stepBot = Math.max(0, stepTop - slabThickness);
+    const sx0 = startX + t0 * dx;
+    const sz0 = startZ + t0 * dz;
+    const sx1 = startX + t1 * dx;
+    const sz1 = startZ + t1 * dz;
+    const absCos = Math.abs(Math.cos(yaw));
+    const absSin = Math.abs(Math.sin(yaw));
+    const segLen = horizLen / steps + 0.04;
+    const halfSpanX = (width * absCos + segLen * absSin) * 0.5;
+    const halfSpanZ = (width * absSin + segLen * absCos) * 0.5;
+    const cx = (sx0 + sx1) * 0.5;
+    const cz = (sz0 + sz1) * 0.5;
+    collisionBoxes.push(makeMinMaxBox(
+      cx - halfSpanX,
+      stepBot,
+      cz - halfSpanZ,
+      cx + halfSpanX,
+      stepTop,
+      cz + halfSpanZ
+    ));
+
+    if (guardrails && (i % 2 === 0 || i === steps - 1)) {
+      const railH = 0.95;
+      const nx = Math.cos(yaw);
+      const nz = -Math.sin(yaw);
+      for (const side of [-1, 1]) {
+        const rx = cx + nx * side * (width * 0.5 - 0.1);
+        const rz = cz + nz * side * (width * 0.5 - 0.1);
+        const railR = 0.1;
+        collisionBoxes.push(makeCenteredBox(rx, rz, stepTop, railR * 2, railR * 2, railH));
+      }
+    }
+    void tm;
+  }
+
+  // Ramp opening bounds in upper floor slab
+  const usableRise = Math.max(0.1, Math.abs(rise));
+  const openStartT = clamp(1 - (slabThickness + rampClearance) / usableRise, 0, 0.9);
+  const ux = dx / Math.max(0.01, horizLen);
+  const uz = dz / Math.max(0.01, horizLen);
+  const ox0 = startX + openStartT * dx - ux * 0.14;
+  const oz0 = startZ + openStartT * dz - uz * 0.14;
+  const absCos = Math.abs(Math.cos(yaw));
+  const absSin = Math.abs(Math.sin(yaw));
+  const padW = width * 0.5 + 0.02;
+  const minOX = Math.min(ox0, endX) - padW * absCos;
+  const maxOX = Math.max(ox0, endX) + padW * absCos;
+  const minOZ = Math.min(oz0, endZ) - padW * absSin;
+  const maxOZ = Math.max(oz0, endZ) + padW * absSin;
+
+  const fullMinX = Math.min(startX, endX) - (padW * absCos + 0.35 * absSin);
+  const fullMaxX = Math.max(startX, endX) + (padW * absCos + 0.35 * absSin);
+  const fullMinZ = Math.min(startZ, endZ) - (padW * absSin + 0.35 * absCos);
+  const fullMaxZ = Math.max(startZ, endZ) + (padW * absSin + 0.35 * absCos);
+
+  const actualClearance = floorHeight - slabThickness;
+  return {
+    id,
+    fromFloor,
+    toFloor,
+    start: [roundNum(startX, 3), roundNum(yStart, 3), roundNum(startZ, 3)],
+    end: [roundNum(endX, 3), roundNum(yEnd, 3), roundNum(endZ, 3)],
+    horizLen: roundNum(horizLen, 3),
+    rise: roundNum(rise, 3),
+    inclineDeg,
+    yaw: roundNum(yaw, 4),
+    width: roundNum(width, 3),
+    guardrails,
+    isSplit,
+    actualClearance: roundNum(actualClearance, 3),
+    openingRect: {
+      minX: roundNum(minOX, 3),
+      maxX: roundNum(maxOX, 3),
+      minZ: roundNum(minOZ, 3),
+      maxZ: roundNum(maxOZ, 3)
+    },
+    footprintRect: {
+      minX: roundNum(fullMinX, 3),
+      maxX: roundNum(fullMaxX, 3),
+      minZ: roundNum(fullMinZ, 3),
+      maxZ: roundNum(fullMaxZ, 3)
+    },
+    collisionBoxes
+  };
+}
+
+function evaluateSpiralElevation(u, spec) {
+  const { maxVehFloor, groundTop, floorH, landingSubdivs, subdivsPerTurn } = spec;
+  const halfFlat = landingSubdivs / (2 * subdivsPerTurn);
+  const clampedU = clamp(u, 0, maxVehFloor);
+  const nearestF = Math.round(clampedU);
+  if (Math.abs(clampedU - nearestF) <= halfFlat) {
+    return groundTop + nearestF * floorH;
+  }
+  const f0 = clamp(Math.floor(clampedU), 0, Math.max(0, maxVehFloor - 1));
+  const uStart = f0 + halfFlat;
+  const uEnd = f0 + 1 - halfFlat;
+  const t = clamp((clampedU - uStart) / Math.max(1e-5, uEnd - uStart), 0, 1);
+  const ease = 0.1;
+  const kScale = 1 / (1 - ease);
+  let s;
+  if (t < ease) {
+    s = 0.5 * kScale * ((t * t) / ease);
+  } else if (t <= 1 - ease) {
+    s = kScale * (t - 0.5 * ease);
+  } else {
+    const rem = 1 - t;
+    s = 1 - 0.5 * kScale * ((rem * rem) / ease);
+  }
+  return groundTop + (f0 + s) * floorH;
+}
+
+function buildSpiralRamps(cfg, levels, maxVehFloor, groundTop, floorH, slabThickness, rampClearance, w, d) {
+  const subdivsPerTurn = 60;
+  const landingSubdivs = 8;
+  const halfFlatSteps = Math.floor(landingSubdivs / 2);
+  const halfFlatU = landingSubdivs / (2 * subdivsPerTurn);
+  const stepAngle = (Math.PI * 2) / subdivsPerTurn;
+  const landingHalfAngle = halfFlatSteps * stepAngle;
+  const dir = cfg.rampDirection === 'clockwise' ? 1 : -1;
+
+  const roadWidth = clamp(Number(cfg.rampWidth) || 4.8, 4.2, 6.4);
+  const innerCurbW = 0.28;
+  const outerWallT = 0.34;
+  const totalAnnulusW = roadWidth + innerCurbW + outerWallT;
+
+  // Expand inner radius when floor height or target gradient requires a wider helix
+  const targetDeg = clamp(Number(cfg.rampInclineDeg) || 8.5, 5.5, 10.5);
+  const climbSpanRad = Math.PI * 2 - 2 * landingHalfAngle;
+  const minMidRBySlope = (floorH * 1.111) / (climbSpanRad * Math.tan(degToRad(targetDeg)));
+  const minInnerRHard = Math.max(2.6, (floorH * 1.111) / (climbSpanRad * Math.tan(degToRad(14.5))));
+  const reqCoreR = clamp(Number(cfg.spiralCoreRadius) || 2.8, 2.2, 6.0);
+
+  const innerR = roundNum(Math.max(reqCoreR, minInnerRHard, minMidRBySlope - innerCurbW - roadWidth * 0.5), 3);
+  const roadInnerR = roundNum(innerR + innerCurbW, 3);
+  const roadOuterR = roundNum(roadInnerR + roadWidth, 3);
+  const outerR = roundNum(roadOuterR + outerWallT, 3);
+  const midR = roundNum((roadInnerR + roadOuterR) * 0.5, 3);
+
+  const connectorGap = 1.1;
+  const cx = roundNum(-w * 0.5 - outerR - connectorGap, 3);
+  const cz = 0;
+  const bridgeHalfZ = roundNum(roadOuterR * Math.sin(landingHalfAngle), 3);
+  const roofY = groundTop + (levels - 1) * floorH;
+
+  const evalSpec = { maxVehFloor, groundTop, floorH, landingSubdivs, subdivsPerTurn };
+  const kStart = -halfFlatSteps;
+  const kEnd = maxVehFloor * subdivsPerTurn + halfFlatSteps;
+
+  const centerlineSamples = [];
+  let maxCenterInclineDeg = 0;
+  for (let k = kStart; k <= kEnd; k++) {
+    const u = k / subdivsPerTurn;
+    const theta = dir * u * Math.PI * 2;
+    const y = evaluateSpiralElevation(u, evalSpec);
+    const epsU = 0.002;
+    const yNext = evaluateSpiralElevation(Math.min(maxVehFloor, u + epsU), evalSpec);
+    const yPrev = evaluateSpiralElevation(Math.max(0, u - epsU), evalSpec);
+    const duSpan = (Math.min(maxVehFloor, u + epsU) - Math.max(0, u - epsU));
+    const ds = Math.max(0.01, duSpan * Math.PI * 2 * midR);
+    const dyDs = duSpan > 0 ? (yNext - yPrev) / ds : 0;
+    const gradeDeg = roundNum(radToDeg(Math.atan2(Math.abs(dyDs), 1)), 2);
+    if (gradeDeg > maxCenterInclineDeg) maxCenterInclineDeg = gradeDeg;
+
+    const tx = -dir * Math.sin(theta);
+    const tz = dir * Math.cos(theta);
+    const tNorm = Math.hypot(tx, dyDs, tz) || 1;
+    centerlineSamples.push({
+      step: k,
+      turn: roundNum(u, 4),
+      angleRad: roundNum(theta, 4),
+      positionMeters: [roundNum(cx + Math.cos(theta) * midR, 3), roundNum(y, 3), roundNum(cz + Math.sin(theta) * midR, 3)],
+      tangent: [roundNum(tx / tNorm, 4), roundNum(dyDs / tNorm, 4), roundNum(tz / tNorm, 4)],
+      gradeDeg
+    });
+  }
+
+  const floorConnections = [];
+  for (let f = 0; f <= maxVehFloor; f++) {
+    const fy = roundNum(groundTop + f * floorH, 3);
+    floorConnections.push({
+      floor: f,
+      bridgeEntryMeters: [roundNum(-w * 0.5, 3), fy, cz],
+      spiralNodeMeters: [roundNum(cx + midR, 3), fy, cz],
+      clearWidthMeters: roundNum(bridgeHalfZ * 2, 3),
+      clearHeightMeters: roundNum(floorH - slabThickness, 3)
+    });
+  }
+
+  // Spiral collision geometry
+  const collisionBoxes = [];
+  const radRings = 4;
+  const tileHalf = clamp(((roadOuterR - roadInnerR) / radRings) * 0.62, 0.56, 0.72);
+  const rSpanMin = roadInnerR + tileHalf + 0.04;
+  const rSpanMax = roadOuterR - tileHalf - 0.04;
+  for (let k = kStart; k < kEnd; k++) {
+    const uMid = (k + 0.5) / subdivsPerTurn;
+    const thetaMid = dir * uMid * Math.PI * 2;
+    const yMid = evaluateSpiralElevation(uMid, evalSpec);
+    const yBot = Math.max(0, yMid - slabThickness);
+    for (let jr = 0; jr < radRings; jr++) {
+      const r = rSpanMin + (jr / Math.max(1, radRings - 1)) * (rSpanMax - rSpanMin);
+      const px = cx + Math.cos(thetaMid) * r;
+      const pz = cz + Math.sin(thetaMid) * r;
+      collisionBoxes.push(makeMinMaxBox(
+        px - tileHalf,
+        yBot,
+        pz - tileHalf,
+        px + tileHalf,
+        yMid,
+        pz + tileHalf
+      ));
+    }
+
+    // Outer barrier collision along climbing arcs only (interrupted at floor bridges)
+    const nearestF = Math.round(uMid);
+    const inBridgeOpening = nearestF >= 0 && nearestF <= maxVehFloor && Math.abs(uMid - nearestF) <= halfFlatU + 0.002;
+    if (!inBridgeOpening) {
+      const br = roadOuterR + outerWallT * 0.5;
+      const bx = cx + Math.cos(thetaMid) * br;
+      const bz = cz + Math.sin(thetaMid) * br;
+      const wallHalf = outerWallT * 0.45;
+      collisionBoxes.push(makeMinMaxBox(
+        bx - wallHalf,
+        yMid,
+        bz - wallHalf,
+        bx + wallHalf,
+        yMid + 1.02,
+        bz + wallHalf
+      ));
+    }
+  }
+
+  // Cylindrical central core collision prism stack
+  const coreColR = Math.max(0.8, innerR - 0.06);
+  const coreH = roofY + 1.6;
+  collisionBoxes.push(makeCenteredBox(cx, cz, 0, coreColR * 1.84, coreColR * 0.76, coreH));
+  collisionBoxes.push(makeCenteredBox(cx, cz, 0, coreColR * 0.76, coreColR * 1.84, coreH));
+  collisionBoxes.push(makeCenteredBox(cx, cz, 0, coreColR * 1.4, coreColR * 1.4, coreH));
+
+  // Floor bridges and parapets
+  for (let f = 0; f <= maxVehFloor; f++) {
+    const fy = roundNum(groundTop + f * floorH, 3);
+    const bMinX = cx + roadOuterR - 0.65;
+    const bMaxX = -w * 0.5 + 0.3;
+    collisionBoxes.push(makeMinMaxBox(
+      bMinX,
+      Math.max(0, fy - slabThickness),
+      cz - bridgeHalfZ,
+      bMaxX,
+      fy,
+      cz + bridgeHalfZ
+    ));
+    const paraMinX = cx + outerR * Math.cos(landingHalfAngle);
+    for (const sideSign of [-1, 1]) {
+      const pMinZ = sideSign < 0 ? cz - bridgeHalfZ - outerWallT - 0.02 : cz + bridgeHalfZ + 0.02;
+      const pMaxZ = sideSign < 0 ? cz - bridgeHalfZ - 0.02 : cz + bridgeHalfZ + outerWallT + 0.02;
+      collisionBoxes.push(makeMinMaxBox(paraMinX, fy, pMinZ, -w * 0.5, fy + 1.04, pMaxZ));
+    }
+  }
+
+  // Terminal end-stop walls
+  for (const endK of [kStart, kEnd]) {
+    const uEnd = endK / subdivsPerTurn;
+    const thEnd = dir * uEnd * Math.PI * 2;
+    const yEnd = evaluateSpiralElevation(uEnd, evalSpec);
+    for (let jr = 0; jr < 4; jr++) {
+      const r = roadInnerR + ((jr + 0.5) / 4) * roadWidth;
+      const sx = cx + Math.cos(thEnd) * r;
+      const sz = cz + Math.sin(thEnd) * r;
+      collisionBoxes.push(makeCenteredBox(sx, sz, yEnd, 0.55, 0.55, 1.04));
+    }
+  }
+
+  const towerFootprint = {
+    cx,
+    cz,
+    innerR,
+    roadInnerR,
+    roadOuterR,
+    outerR,
+    midR,
+    roadWidth: roundNum(roadWidth, 3),
+    innerCurbW,
+    outerWallT,
+    connectorGap,
+    dir,
+    subdivsPerTurn,
+    landingSubdivs,
+    landingHalfAngle: roundNum(landingHalfAngle, 4),
+    bridgeHalfZ,
+    maxVehFloor,
+    groundTop,
+    floorH,
+    slabThickness,
+    clearHeadroomMeters: roundNum(floorH - slabThickness, 3),
+    maxCenterInclineDeg: roundNum(maxCenterInclineDeg, 2),
+    floorConnections,
+    centerlineSamples
+  };
+
+  const ramps = [];
+  const footprintRect = { minX: cx - outerR, maxX: -w * 0.5, minZ: cz - outerR, maxZ: cz + outerR };
+  for (let f = 0; f < maxVehFloor; f++) {
+    const y0 = roundNum(groundTop + f * floorH, 3);
+    const y1 = roundNum(groundTop + (f + 1) * floorH, 3);
+    ramps.push({
+      id: `ramp_spiral_${f}`,
+      kind: 'spiral_helix',
+      isSpiral: true,
+      fromFloor: f,
+      toFloor: f + 1,
+      start: [roundNum(cx + midR, 3), y0, cz],
+      end: [roundNum(cx + midR, 3), y1, cz],
+      horizLen: roundNum(climbSpanRad * midR, 3),
+      rise: roundNum(y1 - y0, 3),
+      inclineDeg: roundNum(radToDeg(Math.atan2(y1 - y0, climbSpanRad * midR)), 2),
+      yaw: dir < 0 ? 0 : Math.PI,
+      width: roadWidth,
+      guardrails: true,
+      openingRect: null,
+      footprintRect,
+      collisionBoxes: f === 0 ? collisionBoxes : []
+    });
+  }
+
+  return { ramps, towerFootprint };
+}
+
+function buildStairwellData(id, cx, cz, levels, groundTop, floorH, slabThickness, enclosed, isExternal, doorFace, roofCapY = null) {
+  const coreW = 3.2;
+  const coreD = 5.2;
+  const halfW = coreW * 0.5;
+  const halfD = coreD * 0.5;
+  const wallT = 0.18;
+  const topRoofY = groundTop + (levels - 1) * floorH;
+  const roofCappedUnderSlab = roofCapY !== null;
+  const towerTopY = roofCappedUnderSlab ? roundNum(roofCapY, 3) : roundNum(topRoofY + (enclosed ? 3.1 : 1.3), 3);
+
+  const flights = [];
+  const landings = [];
+  const collisionBoxes = [];
+
+  // Two flights per floor: lower half goes -Z -> +Z on left (-X) lane, upper half returns +Z -> -Z on right (+X) lane
+  const laneW = (coreW - wallT * 2 - 0.16) * 0.5;
+  const leftX = cx - laneW * 0.5 - 0.06;
+  const rightX = cx + laneW * 0.5 + 0.06;
+  const landingD = 1.45;
+  const runZ = coreD - landingD * 2 - wallT * 2;
+  const zNear = cz + halfD - wallT - landingD;
+  const zFar = cz - halfD + wallT + landingD;
+
+  // Entry threshold on front (+Z) or side
+  for (let f = 0; f < levels - 1; f++) {
+    const y0 = groundTop + f * floorH;
+    const yMid = y0 + floorH * 0.5;
+    const y1 = y0 + floorH;
+
+    // Floor landing at entry (+Z end of core)
+    landings.push({
+      id: `${id}_landing_${f}`,
+      floor: f,
+      cx,
+      cz: cz + halfD - wallT - landingD * 0.5,
+      width: coreW - wallT * 2,
+      depth: landingD,
+      yTop: roundNum(y0, 3)
+    });
+
+    // Mid-level turnaround landing (-Z end of core)
+    landings.push({
+      id: `${id}_mid_${f}`,
+      floor: f + 0.5,
+      cx,
+      cz: cz - halfD + wallT + landingD * 0.5,
+      width: coreW - wallT * 2,
+      depth: landingD,
+      yTop: roundNum(yMid, 3)
+    });
+    collisionBoxes.push(makeCenteredBox(
+      cx,
+      cz - halfD + wallT + landingD * 0.5,
+      yMid - 0.16,
+      coreW - wallT * 2,
+      landingD,
+      0.16
+    ));
+
+    // Floor landing plate inside core on elevated decks (connects stair exit to doorway)
+    if (f > 0) {
+      collisionBoxes.push(makeCenteredBox(
+        cx,
+        cz + halfD - wallT - landingD * 0.5,
+        y0 - 0.16,
+        coreW - wallT * 2,
+        landingD,
+        0.16
+      ));
+    }
+
+    const stepsHalf = Math.max(8, Math.ceil((floorH * 0.5) / 0.175));
+    const stepRise = (floorH * 0.5) / stepsHalf;
+    const stepRun = runZ / stepsHalf;
+
+    // Flight A: up from zNear -> zFar along leftX
+    const treadsA = [];
+    for (let s = 0; s < stepsHalf; s++) {
+      const ty = y0 + (s + 1) * stepRise;
+      const tz = zNear - (s + 0.5) * stepRun;
+      treadsA.push({ x: roundNum(leftX, 3), yTop: roundNum(ty, 3), z: roundNum(tz, 3), w: laneW, d: stepRun + 0.03, h: stepRise });
+      collisionBoxes.push(makeCenteredBox(leftX, tz, ty - 0.14, laneW, stepRun + 0.03, 0.14));
+    }
+    flights.push({ id: `${id}_f${f}_a`, floor: f, x: leftX, y0, y1: yMid, startZ: zNear, endZ: zFar, treads: treadsA });
+
+    // Flight B: up from zFar -> zNear along rightX
+    const treadsB = [];
+    for (let s = 0; s < stepsHalf; s++) {
+      const ty = yMid + (s + 1) * stepRise;
+      const tz = zFar + (s + 0.5) * stepRun;
+      treadsB.push({ x: roundNum(rightX, 3), yTop: roundNum(ty, 3), z: roundNum(tz, 3), w: laneW, d: stepRun + 0.03, h: stepRise });
+      collisionBoxes.push(makeCenteredBox(rightX, tz, ty - 0.14, laneW, stepRun + 0.03, 0.14));
+    }
+    flights.push({ id: `${id}_f${f}_b`, floor: f, x: rightX, y0: yMid, y1, startZ: zFar, endZ: zNear, treads: treadsB });
+  }
+
+  // Top landing on rooftop level
+  landings.push({
+    id: `${id}_landing_${levels - 1}`,
+    floor: levels - 1,
+    cx,
+    cz: cz + halfD - wallT - landingD * 0.5,
+    width: coreW - wallT * 2,
+    depth: landingD,
+    yTop: roundNum(topRoofY, 3)
+  });
+  collisionBoxes.push(makeCenteredBox(
+    cx,
+    cz + halfD - wallT - landingD * 0.5,
+    topRoofY - 0.16,
+    coreW - wallT * 2,
+    landingD,
+    0.16
+  ));
+
+  // Stairwell perimeter walls
+  const doorW = 1.4;
+  const sideDoorW = Math.min(1.15, landingD - 0.28);
+  const sideDoorCz = cz + halfD - wallT - 0.92;
+  const inwardSideSign = cx >= 0 ? -1 : 1;
+  const inwardWallX = cx + inwardSideSign * (halfW - wallT * 0.5);
+  const outerWallX = cx - inwardSideSign * (halfW - wallT * 0.5);
+  const doorH = 2.35;
+  const wallH = enclosed ? towerTopY : topRoofY + 1.1;
+  if (enclosed) {
+    // Solid back wall (-Z) and outer side wall
+    collisionBoxes.push(makeCenteredBox(cx, cz - halfD + wallT * 0.5, 0, coreW, wallT, wallH));
+    collisionBoxes.push(makeCenteredBox(outerWallX, cz, 0, wallT, coreD, wallH));
+    // Inward side wall segmented around the +Z floor landing doorway on each floor
+    const sDoorMinZ = sideDoorCz - sideDoorW * 0.5;
+    const sDoorMaxZ = sideDoorCz + sideDoorW * 0.5;
+    const rearSpan = sDoorMinZ - (cz - halfD);
+    const frontSpan = (cz + halfD) - sDoorMaxZ;
+    if (rearSpan > 0.05) {
+      collisionBoxes.push(makeCenteredBox(inwardWallX, (cz - halfD + sDoorMinZ) * 0.5, 0, wallT, rearSpan, wallH));
+    }
+    if (frontSpan > 0.05) {
+      collisionBoxes.push(makeCenteredBox(inwardWallX, (sDoorMaxZ + cz + halfD) * 0.5, 0, wallT, frontSpan, wallH));
+    }
+    // Front (+Z) wall: doorway on ground floor (f=0) only; solid wall above ground floor
+    const doorLeftW = Math.max(0.2, (coreW - doorW) * 0.5);
+    collisionBoxes.push(makeCenteredBox(cx - halfW + doorLeftW * 0.5, cz + halfD - wallT * 0.5, 0, doorLeftW, wallT, wallH));
+    collisionBoxes.push(makeCenteredBox(cx + halfW - doorLeftW * 0.5, cz + halfD - wallT * 0.5, 0, doorLeftW, wallT, wallH));
+    collisionBoxes.push(makeCenteredBox(cx, cz + halfD - wallT * 0.5, groundTop + doorH, doorW, wallT, wallH - (groundTop + doorH)));
+    for (let f = 0; f < levels; f++) {
+      const fy = groundTop + f * floorH;
+      const lintelBottom = fy + doorH;
+      const nextTop = f < levels - 1 ? groundTop + (f + 1) * floorH : wallH;
+      if (nextTop > lintelBottom + 0.05) {
+        collisionBoxes.push(makeCenteredBox(inwardWallX, sideDoorCz, lintelBottom, wallT, sideDoorW, nextTop - lintelBottom));
+      }
+    }
+    // Enclosed stairwell roof cap (omitted when capped directly under a closed roof slab)
+    if (!roofCappedUnderSlab) {
+      collisionBoxes.push(makeCenteredBox(cx, cz, wallH, coreW + 0.24, coreD + 0.24, 0.28));
+    }
+  } else {
+    // Open steel guardrails on upper landings
+    for (let f = 1; f < levels; f++) {
+      const fy = groundTop + f * floorH;
+      collisionBoxes.push(makeCenteredBox(cx, cz - halfD + 0.08, fy, coreW, 0.14, 1.0));
+      collisionBoxes.push(makeCenteredBox(outerWallX, cz, fy, 0.14, coreD, 1.0));
+      collisionBoxes.push(makeCenteredBox(cx, cz + halfD - 0.08, fy, coreW, 0.14, 1.0));
+    }
+  }
+
+  return {
+    id,
+    cx: roundNum(cx, 3),
+    cz: roundNum(cz, 3),
+    width: coreW,
+    depth: coreD,
+    wallT,
+    enclosed,
+    isExternal,
+    doorFace,
+    doorW,
+    sideDoorW,
+    sideDoorCz: roundNum(sideDoorCz, 3),
+    inwardSideSign,
+    doorH,
+    roofCappedUnderSlab,
+    towerTopY: roundNum(wallH, 3),
+    cutoutRect: {
+      minX: roundNum(cx - halfW, 3),
+      maxX: roundNum(cx + halfW, 3),
+      minZ: roundNum(cz - halfD, 3),
+      maxZ: roundNum(cz + halfD, 3)
+    },
+    flights,
+    landings,
+    collisionBoxes
+  };
+}
+
+function solveParkingGarageLayout(cfg) {
+  const warnings = [];
+  const w = clamp(Number(cfg.width) || 24, 14, 56);
+  const d = clamp(Number(cfg.depth) || 18, 12, 42);
+  const levels = clamp(Math.round(Number(cfg.deckLevels) || 4), 2, 8);
+  const floorH = clamp(Number(cfg.floorHeight) || 3.8, 3.2, 6.2);
+  const slabT = clamp(Number(cfg.slabThickness) || 0.28, 0.2, 0.5);
+  const beamD = clamp(Number(cfg.beamDepth) || 0.34, 0.16, 0.65);
+  const groundTop = 0.14;
+  const clearUnderBeam = floorH - slabT - beamD;
+  const entranceClearance = clamp(Number(cfg.entranceClearance) || 2.8, 2.2, Math.max(2.2, floorH - slabT - 0.2));
+  const rampClearance = clamp(Number(cfg.rampClearance) || 2.7, 2.2, Math.max(2.2, floorH - slabT - 0.15));
+  const colSpacing = clamp(Number(cfg.columnSpacing) || 7.5, 5.5, 12.0);
+  const laneW = clamp(Number(cfg.laneWidth) || 6.0, 3.6, 8.0);
+  const stallW = clamp(Number(cfg.stallWidth) || 2.65, 2.3, 3.6);
+  const stallL = clamp(Number(cfg.stallLength) || 5.2, 4.4, 7.0);
+
+  if (clearUnderBeam < 2.3) {
+    warnings.push({
+      code: 'low_ceiling_clearance',
+      severity: 'warning',
+      message: `Clear ceiling height (${roundNum(clearUnderBeam, 2)}m) is below 2.3m. Increase floorHeight or reduce beamDepth.`
+    });
+  }
+
+  const edgeModes = {
+    north: cfg.edgeNorth || 'open_perimeter',
+    south: cfg.edgeSouth || 'open_perimeter',
+    east: cfg.edgeEast || 'open_perimeter',
+    west: cfg.edgeWest || 'open_perimeter'
+  };
+
+  const rooftopMode = cfg.rooftopMode || 'open_parking';
+  const roofVehicleAccessible = rooftopMode === 'open_parking' || rooftopMode === 'mixed';
+  const roofPedestrianAccessible = rooftopMode !== 'closed';
+  const maxVehFloor = roofVehicleAccessible ? levels - 1 : Math.max(0, levels - 2);
+  const roofY = roundNum(groundTop + (levels - 1) * floorH, 3);
+
+  // 1. Stairwells & Elevator Core
+  const stairwellMode = cfg.stairwellMode || 'enclosed_concrete';
+  const elevatorMode = cfg.elevatorMode || 'ready_shaft';
+  const coreCorner = cfg.coreCorner || 'front_right';
+  const rampLayout = cfg.rampLayout || 'side_mounted';
+  const hasRearRamp = ['side_mounted', 'straight_internal', 'alternating_switchback', 'parallel_dual'].includes(rampLayout);
+  const stairwells = [];
+  const elevators = [];
+
+  if (stairwellMode !== 'none') {
+    const isExt = stairwellMode === 'external_attached';
+    const isEnclosed = stairwellMode !== 'open_industrial';
+    const basePos = resolveCorePosition(coreCorner, w, d, 3.2, 5.2, edgeModes);
+    const stairCx = isExt ? (basePos.isLeft ? -w * 0.5 - 1.65 : w * 0.5 + 1.65) : basePos.cx;
+    const stairCz = basePos.cz;
+    stairwells.push(buildStairwellData(
+      'stair_main',
+      stairCx,
+      stairCz,
+      roofPedestrianAccessible ? levels : Math.max(2, levels - 1),
+      groundTop,
+      floorH,
+      slabT,
+      isEnclosed,
+      isExt,
+      'front',
+      roofPedestrianAccessible ? null : roundNum(roofY - slabT, 3)
+    ));
+    if (stairwellMode === 'dual_cores') {
+      // Place secondary stair core clear of rear ramp landings
+      let oppCorner;
+      if (hasRearRamp) {
+        oppCorner = basePos.isLeft ? 'front_right' : 'front_left';
+      } else {
+        oppCorner = coreCorner === 'front_right' ? 'rear_left' : coreCorner === 'front_left' ? 'rear_right' : 'front_right';
+      }
+      const oppPos = resolveCorePosition(oppCorner, w, d, 3.2, 5.2, edgeModes);
+      const extOpp = Boolean(cfg.includeRetailGround && oppCorner === 'front_left');
+      stairwells.push(buildStairwellData(
+        'stair_secondary',
+        extOpp ? -w * 0.5 - 1.65 : oppPos.cx,
+        extOpp ? 0 : oppPos.cz,
+        roofPedestrianAccessible ? levels : Math.max(2, levels - 1),
+        groundTop,
+        floorH,
+        slabT,
+        isEnclosed,
+        extOpp,
+        'front',
+        roofPedestrianAccessible ? null : roundNum(roofY - slabT, 3)
+      ));
+    }
+  }
+
+  let lobbyInfo = null;
+  if (elevatorMode !== 'none') {
+    // Attach elevator flush against rear half of primary stairwell core
+    const elevW = elevatorMode === 'freight_core' ? 3.0 : 2.5;
+    const elevD = elevatorMode === 'freight_core' ? 2.8 : 2.5;
+    const primaryStair = stairwells[0];
+    const ex = primaryStair
+      ? (primaryStair.cx > 0
+        ? primaryStair.cx - primaryStair.width * 0.5 - elevW * 0.5
+        : primaryStair.cx + primaryStair.width * 0.5 + elevW * 0.5)
+      : (w * 0.5 - elevW * 0.5 - 0.35);
+    const ez = primaryStair
+      ? roundNum(primaryStair.cz - (primaryStair.cz >= 0 ? 1 : -1) * (primaryStair.depth * 0.5 - elevD * 0.5), 3)
+      : (d * 0.5 - elevD * 0.5 - 0.35);
+    const elevTopY = roofPedestrianAccessible
+      ? (primaryStair ? primaryStair.towerTopY : roundNum(roofY + 3.1, 3))
+      : roundNum(roofY + 1.65, 3);
+    const elevDoorSign = ez >= 0 ? -1 : 1;
+    const elevDoorZ = ez + elevDoorSign * (elevD * 0.5 - 0.1);
+    const elevBackZ = ez - elevDoorSign * (elevD * 0.5 - 0.1);
+    const shaftBoxes = [
+      makeCenteredBox(ex, elevBackZ, 0, elevW, 0.2, elevTopY),
+      makeCenteredBox(ex - elevW * 0.5 + 0.1, ez, 0, 0.2, elevD, elevTopY),
+      makeCenteredBox(ex + elevW * 0.5 - 0.1, ez, 0, 0.2, elevD, elevTopY),
+      makeCenteredBox(ex, ez, elevTopY, elevW + 0.2, elevD + 0.2, 0.26)
+    ];
+    // Ground-floor elevator shaft base
+    shaftBoxes.push(makeCenteredBox(ex, ez, 0, elevW - 0.4, elevD - 0.4, groundTop));
+    const doorW = Math.min(1.5, elevW - 0.6);
+    const doorH = 2.3;
+    const sideW = Math.max(0.2, (elevW - doorW) * 0.5);
+    // Inward elevator doors
+    shaftBoxes.push(makeCenteredBox(ex - elevW * 0.5 + sideW * 0.5, elevDoorZ, 0, sideW, 0.2, elevTopY));
+    shaftBoxes.push(makeCenteredBox(ex + elevW * 0.5 - sideW * 0.5, elevDoorZ, 0, sideW, 0.2, elevTopY));
+    const floorAnchors = [];
+    for (let f = 0; f < levels; f++) {
+      const fy = groundTop + f * floorH;
+      if (f < levels - 1 || roofPedestrianAccessible) {
+        floorAnchors.push({
+          floor: f,
+          lobbyPositionMeters: [roundNum(ex, 3), roundNum(fy, 3), roundNum(ez + elevDoorSign * (elevD * 0.5 + 0.85), 3)],
+          doorPositionMeters: [roundNum(ex, 3), roundNum(fy, 3), roundNum(ez + elevDoorSign * (elevD * 0.5), 3)]
+        });
+        const lintelBot = fy + doorH;
+        const nextTop = f < levels - 1 ? groundTop + (f + 1) * floorH : elevTopY;
+        if (nextTop > lintelBot + 0.05) {
+          shaftBoxes.push(makeCenteredBox(ex, elevDoorZ, lintelBot, doorW, 0.2, nextTop - lintelBot));
+        }
+      } else {
+        shaftBoxes.push(makeCenteredBox(ex, elevDoorZ, fy, doorW, 0.2, elevTopY - fy));
+      }
+    }
+    elevators.push({
+      id: 'elevator_core_main',
+      mode: elevatorMode,
+      status: 'elevator_ready',
+      interaction: { interactable: true, actionType: 'call_elevator', implementationState: 'metadata_ready' },
+      cx: roundNum(ex, 3),
+      cz: roundNum(ez, 3),
+      width: elevW,
+      depth: elevD,
+      doorFaceSign: elevDoorSign,
+      topY: roundNum(elevTopY, 3),
+      cutoutRect: {
+        minX: roundNum(ex - elevW * 0.5, 3),
+        maxX: roundNum(ex + elevW * 0.5, 3),
+        minZ: roundNum(ez - elevD * 0.5, 3),
+        maxZ: roundNum(ez + elevD * 0.5, 3)
+      },
+      floorAnchors,
+      collisionBoxes: shaftBoxes
+    });
+    const vestibuleMinZ = primaryStair
+      ? (primaryStair.cz >= 0 ? roundNum(ez + elevD * 0.5, 3) : roundNum(primaryStair.cz - primaryStair.depth * 0.5, 3))
+      : roundNum(ez - elevD * 0.5, 3);
+    const vestibuleMaxZ = primaryStair
+      ? (primaryStair.cz >= 0 ? roundNum(primaryStair.cz + primaryStair.depth * 0.5, 3) : roundNum(ez - elevD * 0.5, 3))
+      : roundNum(ez + elevD * 0.5, 3);
+    lobbyInfo = {
+      integratedCore: Boolean(primaryStair),
+      stairGapMeters: 0,
+      vestibuleWidth: elevW,
+      vestibuleDepth: roundNum(Math.max(1.8, vestibuleMaxZ - vestibuleMinZ), 3),
+      vestibuleMinX: roundNum(ex - elevW * 0.5, 3),
+      vestibuleMaxX: roundNum(ex + elevW * 0.5, 3),
+      vestibuleMinZ,
+      vestibuleMaxZ,
+      walkwayCenterX: roundNum(ex, 3),
+      walkwayCenterZ: roundNum((vestibuleMinZ + vestibuleMaxZ) * 0.5, 3),
+      payStationPos: [
+        roundNum(ex, 3),
+        groundTop,
+        roundNum(ez - elevDoorSign * (elevD * 0.5 + 0.36), 3)
+      ],
+      payStationRotY: elevDoorSign < 0 ? 0 : Math.PI
+    };
+  } else if (stairwells[0]) {
+    const st = stairwells[0];
+    lobbyInfo = {
+      stairGapMeters: 2.0,
+      walkwayCenterX: roundNum(st.cx + (st.inwardSideSign || -1) * (st.width * 0.5 + 1.0), 3),
+      walkwayCenterZ: roundNum(st.sideDoorCz ?? st.cz, 3),
+      payStationPos: [
+        roundNum(st.cx + (st.inwardSideSign || -1) * (st.width * 0.5 + 0.34), 3),
+        groundTop,
+        roundNum(st.cz - 0.9, 3)
+      ],
+      payStationRotY: (st.inwardSideSign || -1) < 0 ? -Math.PI * 0.5 : Math.PI * 0.5
+    };
+  }
+
+  // 2. Ground retail or electrical room
+  const attachedRooms = [];
+  if (cfg.includeRetailGround) {
+    const rw = clamp(w * 0.28, 4.6, 8.0);
+    const rd = clamp(d * 0.34, 4.4, 6.8);
+    const rcx = roundNum(-w * 0.5 + rw * 0.5 + 0.24, 3);
+    const rcz = roundNum(d * 0.5 - rd * 0.5 - 0.24, 3);
+    const rh = Math.min(floorH - slabT, 3.3);
+    const retailDoorW = 1.6;
+    const sideWallW = (rw - retailDoorW) * 0.5;
+    attachedRooms.push({
+      id: 'ground_retail_bay',
+      kind: 'retail',
+      cx: rcx,
+      cz: rcz,
+      width: rw,
+      depth: rd,
+      height: rh,
+      doorWidth: retailDoorW,
+      collisionBoxes: [
+        makeCenteredBox(rcx, rcz, 0, rw, rd, groundTop),
+        makeCenteredBox(rcx, rcz - rd * 0.5 + 0.1, groundTop, rw, 0.2, rh),
+        makeCenteredBox(rcx - rw * 0.5 + 0.1, rcz, groundTop, 0.2, rd, rh),
+        makeCenteredBox(rcx + rw * 0.5 - 0.1, rcz, groundTop, 0.2, rd, rh),
+        makeCenteredBox(rcx - rw * 0.5 + sideWallW * 0.5, rcz + rd * 0.5 - 0.1, groundTop, sideWallW, 0.2, rh),
+        makeCenteredBox(rcx + rw * 0.5 - sideWallW * 0.5, rcz + rd * 0.5 - 0.1, groundTop, sideWallW, 0.2, rh),
+        makeCenteredBox(rcx, rcz, groundTop + rh - 0.1, rw, rd, 0.2)
+      ]
+    });
+  }
+
+  if (cfg.includeElectricalRoom !== false) {
+    const ew = 2.8;
+    const ed = 2.4;
+    const eh = Math.min(floorH - slabT - 0.2, 2.8);
+    const roomCandidates = hasRearRamp
+      ? [
+        [-w * 0.5 + ew * 0.5 + 0.35, 0.4],
+        [-w * 0.5 + ew * 0.5 + 0.35, d * 0.5 - ed * 0.5 - 0.35],
+        [w * 0.5 - ew * 0.5 - 0.35, -0.2]
+      ]
+      : [
+        [w * 0.5 - ew * 0.5 - 0.35, -d * 0.5 + ed * 0.5 + 0.35],
+        [-w * 0.5 + ew * 0.5 + 0.35, -d * 0.5 + ed * 0.5 + 0.35]
+      ];
+    const occupied = [
+      ...stairwells.map((s) => s.cutoutRect),
+      ...elevators.map((e) => e.cutoutRect),
+      ...attachedRooms.map((rm) => ({
+        minX: rm.cx - rm.width * 0.5,
+        maxX: rm.cx + rm.width * 0.5,
+        minZ: rm.cz - rm.depth * 0.5,
+        maxZ: rm.cz + rm.depth * 0.5
+      }))
+    ];
+    const chosenRoom = roomCandidates.find(([cx0, cz0]) => {
+      const candBox = { minX: cx0 - ew * 0.5, maxX: cx0 + ew * 0.5, minZ: cz0 - ed * 0.5, maxZ: cz0 + ed * 0.5 };
+      return !occupied.some((ob) => boxOverlaps2D(candBox, ob, 0.8));
+    });
+    if (chosenRoom) {
+      const ecx = roundNum(chosenRoom[0], 3);
+      const ecz = roundNum(chosenRoom[1], 3);
+      attachedRooms.push({
+        id: 'electrical_switchgear_room',
+        kind: 'utility',
+        cx: ecx,
+        cz: ecz,
+        width: ew,
+        depth: ed,
+        height: eh,
+        collisionBoxes: [makeCenteredBox(ecx, ecz, groundTop, ew, ed, eh)]
+      });
+    }
+  }
+
+  const preRampCoreRects = [
+    ...stairwells.filter((s) => !s.isExternal).map((s) => s.cutoutRect),
+    ...elevators.map((e) => e.cutoutRect),
+    ...attachedRooms.map((rm) => ({
+      minX: rm.cx - rm.width * 0.5,
+      maxX: rm.cx + rm.width * 0.5,
+      minZ: rm.cz - rm.depth * 0.5,
+      maxZ: rm.cz + rm.depth * 0.5
+    }))
+  ];
+
+  // 3. Vehicle ramps
+  const rampW = clamp(Number(cfg.rampWidth) || 4.4, 3.2, Math.min(7.2, w * 0.38));
+  const reqInclineDeg = clamp(Number(cfg.rampInclineDeg) || 8.5, 5.5, 14.0);
+  const ccw = cfg.rampDirection !== 'clockwise';
+  const rampGuardrails = cfg.rampGuardrails !== false;
+  const ramps = [];
+  let spiralTower = null;
+
+  const minTurnLanding = Math.max(4.0, rampW * 0.92);
+  const wallInset = 0.45;
+  const xSpanAvail = Math.max(4.5, w - minTurnLanding * 2 - wallInset * 2);
+
+  const computeSafeRampEnds = (zCenter, rHalfW, wantRun, dirSign) => {
+    let minAllowedX = -w * 0.5 + minTurnLanding + wallInset;
+    let maxAllowedX = w * 0.5 - minTurnLanding - wallInset;
+    const bandMinZ = zCenter - rHalfW - 0.55;
+    const bandMaxZ = zCenter + rHalfW + 0.55;
+    for (const blk of preRampCoreRects) {
+      if (blk.maxZ < bandMinZ || blk.minZ > bandMaxZ) continue;
+      if ((blk.minX + blk.maxX) * 0.5 < 0) {
+        minAllowedX = Math.max(minAllowedX, blk.maxX + 3.4);
+      } else {
+        maxAllowedX = Math.min(maxAllowedX, blk.minX - 3.4);
+      }
+    }
+    const availSpan = Math.max(4.5, maxAllowedX - minAllowedX);
+    const clampedRun = Math.min(wantRun, availSpan);
+    const midX = (minAllowedX + maxAllowedX) * 0.5;
+    return {
+      startX: roundNum(midX - dirSign * clampedRun * 0.5, 3),
+      endX: roundNum(midX + dirSign * clampedRun * 0.5, 3)
+    };
+  };
+
+  if (rampLayout === 'spiral') {
+    const sp = buildSpiralRamps(cfg, levels, maxVehFloor, groundTop, floorH, slabT, rampClearance, w, d);
+    ramps.push(...sp.ramps);
+    spiralTower = sp.towerFootprint;
+  } else if (rampLayout === 'split_level') {
+    const halfRampW = Math.min(rampW, (d - 4.0) * 0.42);
+    const halfRise = floorH * 0.5;
+    const halfRun = clamp(Math.min(xSpanAvail * 0.55, halfRise / Math.tan(degToRad(reqInclineDeg))), 4.5, w * 0.46);
+    for (let f = 0; f < maxVehFloor; f++) {
+      const y0 = groundTop + f * floorH;
+      const yMid = y0 + halfRise;
+      const y1 = y0 + floorH;
+      const zUp = -d * 0.22;
+      const zDn = d * 0.14;
+      ramps.push(buildRampSegmentData({
+        id: `ramp_split_a_${f}`,
+        fromFloor: f,
+        toFloor: f + 0.5,
+        startX: -halfRun * 0.5,
+        startZ: zUp,
+        endX: halfRun * 0.5,
+        endZ: zUp,
+        yStart: y0,
+        yEnd: yMid,
+        width: halfRampW,
+        guardrails: rampGuardrails,
+        isSplit: true
+      }, slabT, rampClearance, floorH));
+      ramps.push(buildRampSegmentData({
+        id: `ramp_split_b_${f}`,
+        fromFloor: f + 0.5,
+        toFloor: f + 1,
+        startX: halfRun * 0.5,
+        startZ: zDn,
+        endX: -halfRun * 0.5,
+        endZ: zDn,
+        yStart: yMid,
+        yEnd: y1,
+        width: halfRampW,
+        guardrails: rampGuardrails,
+        isSplit: true
+      }, slabT, rampClearance, floorH));
+    }
+  } else if (rampLayout === 'exterior') {
+    if (edgeModes.north === 'flush_attachment') {
+      warnings.push({
+        code: 'flush_edge_exterior_ramp',
+        severity: 'warning',
+        message: 'Exterior ramp relocated slightly inside because rear edge is set to Flush Attachment.'
+      });
+    }
+    const extZ = edgeModes.north === 'flush_attachment' ? (-d * 0.5 + wallInset + rampW * 0.5) : (-d * 0.5 - rampW * 0.5 - 0.15);
+    const extRun = Math.max(5.5, w - minTurnLanding * 1.4);
+    const extDir = ccw ? 1 : -1;
+    for (let f = 0; f < maxVehFloor; f++) {
+      const y0 = groundTop + f * floorH;
+      const y1 = groundTop + (f + 1) * floorH;
+      ramps.push(buildRampSegmentData({
+        id: `ramp_ext_${f}`,
+        fromFloor: f,
+        toFloor: f + 1,
+        startX: -extDir * extRun * 0.5,
+        startZ: extZ,
+        endX: extDir * extRun * 0.5,
+        endZ: extZ,
+        yStart: y0,
+        yEnd: y1,
+        width: rampW,
+        guardrails: true
+      }, slabT, rampClearance, floorH));
+    }
+  } else {
+    // Interior linear ramp configurations along X
+    const idealRun = floorH / Math.tan(degToRad(reqInclineDeg));
+    const run = clamp(Math.min(idealRun, xSpanAvail), 5.0, xSpanAvail);
+    if (idealRun > xSpanAvail + 0.8) {
+      const actualDeg = roundNum(radToDeg(Math.atan2(floorH, run)), 1);
+      warnings.push({
+        code: 'ramp_incline_clamped',
+        severity: 'warning',
+        message: `Building width (${w}m) limits ramp horizontal run to ${roundNum(run, 1)}m (effective incline ${actualDeg}° instead of ${reqInclineDeg}°).`
+      });
+    }
+
+    const rearZ = -d * 0.5 + wallInset + rampW * 0.5 + 0.15;
+    const centerZ = -0.4;
+    for (let f = 0; f < maxVehFloor; f++) {
+      const y0 = groundTop + f * floorH;
+      const y1 = groundTop + (f + 1) * floorH;
+      const baseDir = ccw ? 1 : -1;
+
+      if (rampLayout === 'parallel_dual') {
+        const upZ = rearZ;
+        const dnZ = rearZ + rampW + 0.45;
+        const pW = Math.min(rampW, 3.9);
+        const upEnds = computeSafeRampEnds(upZ, pW * 0.5, run, baseDir);
+        const dnEnds = computeSafeRampEnds(dnZ, pW * 0.5, run, -baseDir);
+        ramps.push(buildRampSegmentData({
+          id: `ramp_up_${f}`,
+          fromFloor: f,
+          toFloor: f + 1,
+          startX: upEnds.startX,
+          startZ: upZ,
+          endX: upEnds.endX,
+          endZ: upZ,
+          yStart: y0,
+          yEnd: y1,
+          width: pW,
+          guardrails: rampGuardrails
+        }, slabT, rampClearance, floorH));
+        ramps.push(buildRampSegmentData({
+          id: `ramp_dn_${f}`,
+          fromFloor: f,
+          toFloor: f + 1,
+          startX: dnEnds.startX,
+          startZ: dnZ,
+          endX: dnEnds.endX,
+          endZ: dnZ,
+          yStart: y0,
+          yEnd: y1,
+          width: pW,
+          guardrails: rampGuardrails
+        }, slabT, rampClearance, floorH));
+      } else if (rampLayout === 'alternating_switchback') {
+        const laneDir = f % 2 === 0 ? baseDir : -baseDir;
+        const lz = f % 2 === 0 ? rearZ : rearZ + rampW + 0.35;
+        const swW = Math.min(rampW, 4.0);
+        const swEnds = computeSafeRampEnds(lz, swW * 0.5, run, laneDir);
+        ramps.push(buildRampSegmentData({
+          id: `ramp_sw_${f}`,
+          fromFloor: f,
+          toFloor: f + 1,
+          startX: swEnds.startX,
+          startZ: lz,
+          endX: swEnds.endX,
+          endZ: lz,
+          yStart: y0,
+          yEnd: y1,
+          width: swW,
+          guardrails: rampGuardrails
+        }, slabT, rampClearance, floorH));
+      } else if (rampLayout === 'central') {
+        const cenEnds = computeSafeRampEnds(centerZ, rampW * 0.5, run, baseDir);
+        ramps.push(buildRampSegmentData({
+          id: `ramp_cen_${f}`,
+          fromFloor: f,
+          toFloor: f + 1,
+          startX: cenEnds.startX,
+          startZ: centerZ,
+          endX: cenEnds.endX,
+          endZ: centerZ,
+          yStart: y0,
+          yEnd: y1,
+          width: rampW,
+          guardrails: rampGuardrails
+        }, slabT, rampClearance, floorH));
+      } else if (rampLayout === 'straight_internal') {
+        const strEnds = computeSafeRampEnds(rearZ, rampW * 0.5, run, baseDir);
+        ramps.push(buildRampSegmentData({
+          id: `ramp_str_${f}`,
+          fromFloor: f,
+          toFloor: f + 1,
+          startX: strEnds.startX,
+          startZ: rearZ,
+          endX: strEnds.endX,
+          endZ: rearZ,
+          yStart: y0,
+          yEnd: y1,
+          width: rampW,
+          guardrails: rampGuardrails
+        }, slabT, rampClearance, floorH));
+      } else {
+        // side_mounted keeps stacked circulation aligned along the rear bay
+        const sideEnds = computeSafeRampEnds(rearZ, rampW * 0.5, run, baseDir);
+        ramps.push(buildRampSegmentData({
+          id: `ramp_side_${f}`,
+          fromFloor: f,
+          toFloor: f + 1,
+          startX: sideEnds.startX,
+          startZ: rearZ,
+          endX: sideEnds.endX,
+          endZ: rearZ,
+          yStart: y0,
+          yEnd: y1,
+          width: rampW,
+          guardrails: rampGuardrails
+        }, slabT, rampClearance, floorH));
+      }
+    }
+  }
+
+  // 4. Entrances, portals, clearance bar, pay booths, and kiosk
+  const entranceMode = cfg.entranceMode || 'split_entry_exit';
+  const paidAccessMode = cfg.paidAccessMode || 'automated_kiosk';
+  const requestedBoothLoc = cfg.payBoothLocation || 'none';
+  const effectiveBoothLoc = requestedBoothLoc !== 'none'
+    ? requestedBoothLoc
+    : (paidAccessMode === 'gated_booth' ? 'interior_entry' : 'none');
+  const requestedBoothLanes = clamp(Math.round(Number(cfg.payBoothLaneCount) || 1), 1, 4);
+  const barrierMountSide = cfg.barrierMountSide === 'right' ? 'right' : 'left';
+
+  // Keep vehicle portal clear of front stairwells, elevators, and rooms
+  let portalLimitMinX = -w * 0.5 + 0.65;
+  let portalLimitMaxX = w * 0.5 - 0.65;
+  for (const blk of preRampCoreRects) {
+    if (blk.maxZ < d * 0.5 - 5.4) continue;
+    if ((blk.minX + blk.maxX) * 0.5 < 0) {
+      portalLimitMinX = Math.max(portalLimitMinX, blk.maxX + 0.65);
+    } else {
+      portalLimitMaxX = Math.min(portalLimitMaxX, blk.minX - 0.65);
+    }
+  }
+  const safeFrontSpan = Math.max(4.4, portalLimitMaxX - portalLimitMinX);
+  const maxFitLanes = Math.max(1, Math.floor((safeFrontSpan + 0.8) / 3.9));
+  const activeLaneCount = effectiveBoothLoc !== 'none'
+    ? Math.min(requestedBoothLanes, maxFitLanes)
+    : (entranceMode === 'split_entry_exit' ? 2 : 1);
+
+  const desiredPortalW = effectiveBoothLoc !== 'none' && activeLaneCount >= 2
+    ? activeLaneCount * 3.1 + Math.max(1, activeLaneCount - 1) * 1.15
+    : entranceMode === 'open_free_flow'
+      ? Math.min(w - 8.0, 10.5)
+      : entranceMode === 'single_lane'
+        ? 4.4
+        : clamp(laneW + 2.2, 6.4, Math.min(10.0, w - 7.5));
+  const clampedPortalW = clamp(desiredPortalW, 4.0, safeFrontSpan);
+  const safeMidX = (portalLimitMinX + portalLimitMaxX) * 0.5;
+  const portalCenterX = clamp(attachedRooms.some((r) => r.kind === 'retail') ? 1.5 : safeMidX,
+    portalLimitMinX + clampedPortalW * 0.5, portalLimitMaxX - clampedPortalW * 0.5);
+  const portalLeftX = roundNum(clamp(portalCenterX - clampedPortalW * 0.5, portalLimitMinX, portalLimitMaxX - 3.8), 3);
+  const portalRightX = roundNum(clamp(portalLeftX + clampedPortalW, portalLeftX + 3.8, portalLimitMaxX), 3);
+  const actualPortalW = roundNum(portalRightX - portalLeftX, 3);
+  const actualPortalCx = roundNum((portalLeftX + portalRightX) * 0.5, 3);
+
+  const entrances = [];
+  if (entranceMode === 'split_entry_exit' && actualPortalW >= 6.4) {
+    const laneCenterOffset = actualPortalW * 0.25;
+    entrances.push({
+      id: 'garage_vehicle_entry',
+      role: 'garage',
+      label: 'Vehicle Entry Lane',
+      position: { x: roundNum(actualPortalCx - laneCenterOffset, 3), y: groundTop, z: roundNum(d * 0.5, 3) },
+      normal: { x: 0, y: 0, z: 1 },
+      width: roundNum(actualPortalW * 0.46, 3),
+      height: entranceClearance
+    });
+    entrances.push({
+      id: 'garage_vehicle_exit',
+      role: 'garage',
+      label: 'Vehicle Exit Lane',
+      position: { x: roundNum(actualPortalCx + laneCenterOffset, 3), y: groundTop, z: roundNum(d * 0.5, 3) },
+      normal: { x: 0, y: 0, z: 1 },
+      width: roundNum(actualPortalW * 0.46, 3),
+      height: entranceClearance
+    });
+  } else {
+    entrances.push({
+      id: 'garage_vehicle_entry',
+      role: 'garage',
+      label: 'Main Vehicle Portal',
+      position: { x: actualPortalCx, y: groundTop, z: roundNum(d * 0.5, 3) },
+      normal: { x: 0, y: 0, z: 1 },
+      width: actualPortalW,
+      height: entranceClearance
+    });
+  }
+
+  // Pay booths: single clean row across lanes (or split side-by-side without two booths in sequence on any lane)
+  const payBooths = [];
+  const laneSlotCount = Math.max(1, activeLaneCount);
+  const boothXs = [];
+  if (effectiveBoothLoc !== 'none') {
+    if (laneSlotCount === 1) {
+      boothXs.push(roundNum(actualPortalCx, 3));
+    } else {
+      const slotSpan = actualPortalW / laneSlotCount;
+      for (let b = 0; b < laneSlotCount - 1; b++) {
+        boothXs.push(roundNum(portalLeftX + (b + 1) * slotSpan, 3));
+      }
+    }
+    if (effectiveBoothLoc === 'interior_entry') {
+      boothXs.forEach((bx, i) => {
+        payBooths.push({
+          id: `booth_int_${i}`,
+          placement: 'interior',
+          cx: bx,
+          cz: roundNum(d * 0.5 - 1.55, 3),
+          islandWidth: 1.25,
+          islandDepth: 2.75,
+          boothWidth: 1.05,
+          boothDepth: 1.75,
+          lanesCount: laneSlotCount
+        });
+      });
+    } else if (effectiveBoothLoc === 'exterior_plaza') {
+      boothXs.forEach((bx, i) => {
+        payBooths.push({
+          id: `booth_ext_${i}`,
+          placement: 'exterior',
+          cx: bx,
+          cz: roundNum(d * 0.5 + 2.65, 3),
+          islandWidth: 1.25,
+          islandDepth: 2.75,
+          boothWidth: 1.05,
+          boothDepth: 1.75,
+          plazaLeftX: portalLeftX,
+          plazaRightX: portalRightX,
+          canopySpanW: actualPortalW + 1.2,
+          canopyDepth: 3.1,
+          lanesCount: laneSlotCount
+        });
+      });
+    } else if (effectiveBoothLoc === 'dual_interior_exterior') {
+      // Entry side divider booth(s) in exterior plaza, exit side divider booth(s) inside portal
+      if (boothXs.length === 1) {
+        payBooths.push({
+          id: 'booth_ext_0',
+          placement: 'exterior',
+          cx: roundNum(boothXs[0] - 0.9, 3),
+          cz: roundNum(d * 0.5 + 2.65, 3),
+          islandWidth: 1.25,
+          islandDepth: 2.75,
+          boothWidth: 1.05,
+          boothDepth: 1.75,
+          plazaLeftX: portalLeftX,
+          plazaRightX: portalRightX,
+          canopySpanW: actualPortalW + 1.2,
+          canopyDepth: 3.1,
+          lanesCount: laneSlotCount
+        });
+        payBooths.push({
+          id: 'booth_int_0',
+          placement: 'interior',
+          cx: roundNum(boothXs[0] + 0.9, 3),
+          cz: roundNum(d * 0.5 - 1.55, 3),
+          islandWidth: 1.25,
+          islandDepth: 2.75,
+          boothWidth: 1.05,
+          boothDepth: 1.75,
+          lanesCount: laneSlotCount
+        });
+      } else {
+        const splitIdx = Math.ceil(boothXs.length / 2);
+        boothXs.forEach((bx, i) => {
+          const isExt = i < splitIdx;
+          payBooths.push({
+            id: isExt ? `booth_ext_${i}` : `booth_int_${i}`,
+            placement: isExt ? 'exterior' : 'interior',
+            cx: bx,
+            cz: roundNum(isExt ? d * 0.5 + 2.65 : d * 0.5 - 1.55, 3),
+            islandWidth: 1.25,
+            islandDepth: 2.75,
+            boothWidth: 1.05,
+            boothDepth: 1.75,
+            ...(isExt ? {
+              plazaLeftX: portalLeftX,
+              plazaRightX: portalRightX,
+              canopySpanW: actualPortalW + 1.2,
+              canopyDepth: 3.1
+            } : {}),
+            lanesCount: laneSlotCount
+          });
+        });
+      }
+    }
+  }
+  const boothCenterX = payBooths[0]?.cx ?? null;
+  const boothCenterZ = payBooths[0]?.cz ?? null;
+
+  const rideshareZone = cfg.includeRideshareZone
+    ? {
+      cx: roundNum(clamp(portalLeftX - 2.9, -w * 0.5 + 2.4, portalLeftX - 2.3), 3),
+      cz: roundNum(d * 0.5 + 1.2, 3),
+      width: 4.8,
+      depth: 2.0
+    }
+    : null;
+
+  const mainStair = stairwells[0];
+  if (cfg.includePedestrianEntry !== false) {
+    const pedX = mainStair ? mainStair.cx : roundNum(actualPortalCx + actualPortalW * 0.5 + 1.8, 3);
+    const pedZ = mainStair ? roundNum(mainStair.cz + mainStair.depth * 0.5, 3) : roundNum(d * 0.5, 3);
+    entrances.push({
+      id: 'garage_stair_core',
+      role: 'main',
+      label: 'Pedestrian & Stair Tower Entrance',
+      position: { x: pedX, y: groundTop, z: pedZ },
+      normal: { x: 0, y: 0, z: 1 },
+      width: 1.6,
+      height: 2.35
+    });
+  }
+
+  // Barrier arm orientation: city-object-suite arm extends along +Z
+  // -PI/2 points arm toward -X; +PI/2 points arm toward +X
+  const gateLaneCenter = entrances[0]?.position?.x ?? actualPortalCx;
+  const gateHousingX = barrierMountSide === 'left'
+    ? roundNum(portalLeftX + 0.35, 3)
+    : roundNum(portalLeftX + actualPortalW * 0.48 - 0.35, 3);
+  const hasExtBooth = payBooths.some((pb) => pb.placement === 'exterior');
+  const gateHousingZ = roundNum(hasExtBooth ? d * 0.5 + 2.85 : d * 0.5 + 0.75, 3);
+  const gateRotY = barrierMountSide === 'left' ? Math.PI * 0.5 : -Math.PI * 0.5;
+  const gateMeta = paidAccessMode === 'free_open' ? null : {
+    enabled: true,
+    decorative: true,
+    interactionState: 'decorative_ready',
+    mountSide: barrierMountSide,
+    positionMeters: [gateHousingX, 0, gateHousingZ],
+    rotationY: roundNum(gateRotY, 4),
+    pivotLocal: [0.22, 0.88, 0],
+    openAngleDeg: 82,
+    closedAngleDeg: 8,
+    laneCenterX: gateLaneCenter
+  };
+
+  // 5. Experimental Building Connections
+  const expEnabled = Boolean(cfg.experimentalConnectionsEnabled);
+  const connections = [];
+  if (expEnabled) {
+    const connEdge = cfg.connectionEdge || 'east';
+    const fStart = clamp(Math.min(cfg.connectionFloorStart ?? 1, cfg.connectionFloorEnd ?? 2), 0, levels - 1);
+    const fEnd = clamp(Math.max(cfg.connectionFloorStart ?? 1, cfg.connectionFloorEnd ?? 2), 0, levels - 1);
+    const connW = clamp(Number(cfg.connectionWidth) || 3.0, 1.8, 6.0);
+    const connH = clamp(Number(cfg.connectionHeight) || 2.8, 2.2, Math.max(2.2, floorH - slabT - 0.1));
+    const connOffset = clamp(Number(cfg.connectionOffset) || 0, -Math.min(w, d) * 0.3, Math.min(w, d) * 0.3);
+    const matched = Boolean(cfg.connectionMatched);
+
+    for (let f = fStart; f <= fEnd; f++) {
+      const fy = groundTop + f * floorH;
+      const normal = connEdge === 'east' ? [1, 0, 0] : connEdge === 'west' ? [-1, 0, 0] : [0, 0, -1];
+      const pos = connEdge === 'east'
+        ? [w * 0.5, fy, connOffset]
+        : connEdge === 'west'
+          ? [-w * 0.5, fy, connOffset]
+          : [connOffset, fy, -d * 0.5];
+      connections.push({
+        connectionId: `conn_${connEdge}_f${f}`,
+        experimental: true,
+        edge: connEdge,
+        floor: f,
+        horizontalOffsetMeters: roundNum(connOffset, 3),
+        openingWidthMeters: roundNum(connW, 3),
+        openingHeightMeters: roundNum(connH, 3),
+        doorwayType: cfg.connectionDoorwayType || 'double_glass_airlock',
+        direction: 'bidirectional',
+        localPositionMeters: pos.map((v) => roundNum(v, 3)),
+        normal,
+        arrivalAnchorMeters: [
+          roundNum(pos[0] - normal[0] * 1.4, 3),
+          roundNum(fy, 3),
+          roundNum(pos[2] - normal[2] * 1.4, 3)
+        ],
+        hasElevatorLobby: Boolean(cfg.connectionHasLobby),
+        requiredNeighborElevationMeters: roundNum(fy, 3),
+        accessRestriction: 'public',
+        matched,
+        sealedBulkhead: !matched
+      });
+    }
+    if (!matched) {
+      warnings.push({
+        code: 'unmatched_building_connection',
+        severity: 'info',
+        message: 'Experimental building connections are unmatched and remain sealed with safety bulkheads.'
+      });
+    }
+  }
+
+  // 6. Columns (interior + perimeter, snapped clear of lanes/ramps)
+  const columns = [];
+  const colSize = 0.46;
+  const colsXCount = Math.max(3, Math.round(w / colSpacing) + 1);
+  const colsZCount = Math.max(3, Math.round(d / colSpacing) + 1);
+  const colXs = [];
+  for (let i = 0; i < colsXCount; i++) {
+    colXs.push(roundNum(-w * 0.5 + 0.28 + (i / (colsXCount - 1)) * (w - 0.56), 3));
+  }
+  const colZs = [];
+  for (let j = 0; j < colsZCount; j++) {
+    colZs.push(roundNum(-d * 0.5 + 0.28 + (j / (colsZCount - 1)) * (d - 0.56), 3));
+  }
+
+  const rampBoxes2D = ramps.map((rp) => rp.footprintRect).filter(Boolean);
+  const verticalCoreBoxes2D = [
+    ...stairwells.filter((s) => !s.isExternal).map((s) => s.cutoutRect),
+    ...elevators.map((e) => e.cutoutRect),
+    ...(lobbyInfo ? [{
+      minX: lobbyInfo.vestibuleMinX ?? (lobbyInfo.walkwayCenterX - 1.2),
+      maxX: lobbyInfo.vestibuleMaxX ?? (lobbyInfo.walkwayCenterX + 1.2),
+      minZ: lobbyInfo.vestibuleMinZ ?? (lobbyInfo.walkwayCenterZ - 1.2),
+      maxZ: lobbyInfo.vestibuleMaxZ ?? (lobbyInfo.walkwayCenterZ + 1.2)
+    }] : []),
+    ...(spiralTower ? [{
+      minX: -w * 0.5,
+      maxX: -w * 0.5 + 3.2,
+      minZ: spiralTower.cz - spiralTower.bridgeHalfZ - 0.4,
+      maxZ: spiralTower.cz + spiralTower.bridgeHalfZ + 0.4
+    }] : [])
+  ];
+  const groundOnlyBoxes2D = [
+    ...attachedRooms.map((rm) => ({
+      minX: rm.cx - rm.width * 0.5,
+      maxX: rm.cx + rm.width * 0.5,
+      minZ: rm.cz - rm.depth * 0.5,
+      maxZ: rm.cz + rm.depth * 0.5
+    })),
+    ...(cfg.includeInteriorPayStation !== false && lobbyInfo?.payStationPos ? [{
+      minX: lobbyInfo.payStationPos[0] - 0.85,
+      maxX: lobbyInfo.payStationPos[0] + 0.85,
+      minZ: lobbyInfo.payStationPos[2] - 0.8,
+      maxZ: lobbyInfo.payStationPos[2] + 0.8
+    }] : []),
+    ...payBooths.filter((pb) => pb.placement === 'interior').map((pb) => ({
+      minX: pb.cx - pb.islandWidth * 0.5 - 0.3,
+      maxX: pb.cx + pb.islandWidth * 0.5 + 0.3,
+      minZ: pb.cz - pb.islandDepth * 0.5 - 0.3,
+      maxZ: pb.cz + pb.islandDepth * 0.5 + 0.3
+    }))
+  ];
+  const coreBoxes2D = [...verticalCoreBoxes2D, ...groundOnlyBoxes2D];
+
+  // Primary drive aisle Z span (clear of columns)
+  const aisleCenterZ = hasRearRamp ? roundNum(-d * 0.5 + 0.45 + rampW + (rampLayout === 'parallel_dual' || rampLayout === 'alternating_switchback' ? rampW + 0.4 : 0) + laneW * 0.5 + 0.3, 3) : 0;
+  const clampedAisleZ = clamp(aisleCenterZ, -d * 0.5 + 4.0, d * 0.5 - 3.6);
+  const aisleRect = {
+    minX: -w * 0.5 + 3.2,
+    maxX: w * 0.5 - 3.2,
+    minZ: clampedAisleZ - laneW * 0.5,
+    maxZ: clampedAisleZ + laneW * 0.5
+  };
+
+  for (let ix = 0; ix < colXs.length; ix++) {
+    for (let iz = 0; iz < colZs.length; iz++) {
+      const cx = colXs[ix];
+      const cz = colZs[iz];
+      const isPerimeter = ix === 0 || ix === colXs.length - 1 || iz === 0 || iz === colZs.length - 1;
+      const box2D = { minX: cx - colSize * 0.55, maxX: cx + colSize * 0.55, minZ: cz - colSize * 0.55, maxZ: cz + colSize * 0.55 };
+
+      // Skip front portal columns if inside vehicle opening, and skip west columns inside spiral tower bridge opening
+      if (iz === colZs.length - 1 && cx > portalLeftX + 0.2 && cx < portalRightX - 0.2) continue;
+      if (spiralTower && ix === 0 && Math.abs(cz - spiralTower.cz) < spiralTower.bridgeHalfZ + 0.45) continue;
+      // Skip interior columns inside driving aisle, ramps, or cores
+      if (!isPerimeter && boxOverlaps2D(box2D, aisleRect, 0.05)) continue;
+      if (rampBoxes2D.some((rb) => boxOverlaps2D(box2D, rb, -0.05))) continue;
+      if (coreBoxes2D.some((cb) => boxOverlaps2D(box2D, cb, -0.05))) continue;
+
+      columns.push({
+        id: `col_${ix}_${iz}`,
+        x: cx,
+        z: cz,
+        size: colSize,
+        isPerimeter,
+        minY: groundTop,
+        maxY: roofY
+      });
+    }
+  }
+
+  // 7. Floor Slabs & Partitioned Cutouts
+  const floors = [];
+  const baseRect = { minX: -w * 0.5, maxX: w * 0.5, minZ: -d * 0.5, maxZ: d * 0.5 };
+  for (let f = 0; f < levels; f++) {
+    const isGround = f === 0;
+    const isRoof = f === levels - 1;
+    const yTop = roundNum(groundTop + f * floorH, 3);
+    const yBot = isGround ? 0 : roundNum(yTop - slabT, 3);
+    const cutouts = [];
+
+    if (!isGround) {
+      for (const s of stairwells) {
+        if (!isRoof || s.towerTopY > yTop + 0.05) cutouts.push(s.cutoutRect);
+      }
+      for (const e of elevators) {
+        if (!isRoof || e.topY > yTop + 0.05) cutouts.push(e.cutoutRect);
+      }
+      for (const rp of ramps) {
+        if (rp.toFloor === f && rp.openingRect) cutouts.push(rp.openingRect);
+      }
+    }
+
+    let slabPanels;
+    if (!isGround && rampLayout === 'split_level') {
+      // Split-level west half raised by half floor
+      const westHalf = subtractRectangles({ minX: -w * 0.5, maxX: -0.2, minZ: -d * 0.5, maxZ: d * 0.5 }, cutouts)
+        .map((p) => ({ ...p, yTop: roundNum(yTop + floorH * 0.5, 3), yBot: roundNum(yTop + floorH * 0.5 - slabT, 3), isSplitHalf: true }));
+      const eastHalf = subtractRectangles({ minX: 0.2, maxX: w * 0.5, minZ: -d * 0.5, maxZ: d * 0.5 }, cutouts)
+        .map((p) => ({ ...p, yTop, yBot, isSplitHalf: false }));
+      slabPanels = [...eastHalf, ...westHalf];
+    } else {
+      slabPanels = subtractRectangles(baseRect, cutouts).map((p) => ({ ...p, yTop, yBot, isSplitHalf: false }));
+    }
+
+    // Ceiling beams running along Z at column X lines (skipped wherever opening exists)
+    const beams = [];
+    if (!isGround) {
+      for (const bx of colXs.slice(1, -1)) {
+        const beamBase = { minX: bx - 0.16, maxX: bx + 0.16, minZ: -d * 0.5 + 0.25, maxZ: d * 0.5 - 0.25 };
+        const segs = subtractRectangles(beamBase, cutouts);
+        for (const seg of segs) {
+          if (seg.maxZ - seg.minZ < 0.8) continue;
+          beams.push({
+            minX: roundNum(seg.minX, 3),
+            maxX: roundNum(seg.maxX, 3),
+            minZ: roundNum(seg.minZ, 3),
+            maxZ: roundNum(seg.maxZ, 3),
+            yTop: yBot,
+            yBot: roundNum(yBot - beamD, 3)
+          });
+        }
+      }
+    }
+
+    // Protective floor-cutout curbs and guardrails along exposed ramp opening edges
+    const cutoutBarriers = [];
+    if (!isGround) {
+      for (const rp of ramps) {
+        if (rp.toFloor !== f || !rp.openingRect) continue;
+        const r = rp.openingRect;
+        const dirX = Math.sign(rp.end[0] - rp.start[0]) || 1;
+        const rMidZ = (r.minZ + r.maxZ) * 0.5;
+        const otherOpeningTouches = (zEdge) => ramps.some((rp2) => (
+          rp2 !== rp &&
+          rp2.toFloor === f &&
+          rp2.openingRect &&
+          rp2.openingRect.maxX > r.minX + 0.1 &&
+          rp2.openingRect.minX < r.maxX - 0.1 &&
+          (Math.abs(rp2.openingRect.minZ - zEdge) < 0.45 || Math.abs(rp2.openingRect.maxZ - zEdge) < 0.45)
+        ));
+
+        if (r.maxZ < d * 0.5 - 0.85 && !otherOpeningTouches(r.maxZ)) {
+          cutoutBarriers.push({
+            floor: f,
+            axis: 'x',
+            minX: roundNum(r.minX, 3),
+            maxX: roundNum(r.maxX, 3),
+            z: roundNum(r.maxZ + 0.1, 3),
+            y: yTop
+          });
+        }
+        if (r.minZ > -d * 0.5 + 0.85 && !otherOpeningTouches(r.minZ)) {
+          cutoutBarriers.push({
+            floor: f,
+            axis: 'x',
+            minX: roundNum(r.minX, 3),
+            maxX: roundNum(r.maxX, 3),
+            z: roundNum(r.minZ - 0.1, 3),
+            y: yTop
+          });
+        }
+
+        const farX = dirX > 0 ? r.minX : r.maxX;
+        const hasRampAtFarEnd = ramps.some((rp2) => {
+          if (rp2.fromFloor !== f && rp2.toFloor !== f) return false;
+          const pt = rp2.fromFloor === f ? rp2.start : rp2.end;
+          return Math.abs(pt[0] - farX) <= 1.4 && Math.abs(pt[2] - rMidZ) <= (r.maxZ - r.minZ) * 0.65;
+        });
+        if (!hasRampAtFarEnd) {
+          cutoutBarriers.push({
+            floor: f,
+            axis: 'z',
+            x: roundNum(farX + (dirX > 0 ? -0.1 : 0.1), 3),
+            minZ: roundNum(r.minZ, 3),
+            maxZ: roundNum(r.maxZ, 3),
+            y: yTop
+          });
+        }
+      }
+    }
+
+    floors.push({
+      floor: f,
+      label: isGround ? 'G' : isRoof ? `R${f}` : `P${f}`,
+      isGround,
+      isRoof,
+      yTop,
+      yBot,
+      cutouts,
+      cutoutBarriers,
+      slabPanels,
+      beams
+    });
+  }
+
+  // Resolve solid-slab rooftop utility compound BEFORE placing rooftop stalls
+  const rooftopZones = [];
+  if (rooftopMode === 'restricted_utility' || rooftopMode === 'mixed') {
+    const roofFloorObj = floors[levels - 1];
+    const desiredW = rooftopMode === 'mixed' ? Math.min(8.0, w * 0.34) : Math.min(13.0, w * 0.52);
+    const desiredD = rooftopMode === 'mixed' ? Math.min(5.5, d * 0.3) : Math.min(9.0, d * 0.48);
+    const margin = 0.55;
+    let bestRect = null;
+    let bestArea = 0;
+
+    // Candidate panels shrunk away from outer perimeter & clear of cutouts/cores
+    for (const sp of (roofFloorObj?.slabPanels || [])) {
+      const sMinX = Math.max(-w * 0.5 + margin, sp.minX + 0.3);
+      const sMaxX = Math.min(w * 0.5 - margin, sp.maxX - 0.3);
+      const sMinZ = Math.max(-d * 0.5 + margin, sp.minZ + 0.3);
+      const sMaxZ = Math.min(d * 0.5 - margin, sp.maxZ - 0.3);
+      if (sMaxX - sMinX < 3.4 || sMaxZ - sMinZ < 2.8) continue;
+      const candBase = { minX: sMinX, maxX: sMaxX, minZ: sMinZ, maxZ: sMaxZ };
+      const clearPieces = subtractRectangles(candBase, [...verticalCoreBoxes2D, ...(roofFloorObj?.cutouts || [])]);
+      for (const pc of clearPieces) {
+        const pw = pc.maxX - pc.minX;
+        const pd = pc.maxZ - pc.minZ;
+        if (pw < 3.4 || pd < 2.8) continue;
+        const area = Math.min(pw, desiredW) * Math.min(pd, desiredD);
+        if (area > bestArea) {
+          bestArea = area;
+          bestRect = pc;
+        }
+      }
+    }
+
+    if (bestRect) {
+      const zw = roundNum(clamp(desiredW, 3.2, bestRect.maxX - bestRect.minX - 0.2), 3);
+      const zd = roundNum(clamp(desiredD, 2.6, bestRect.maxZ - bestRect.minZ - 0.2), 3);
+      const zcx = roundNum((bestRect.minX + bestRect.maxX) * 0.5, 3);
+      const zcz = roundNum((bestRect.minZ + bestRect.maxZ) * 0.5, 3);
+      rooftopZones.push({
+        id: 'rooftop_utility_compound',
+        cx: zcx,
+        cz: zcz,
+        width: zw,
+        depth: zd,
+        fenced: cfg.includeRoofUtilityFence !== false,
+        y: roofY
+      });
+    }
+  }
+
+  // 8. Parking spaces
+  const parkingSpaces = [];
+  const parkingLayoutStyle = cfg.parkingLayoutStyle || 'standard_rows';
+  const angleDeg = Number(cfg.parkingAngle ?? 90);
+  const compactModeAdj = parkingLayoutStyle === 'high_density_compact' ? -0.25 : 0;
+  const effBaseStallW = clamp(stallW + compactModeAdj, 2.3, 3.6);
+  const effStallW = angleDeg === 0 ? stallL : effBaseStallW;
+  const effStallL = angleDeg === 0 ? effBaseStallW : stallL;
+  const accessibleShare = clamp(Number(cfg.accessibleRatio) || 0.08, 0, 0.25);
+  const compactShare = clamp(Number(cfg.compactRatio) || 0.15, 0, 0.4);
+  const evTarget = Math.max(0, Math.round(Number(cfg.evBayCount) || 0));
+  const familyTarget = Math.max(0, Math.round(Number(cfg.familyBayCount) || 0));
+  const deliveryTarget = Math.max(0, Math.round(Number(cfg.deliveryBayCount) || 0));
+  const vipTarget = Math.max(0, Math.round(Number(cfg.vipBayCount) || 0));
+  const motoTarget = Math.max(0, Math.round(Number(cfg.motorcycleBayCount) || 0));
+  const reservedTarget = Math.max(0, Math.round(Number(cfg.reservedCount) || 0));
+
+  const tryPlaceStall = (floorObj, cx, cz, rotY, stallWidthM, stallLenM, forcedClass = null) => {
+    const absCos = Math.abs(Math.cos(rotY));
+    const absSin = Math.abs(Math.sin(rotY));
+    const hx = (stallWidthM * absCos + stallLenM * absSin) * 0.5;
+    const hz = (stallWidthM * absSin + stallLenM * absCos) * 0.5;
+    const rect = { minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz };
+    const obb = obbAxes(cx, cz, stallWidthM, stallLenM, rotY);
+
+    // Must fit inside deck margin
+    if (rect.minX < -w * 0.5 + 0.45 || rect.maxX > w * 0.5 - 0.45 || rect.minZ < -d * 0.5 + 0.45 || rect.maxZ > d * 0.5 - 0.45) {
+      return false;
+    }
+    // Clear of columns
+    for (const col of columns) {
+      const colObb = obbAxes(col.x, col.z, col.size + 0.16, col.size + 0.16, 0);
+      if (obbOverlaps(obb, colObb, 0.02)) return false;
+    }
+    // Clear of vertical cores on all floors, plus ground rooms/booths/kiosks on Ground only
+    for (const cb of verticalCoreBoxes2D) {
+      const cbObb = obbAxes((cb.minX + cb.maxX) * 0.5, (cb.minZ + cb.maxZ) * 0.5, cb.maxX - cb.minX + 0.4, cb.maxZ - cb.minZ + 0.4, 0);
+      if (obbOverlaps(obb, cbObb, 0.02)) return false;
+    }
+    if (floorObj.isGround) {
+      for (const gb of groundOnlyBoxes2D) {
+        const gbObb = obbAxes((gb.minX + gb.maxX) * 0.5, (gb.minZ + gb.maxZ) * 0.5, gb.maxX - gb.minX + 0.4, gb.maxZ - gb.minZ + 0.4, 0);
+        if (obbOverlaps(obb, gbObb, 0.02)) return false;
+      }
+    }
+    for (const co of floorObj.cutouts) {
+      const coObb = obbAxes((co.minX + co.maxX) * 0.5, (co.minZ + co.maxZ) * 0.5, co.maxX - co.minX + 0.5, co.maxZ - co.minZ + 0.5, 0);
+      if (obbOverlaps(obb, coObb, 0.02)) return false;
+    }
+    for (const rp of ramps) {
+      if ((rp.fromFloor === floorObj.floor || rp.toFloor === floorObj.floor) && rp.footprintRect) {
+        const rf = rp.footprintRect;
+        const rfObb = obbAxes((rf.minX + rf.maxX) * 0.5, (rf.minZ + rf.maxZ) * 0.5, rf.maxX - rf.minX + 0.5, rf.maxZ - rf.minZ + 0.5, 0);
+        if (obbOverlaps(obb, rfObb, 0.02)) return false;
+      }
+    }
+    if (floorObj.isGround) {
+      const portalObb = obbAxes(actualPortalCx, (clampedAisleZ + d * 0.5) * 0.5, actualPortalW + 0.4, d * 0.5 - clampedAisleZ, 0);
+      if (obbOverlaps(obb, portalObb, 0.02)) return false;
+    }
+    if (floorObj.isRoof && rooftopZones.length > 0) {
+      for (const rz of rooftopZones) {
+        const rzObb = obbAxes(rz.cx, rz.cz, rz.width + 0.8, rz.depth + 0.8, 0);
+        if (obbOverlaps(obb, rzObb, 0.02)) return false;
+      }
+    }
+    // Clear of already placed stalls on this floor using exact 2D SAT
+    for (const existing of parkingSpaces) {
+      if (existing.floor !== floorObj.floor) continue;
+      if (obbOverlaps(obb, existing._obb, 0.06)) return false;
+    }
+
+    const floorY = (floorObj.isGround || rampLayout !== 'split_level')
+      ? floorObj.yTop
+      : (cx < -0.2 ? floorObj.yTop + floorH * 0.5 : floorObj.yTop);
+
+    const idxOnFloor = parkingSpaces.filter((s) => s.floor === floorObj.floor).length + 1;
+    const id = `L${floorObj.floor}_S${String(idxOnFloor).padStart(2, '0')}`;
+    const cls = forcedClass || 'standard';
+    const maxDims = cls === 'motorcycle'
+      ? { width: 1.1, length: 2.4, height: roundNum(Math.min(clearUnderBeam, entranceClearance), 2) }
+      : cls === 'compact'
+        ? { width: roundNum(stallWidthM - 0.3, 2), length: roundNum(stallLenM - 0.4, 2), height: roundNum(Math.min(clearUnderBeam, entranceClearance), 2) }
+        : cls === 'flying_vehicle'
+          ? { width: 5.5, length: 6.5, height: 4.5 }
+          : { width: roundNum(stallWidthM - 0.25, 2), length: roundNum(stallLenM - 0.2, 2), height: roundNum(Math.min(clearUnderBeam, entranceClearance), 2) };
+
+    const permittedCategories = cls === 'flying_vehicle'
+      ? ['flying-vehicle', 'hover-craft']
+      : cls === 'motorcycle'
+        ? ['motorcycle']
+        : cls === 'compact'
+          ? ['civilian-car']
+          : ['civilian-car', 'taxi', 'pickup'];
+
+    parkingSpaces.push({
+      id,
+      floor: floorObj.floor,
+      localPositionMeters: [roundNum(cx, 3), roundNum(floorY, 3), roundNum(cz, 3)],
+      localRotationY: roundNum(rotY, 4),
+      widthMeters: roundNum(stallWidthM, 3),
+      lengthMeters: roundNum(stallLenM, 3),
+      orientation: roundNum(radToDeg(rotY), 1),
+      classification: cls,
+      maxVehicleDimensionsMeters: maxDims,
+      permittedCategories,
+      accessible: cls === 'accessible',
+      reserved: cls === 'reserved' || cls === 'accessible',
+      laneNodeId: `L${floorObj.floor}_aisle_main`,
+      populationEligible: cls !== 'flying_vehicle' && cls !== 'motorcycle',
+      permitRequirement: cls === 'flying_vehicle' ? (cfg.aerialPermitHook || 'aerial_parking_permit') : null,
+      _obb: obb
+    });
+    return true;
+  };
+
+  for (const fl of floors) {
+    if (fl.isRoof && (rooftopMode === 'closed' || rooftopMode === 'restricted_utility')) continue;
+
+    if (fl.isRoof && rooftopMode === 'flying_vehicle') {
+      const padCount = clamp(Math.round(Number(cfg.aerialPadCount) || 2), 1, 4);
+      const padW = 5.4;
+      const padL = 6.2;
+      const span = Math.max(padW + 1.5, (w - 4.0) / padCount);
+      for (let p = 0; p < padCount; p++) {
+        const px = -((padCount - 1) * span) * 0.5 + p * span;
+        tryPlaceStall(fl, px, -0.5, 0, padW, padL, 'flying_vehicle');
+      }
+      continue;
+    }
+
+    const stallYawOffset = angleDeg === 90 ? 0 : angleDeg === 60 ? degToRad(30) : angleDeg === 45 ? degToRad(45) : Math.PI * 0.5;
+    const stepX = angleDeg === 0 ? stallL + 0.5 : angleDeg === 45 ? effBaseStallW / Math.sin(degToRad(45)) + 0.08 : angleDeg === 60 ? effBaseStallW / Math.sin(degToRad(60)) + 0.08 : effBaseStallW;
+    const rowRot = stallYawOffset;
+    const halfExtZ = (effStallW * Math.abs(Math.sin(rowRot)) + effStallL * Math.abs(Math.cos(rowRot))) * 0.5;
+
+    // Front perimeter row (+Z side facing aisle), mid row, and rear row
+    const frontRowZ = d * 0.5 - 0.55 - halfExtZ;
+    const rearRowZ = -d * 0.5 + 0.55 + halfExtZ;
+    const midRowZ = clampedAisleZ - laneW * 0.5 - halfExtZ - 0.25;
+
+    const candidateZs = [
+      { z: frontRowZ, rot: Math.PI + stallYawOffset },
+      ...(parkingLayoutStyle !== 'perimeter_only' ? [{ z: midRowZ, rot: stallYawOffset }] : []),
+      ...(parkingLayoutStyle === 'double_loaded_island' && d >= 19.5 ? [{ z: midRowZ - effStallL - 0.2, rot: Math.PI + stallYawOffset }] : []),
+      { z: rearRowZ, rot: stallYawOffset }
+    ];
+
+    for (const rowSpec of candidateZs) {
+      const usableW = w - 2.4;
+      const count = Math.max(1, Math.floor(usableW / stepX));
+      for (let i = 0; i < count; i++) {
+        const sx = -((count - 1) * stepX) * 0.5 + i * stepX;
+        tryPlaceStall(fl, sx, rowSpec.z, rowSpec.rot, effStallW, effStallL, 'standard');
+      }
+    }
+  }
+
+  // Classify accessible, EV, family, delivery, VIP, reserved, compact, and motorcycle spaces deterministically
+  let evAssigned = 0;
+  let familyAssigned = 0;
+  let deliveryAssigned = 0;
+  let vipAssigned = 0;
+  let reservedAssigned = 0;
+  let motoAssigned = 0;
+  for (let i = 0; i < parkingSpaces.length; i++) {
+    const sp = parkingSpaces[i];
+    if (sp.classification === 'flying_vehicle') continue;
+    if (sp.floor === 0 && accessibleShare > 0 && i < Math.max(1, Math.round(parkingSpaces.filter((x) => x.floor === 0).length * accessibleShare))) {
+      sp.classification = 'accessible';
+      sp.accessible = true;
+      sp.reserved = true;
+      sp.populationEligible = false;
+    } else if (evAssigned < evTarget && sp.floor <= 1) {
+      sp.classification = 'ev_charging';
+      evAssigned += 1;
+    } else if (familyAssigned < familyTarget && sp.floor <= 1) {
+      sp.classification = 'family';
+      sp.reserved = true;
+      familyAssigned += 1;
+    } else if (deliveryAssigned < deliveryTarget && sp.floor <= 1) {
+      sp.classification = 'delivery';
+      sp.reserved = true;
+      sp.populationEligible = false;
+      deliveryAssigned += 1;
+    } else if (vipAssigned < vipTarget && sp.floor <= 2) {
+      sp.classification = 'vip';
+      sp.reserved = true;
+      vipAssigned += 1;
+    } else if (reservedAssigned < reservedTarget) {
+      sp.classification = 'reserved';
+      sp.reserved = true;
+      sp.populationEligible = false;
+      reservedAssigned += 1;
+    } else if (motoAssigned < motoTarget && sp.floor === 0) {
+      sp.classification = 'motorcycle';
+      sp.widthMeters = 1.4;
+      sp.lengthMeters = 2.6;
+      sp.permittedCategories = ['motorcycle'];
+      sp.populationEligible = false;
+      motoAssigned += 1;
+    } else if (compactShare > 0 && (i % Math.max(2, Math.round(1 / compactShare)) === 0)) {
+      sp.classification = 'compact';
+      sp.permittedCategories = ['civilian-car'];
+    }
+  }
+
+  if (parkingSpaces.length === 0) {
+    warnings.push({
+      code: 'no_parking_spaces',
+      severity: 'warning',
+      message: 'Current dimensions, ramps, and cores leave zero valid parking spaces.'
+    });
+  }
+
+  // Strip internal _obb before returning
+  const cleanSpaces = parkingSpaces.map(({ _obb, ...rest }) => rest);
+
+  // 9. Exterior Perimeter Walls & Flush Edge Rules
+  const wallT = 0.26;
+  const perimeterWalls = [];
+  const gWallMode = cfg.groundWallCoverage || 'partial_retaining';
+  const upperStyle = cfg.upperPerimeterStyle || 'concrete_spandrel';
+  const spandrelH = upperStyle === 'full_wall' ? floorH - slabT : upperStyle === 'cable_guardrail' ? 0.22 : 1.05;
+
+  // Ground floor walls
+  const gWallH = gWallMode === 'full_enclosed' ? floorH - slabT : gWallMode === 'open_pillars' ? 0.35 : 1.15;
+  const buildEdgeWallSegments = (edgeName, floorIdx, yBot, height, openings = []) => {
+    const mode = edgeModes[edgeName];
+    if (mode === 'open_perimeter' && floorIdx === 0 && gWallMode === 'open_pillars') return;
+    const hEff = mode === 'full_wall' ? floorH - slabT : mode === 'partial_wall' ? 1.15 : height;
+    const isX = edgeName === 'north' || edgeName === 'south';
+    const fixedPos = edgeName === 'north' ? -d * 0.5 + wallT * 0.5
+      : edgeName === 'south' ? d * 0.5 - wallT * 0.5
+        : edgeName === 'west' ? -w * 0.5 + wallT * 0.5
+          : w * 0.5 - wallT * 0.5;
+    const spanMin = isX ? -w * 0.5 : -d * 0.5;
+    const spanMax = isX ? w * 0.5 : d * 0.5;
+    const sortedOpen = openings
+      .filter((op) => op.max > op.min)
+      .sort((a, b) => a.min - b.min);
+    let cursor = spanMin;
+    for (const op of sortedOpen) {
+      if (op.min > cursor + 0.1) {
+        const len = op.min - cursor;
+        const mid = (cursor + op.min) * 0.5;
+        perimeterWalls.push({
+          floor: floorIdx,
+          edge: edgeName,
+          box: isX
+            ? makeCenteredBox(mid, fixedPos, yBot, len, wallT, hEff)
+            : makeCenteredBox(fixedPos, mid, yBot, wallT, len, hEff)
+        });
+      }
+      // Header above opening if opening height < wall height
+      if (op.openTopY && yBot + hEff > op.openTopY + 0.08) {
+        const len = op.max - op.min;
+        const mid = (op.min + op.max) * 0.5;
+        perimeterWalls.push({
+          floor: floorIdx,
+          edge: edgeName,
+          box: isX
+            ? makeCenteredBox(mid, fixedPos, op.openTopY, len, wallT, yBot + hEff - op.openTopY)
+            : makeCenteredBox(fixedPos, mid, op.openTopY, wallT, len, yBot + hEff - op.openTopY)
+        });
+      }
+      cursor = Math.max(cursor, op.max);
+    }
+    if (spanMax > cursor + 0.1) {
+      const len = spanMax - cursor;
+      const mid = (cursor + spanMax) * 0.5;
+      perimeterWalls.push({
+        floor: floorIdx,
+        edge: edgeName,
+        box: isX
+          ? makeCenteredBox(mid, fixedPos, yBot, len, wallT, hEff)
+          : makeCenteredBox(fixedPos, mid, yBot, wallT, len, hEff)
+      });
+    }
+  };
+
+  for (const fl of floors) {
+    const yBot = fl.yTop;
+    const isG = fl.isGround;
+    const isR = fl.isRoof;
+    const h = isG ? gWallH : isR ? (rooftopMode === 'closed' ? 0.75 : 1.1) : spandrelH;
+
+    // Collect per-edge wall openings on this floor
+    const openByEdge = { north: [], south: [], east: [], west: [] };
+    if (isG) {
+      openByEdge.south.push({ min: portalLeftX, max: portalRightX, openTopY: groundTop + entranceClearance });
+      for (const rm of attachedRooms.filter((r) => r.kind === 'retail')) {
+        openByEdge.south.push({ min: rm.cx - rm.doorWidth * 0.5, max: rm.cx + rm.doorWidth * 0.5, openTopY: groundTop + 2.5 });
+      }
+    }
+    for (const st of stairwells) {
+      if (st.isExternal || (isR && st.towerTopY <= fl.yTop + 0.25)) continue;
+      if (st.cz + st.depth * 0.5 >= d * 0.5 - 0.3) {
+        openByEdge.south.push({ min: st.cx - st.width * 0.5 - 0.04, max: st.cx + st.width * 0.5 + 0.04, openTopY: fl.yTop + floorH });
+      }
+      if (st.cz - st.depth * 0.5 <= -d * 0.5 + 0.3) {
+        openByEdge.north.push({ min: st.cx - st.width * 0.5 - 0.04, max: st.cx + st.width * 0.5 + 0.04, openTopY: fl.yTop + floorH });
+      }
+    }
+    for (const el of elevators) {
+      if (isR && el.topY <= fl.yTop + 0.25) continue;
+      if (el.cz + el.depth * 0.5 >= d * 0.5 - 0.3) {
+        openByEdge.south.push({ min: el.cx - el.width * 0.5 - 0.04, max: el.cx + el.width * 0.5 + 0.04, openTopY: fl.yTop + floorH });
+      }
+      if (el.cz - el.depth * 0.5 <= -d * 0.5 + 0.3) {
+        openByEdge.north.push({ min: el.cx - el.width * 0.5 - 0.04, max: el.cx + el.width * 0.5 + 0.04, openTopY: fl.yTop + floorH });
+      }
+    }
+    if (spiralTower && fl.floor <= maxVehFloor) {
+      openByEdge.west.push({
+        min: spiralTower.cz - spiralTower.bridgeHalfZ,
+        max: spiralTower.cz + spiralTower.bridgeHalfZ,
+        openTopY: fl.yTop + (isR ? 2.5 : floorH - slabT)
+      });
+    }
+    for (const conn of connections) {
+      if (conn.floor !== fl.floor) continue;
+      const halfCW = conn.openingWidthMeters * 0.5;
+      const op = {
+        min: conn.horizontalOffsetMeters - halfCW,
+        max: conn.horizontalOffsetMeters + halfCW,
+        openTopY: fl.yTop + conn.openingHeightMeters
+      };
+      openByEdge[conn.edge]?.push(op);
+      // Seal unmatched connection openings with collision bulkheads
+      if (!conn.matched) {
+        const isX = conn.edge === 'north';
+        const bx = conn.edge === 'east' ? w * 0.5 - wallT * 0.5 : conn.edge === 'west' ? -w * 0.5 + wallT * 0.5 : conn.horizontalOffsetMeters;
+        const bz = conn.edge === 'north' ? -d * 0.5 + wallT * 0.5 : conn.horizontalOffsetMeters;
+        perimeterWalls.push({
+          floor: fl.floor,
+          edge: conn.edge,
+          isBulkhead: true,
+          box: isX
+            ? makeCenteredBox(bx, bz, fl.yTop, conn.openingWidthMeters, wallT, conn.openingHeightMeters)
+            : makeCenteredBox(bx, bz, fl.yTop, wallT, conn.openingWidthMeters, conn.openingHeightMeters)
+        });
+      }
+    }
+
+    for (const edgeName of ['north', 'south', 'east', 'west']) {
+      buildEdgeWallSegments(edgeName, fl.floor, yBot, h, openByEdge[edgeName]);
+    }
+  }
+
+  // 10. Aligned Utility Risers, Lighting, Signage
+  const chaseX = roundNum(w * 0.5 - 0.55, 3);
+  const chaseZ = roundNum(-d * 0.5 + 0.55, 3);
+  const utilities = {
+    riserChase: { x: chaseX, z: chaseZ, minY: groundTop, maxY: roofY },
+    drainageCorner: { x: roundNum(-w * 0.5 + 0.45, 3), z: roundNum(-d * 0.5 + 0.45, 3), minY: groundTop, maxY: roofY }
+  };
+
+  // 11. Aggregate Collision Boxes & Proxy Silhouette Boxes
+  const collisionBoxes = [];
+  for (const fl of floors) {
+    for (const panel of fl.slabPanels) {
+      const pyTop = panel.yTop ?? fl.yTop;
+      const pyBot = panel.yBot ?? fl.yBot;
+      collisionBoxes.push(makeMinMaxBox(panel.minX, pyBot, panel.minZ, panel.maxX, pyTop, panel.maxZ));
+    }
+    for (const bm of fl.beams) {
+      collisionBoxes.push(makeMinMaxBox(bm.minX, bm.yBot, bm.minZ, bm.maxX, bm.yTop, bm.maxZ));
+    }
+    for (const cb of (fl.cutoutBarriers || [])) {
+      if (cb.axis === 'x') {
+        collisionBoxes.push(makeCenteredBox((cb.minX + cb.maxX) * 0.5, cb.z, cb.y, cb.maxX - cb.minX, 0.22, 0.98));
+      } else {
+        collisionBoxes.push(makeCenteredBox(cb.x, (cb.minZ + cb.maxZ) * 0.5, cb.y, 0.22, cb.maxZ - cb.minZ, 0.98));
+      }
+    }
+  }
+  for (const col of columns) {
+    collisionBoxes.push(makeCenteredBox(col.x, col.z, col.minY, col.size, col.size, col.maxY - col.minY));
+  }
+  for (const rp of ramps) {
+    collisionBoxes.push(...rp.collisionBoxes);
+  }
+  for (const st of stairwells) {
+    collisionBoxes.push(...st.collisionBoxes);
+  }
+  for (const el of elevators) {
+    collisionBoxes.push(...el.collisionBoxes);
+  }
+  for (const rm of attachedRooms) {
+    collisionBoxes.push(...rm.collisionBoxes);
+  }
+  for (const pw of perimeterWalls) {
+    collisionBoxes.push(pw.box);
+  }
+  for (const pb of payBooths) {
+    collisionBoxes.push(makeCenteredBox(pb.cx, pb.cz, 0, pb.islandWidth, pb.islandDepth, groundTop + 0.14));
+    collisionBoxes.push(makeCenteredBox(pb.cx, pb.cz, groundTop + 0.14, pb.boothWidth, pb.boothDepth, 2.35));
+  }
+  if (cfg.includeInteriorPayStation !== false && lobbyInfo?.payStationPos) {
+    const [psx, psy, psz] = lobbyInfo.payStationPos;
+    collisionBoxes.push(makeCenteredBox(psx, psz, psy, 0.9, 0.6, 1.8));
+  }
+  for (const rz of rooftopZones) {
+    if (rz.fenced) {
+      const fh = 1.85;
+      collisionBoxes.push(makeCenteredBox(rz.cx, rz.cz - rz.depth * 0.5, rz.y, rz.width, 0.1, fh));
+      collisionBoxes.push(makeCenteredBox(rz.cx - rz.width * 0.5, rz.cz, rz.y, 0.1, rz.depth, fh));
+      collisionBoxes.push(makeCenteredBox(rz.cx + rz.width * 0.5, rz.cz, rz.y, 0.1, rz.depth, fh));
+    }
+  }
+
+  // Lightweight LOD proxy silhouette boxes (<= 16 boxes)
+  const proxyBoxesMeters = [];
+  for (const fl of floors) {
+    proxyBoxesMeters.push(makeCenteredBox(0, 0, fl.yBot, w, d, Math.max(0.28, fl.yTop - fl.yBot + (fl.isRoof ? 0.95 : 0.65))));
+  }
+  if (stairwells[0]) {
+    const s = stairwells[0];
+    proxyBoxesMeters.push(makeCenteredBox(s.cx, s.cz, 0, s.width, s.depth, s.towerTopY));
+  }
+  if (elevators[0]) {
+    const e = elevators[0];
+    proxyBoxesMeters.push(makeCenteredBox(e.cx, e.cz, 0, e.width, e.depth, e.topY));
+  }
+  if (spiralTower) {
+    proxyBoxesMeters.push(makeCenteredBox(spiralTower.cx, spiralTower.cz, 0, spiralTower.outerR * 2, spiralTower.outerR * 2, roofY + 1.2));
+  }
+
+  // 12. Optional Gameplay & Encounter Markers
+  const gameplayMarkers = cfg.includeGameplayMarkers ? {
+    patrolNodes: floors.map((fl, idx) => ({
+      id: `patrol_f${fl.floor}_${idx}`,
+      floor: fl.floor,
+      positionMeters: [0, fl.yTop, roundNum(clampedAisleZ, 3)]
+    })),
+    encounterSpots: [
+      { id: 'enc_entrance', floor: 0, positionMeters: [actualPortalCx, groundTop, roundNum(d * 0.5 - 2.4, 3)] },
+      ...(roofPedestrianAccessible ? [{ id: 'enc_rooftop', floor: levels - 1, positionMeters: [0, roofY, 0] }] : [])
+    ],
+    objectiveAnchors: [
+      { id: 'obj_security_panel', floor: 0, positionMeters: [chaseX - 0.5, groundTop, chaseZ + 0.5] }
+    ]
+  } : null;
+
+  return {
+    dimensions: {
+      width: w,
+      depth: d,
+      levels,
+      floorHeight: floorH,
+      slabThickness: slabT,
+      beamDepth: beamD,
+      clearUnderBeam: roundNum(clearUnderBeam, 3),
+      groundSlabTop: groundTop,
+      entranceClearance,
+      rampClearance,
+      roofY,
+      totalHeight: roundNum(Math.max(roofY + 1.2, stairwells[0]?.towerTopY || 0, elevators[0]?.topY || 0), 3)
+    },
+    edgeModes,
+    portal: {
+      leftX: portalLeftX,
+      rightX: portalRightX,
+      centerX: actualPortalCx,
+      width: actualPortalW,
+      clearanceHeight: entranceClearance,
+      entranceMode,
+      paidAccessMode,
+      payBoothLocation: effectiveBoothLoc,
+      payBoothLaneCount: activeLaneCount,
+      payBooths,
+      rideshareZone,
+      gateMeta,
+      booth: boothCenterX !== null ? { cx: boothCenterX, cz: boothCenterZ } : null
+    },
+    lobby: lobbyInfo,
+    aisle: {
+      centerZ: roundNum(clampedAisleZ, 3),
+      width: laneW,
+      rect: aisleRect
+    },
+    floors,
+    columns,
+    ramps,
+    spiralTower,
+    stairwells,
+    elevators,
+    attachedRooms,
+    perimeterWalls,
+    entrances,
+    parkingSpaces: cleanSpaces,
+    rooftop: {
+      mode: rooftopMode,
+      y: roofY,
+      vehicleAccessible: roofVehicleAccessible,
+      pedestrianAccessible: roofPedestrianAccessible,
+      aerialPermitHook: rooftopMode === 'flying_vehicle' ? (cfg.aerialPermitHook || 'aerial_parking_permit') : null,
+      zones: rooftopZones
+    },
+    utilities,
+    connections,
+    gameplayMarkers,
+    collision: {
+      localBoxesMeters: collisionBoxes
+    },
+    proxyBoxesMeters: proxyBoxesMeters.slice(0, 16),
+    validationWarnings: warnings
+  };
+}
+
+  // --- Module: families/parking-garage/spiral-ramp-mesh.js ---
+function tagSpiralFloor(obj, floorLevel) {
+  if (!obj) return obj;
+  obj.traverse((child) => {
+    child.userData = { ...(child.userData || {}), floorLevel };
+  });
+  return obj;
+}
+
+function pushSpiralQuad(pos, norm, uv, a, b, c, d, hintN, uvA = [0, 0], uvB = [1, 0], uvC = [1, 1], uvD = [0, 1]) {
+  const e1x = b[0] - a[0];
+  const e1y = b[1] - a[1];
+  const e1z = b[2] - a[2];
+  const e2x = c[0] - a[0];
+  const e2y = c[1] - a[1];
+  const e2z = c[2] - a[2];
+  let nx = e1y * e2z - e1z * e2y;
+  let ny = e1z * e2x - e1x * e2z;
+  let nz = e1x * e2y - e1y * e2x;
+  const len = Math.hypot(nx, ny, nz) || 1;
+  nx /= len;
+  ny /= len;
+  nz /= len;
+
+  const dot = nx * hintN[0] + ny * hintN[1] + nz * hintN[2];
+  const flip = dot < 0;
+  if (flip) {
+    nx = -nx;
+    ny = -ny;
+    nz = -nz;
+  }
+
+  const verts = flip ? [a, c, b, a, d, c] : [a, b, c, a, c, d];
+  const uvs = flip ? [uvA, uvC, uvB, uvA, uvD, uvC] : [uvA, uvB, uvC, uvA, uvC, uvD];
+  for (let i = 0; i < 6; i++) {
+    pos.push(verts[i][0], verts[i][1], verts[i][2]);
+    norm.push(nx, ny, nz);
+    uv.push(uvs[i][0], uvs[i][1]);
+  }
+}
+
+function finalizeSpiralGeometry(pos, norm, uv) {
+  if (pos.length === 0) return null;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return geo;
+}
+
+function buildHelicalRibbonSegment(st, rInner, rOuter, kFrom, kTo, yBotFn, yTopFn, options = {}) {
+  const {
+    flatTopOnly = false,
+    skipStepFn = null,
+    skipEndCaps = false,
+    uvScale = 0.25
+  } = options;
+  const pos = [];
+  const norm = [];
+  const uv = [];
+  const { cx, cz, dir, subdivsPerTurn } = st;
+  const stepAngle = (Math.PI * 2) / subdivsPerTurn;
+  const arcStepLen = ((rInner + rOuter) * 0.5) * stepAngle;
+
+  let prevActive = false;
+  for (let k = kFrom; k < kTo; k++) {
+    const active = !skipStepFn || !skipStepFn(k);
+    if (!active) {
+      if (prevActive && !flatTopOnly && !skipEndCaps) {
+        const uEnd = k / subdivsPerTurn;
+        const th = dir * uEnd * Math.PI * 2;
+        const cosT = Math.cos(th);
+        const sinT = Math.sin(th);
+        const yB = yBotFn(evaluateSpiralElevation(uEnd, st), k);
+        const yT = yTopFn(evaluateSpiralElevation(uEnd, st), k);
+        const iB = [cx + cosT * rInner, yB, cz + sinT * rInner];
+        const iT = [cx + cosT * rInner, yT, cz + sinT * rInner];
+        const oB = [cx + cosT * rOuter, yB, cz + sinT * rOuter];
+        const oT = [cx + cosT * rOuter, yT, cz + sinT * rOuter];
+        pushSpiralQuad(pos, norm, uv, iB, oB, oT, iT, [-dir * sinT, 0, dir * cosT]);
+      }
+      prevActive = false;
+      continue;
+    }
+
+    const u0 = k / subdivsPerTurn;
+    const u1 = (k + 1) / subdivsPerTurn;
+    const uMid = (k + 0.5) / subdivsPerTurn;
+    const th0 = dir * u0 * Math.PI * 2;
+    const th1 = dir * u1 * Math.PI * 2;
+    const thMid = dir * uMid * Math.PI * 2;
+
+    const c0 = Math.cos(th0);
+    const s0 = Math.sin(th0);
+    const c1 = Math.cos(th1);
+    const s1 = Math.sin(th1);
+    const cM = Math.cos(thMid);
+    const sM = Math.sin(thMid);
+
+    const e0 = evaluateSpiralElevation(u0, st);
+    const e1 = evaluateSpiralElevation(u1, st);
+    const y0T = yTopFn(e0, k);
+    const y1T = yTopFn(e1, k + 1);
+    const v0 = k * arcStepLen * uvScale;
+    const v1 = (k + 1) * arcStepLen * uvScale;
+    const uW = (rOuter - rInner) * uvScale;
+
+    const i0T = [cx + c0 * rInner, y0T, cz + s0 * rInner];
+    const o0T = [cx + c0 * rOuter, y0T, cz + s0 * rOuter];
+    const i1T = [cx + c1 * rInner, y1T, cz + s1 * rInner];
+    const o1T = [cx + c1 * rOuter, y1T, cz + s1 * rOuter];
+
+    pushSpiralQuad(pos, norm, uv, i0T, o0T, o1T, i1T, [0, 1, 0], [0, v0], [uW, v0], [uW, v1], [0, v1]);
+
+    if (!flatTopOnly) {
+      const y0B = yBotFn(e0, k);
+      const y1B = yBotFn(e1, k + 1);
+      const i0B = [cx + c0 * rInner, y0B, cz + s0 * rInner];
+      const o0B = [cx + c0 * rOuter, y0B, cz + s0 * rOuter];
+      const i1B = [cx + c1 * rInner, y1B, cz + s1 * rInner];
+      const o1B = [cx + c1 * rOuter, y1B, cz + s1 * rOuter];
+
+      if (!prevActive && !skipEndCaps) {
+        pushSpiralQuad(pos, norm, uv, i0B, o0B, o0T, i0T, [dir * s0, 0, -dir * c0]);
+      }
+      pushSpiralQuad(pos, norm, uv, o0B, i0B, i1B, o1B, [0, -1, 0], [0, v0], [uW, v0], [uW, v1], [0, v1]);
+      pushSpiralQuad(pos, norm, uv, i0B, i0T, i1T, i1B, [-cM, 0, -sM], [v0, 0], [v0, 1], [v1, 1], [v1, 0]);
+      pushSpiralQuad(pos, norm, uv, o0B, o0T, o1T, o1B, [cM, 0, sM], [v0, 0], [v0, 1], [v1, 1], [v1, 0]);
+    }
+    prevActive = true;
+  }
+
+  if (prevActive && !flatTopOnly && !skipEndCaps) {
+    const uEnd = kTo / subdivsPerTurn;
+    const th = dir * uEnd * Math.PI * 2;
+    const cosT = Math.cos(th);
+    const sinT = Math.sin(th);
+    const yB = yBotFn(evaluateSpiralElevation(uEnd, st), kTo);
+    const yT = yTopFn(evaluateSpiralElevation(uEnd, st), kTo);
+    const iB = [cx + cosT * rInner, yB, cz + sinT * rInner];
+    const iT = [cx + cosT * rInner, yT, cz + sinT * rInner];
+    const oB = [cx + cosT * rOuter, yB, cz + sinT * rOuter];
+    const oT = [cx + cosT * rOuter, yT, cz + sinT * rOuter];
+    pushSpiralQuad(pos, norm, uv, iB, oB, oT, iT, [-dir * sinT, 0, dir * cosT]);
+  }
+
+  return finalizeSpiralGeometry(pos, norm, uv);
+}
+
+function buildBridgeSectorGeometry(st, yF, slabT, zSignStart, zSignEnd, wallX) {
+  const posSlab = [];
+  const normSlab = [];
+  const uvSlab = [];
+  const posDeck = [];
+  const normDeck = [];
+  const uvDeck = [];
+
+  const { cx, cz, dir, subdivsPerTurn, landingSubdivs, roadOuterR, outerWallT } = st;
+  const halfFlat = Math.floor(landingSubdivs / 2);
+  const stepAngle = (Math.PI * 2) / subdivsPerTurn;
+  const halfAngle = halfFlat * stepAngle;
+  const yBot = yF - slabT;
+  const wallOuterZPlus = cz + roadOuterR * Math.sin(halfAngle);
+  const wallOuterZMinus = cz - roadOuterR * Math.sin(halfAngle);
+
+  for (let i = -halfFlat; i < halfFlat; i++) {
+    const a0 = dir * (i * stepAngle);
+    const a1 = dir * ((i + 1) * stepAngle);
+    const xArc0 = cx + Math.cos(a0) * roadOuterR;
+    const zArc0 = cz + Math.sin(a0) * roadOuterR;
+    const xArc1 = cx + Math.cos(a1) * roadOuterR;
+    const zArc1 = cz + Math.sin(a1) * roadOuterR;
+
+    const aTop0 = [xArc0, yF, zArc0];
+    const aTop1 = [xArc1, yF, zArc1];
+    const wTop0 = [wallX, yF, zArc0];
+    const wTop1 = [wallX, yF, zArc1];
+
+    const aBot0 = [xArc0, yBot, zArc0];
+    const aBot1 = [xArc1, yBot, zArc1];
+    const wBot0 = [wallX, yBot, zArc0];
+    const wBot1 = [wallX, yBot, zArc1];
+
+    pushSpiralQuad(posSlab, normSlab, uvSlab, aTop0, aTop1, wTop1, wTop0, [0, 1, 0]);
+    pushSpiralQuad(posSlab, normSlab, uvSlab, aBot0, wBot0, wBot1, aBot1, [0, -1, 0]);
+
+    const dY = yF + 0.012;
+    const sc = 1 / 3.2;
+    pushSpiralQuad(
+      posDeck, normDeck, uvDeck,
+      [xArc0, dY, zArc0], [xArc1, dY, zArc1], [wallX, dY, zArc1], [wallX, dY, zArc0],
+      [0, 1, 0],
+      [xArc0 * sc, zArc0 * sc], [xArc1 * sc, zArc1 * sc], [wallX * sc, zArc1 * sc], [wallX * sc, zArc0 * sc]
+    );
+  }
+
+  const minZ = Math.min(wallOuterZMinus, wallOuterZPlus);
+  const maxZ = Math.max(wallOuterZMinus, wallOuterZPlus);
+  const xMinEdge = cx + Math.cos(halfAngle) * roadOuterR;
+  pushSpiralQuad(posSlab, normSlab, uvSlab, [xMinEdge, yBot, maxZ], [xMinEdge, yTop(yF), maxZ], [wallX, yTop(yF), maxZ], [wallX, yBot, maxZ], [0, 0, 1]);
+  pushSpiralQuad(posSlab, normSlab, uvSlab, [xMinEdge, yBot, minZ], [wallX, yBot, minZ], [wallX, yTop(yF), minZ], [xMinEdge, yTop(yF), minZ], [0, 0, -1]);
+
+  return {
+    slabGeo: finalizeSpiralGeometry(posSlab, normSlab, uvSlab),
+    deckGeo: finalizeSpiralGeometry(posDeck, normDeck, uvDeck),
+    parapetXMin: cx + Math.cos(halfAngle) * roadOuterR,
+    parapetXMax: wallX,
+    zMinus: minZ - outerWallT * 0.5,
+    zPlus: maxZ + outerWallT * 0.5
+  };
+}
+
+function yTop(y) {
+  return y;
+}
+
+function addHelicalSpiralRampMesh(parent, st, dims, cfg, mats, lightMat) {
+  const { concMat, wallMat, spandrelMat, deckDark, curbMat, trimMat, stripeMat } = mats;
+  const g = new THREE.Group();
+  g.name = 'SpiralHelixTower';
+
+  const {
+    cx,
+    cz,
+    innerR,
+    roadInnerR,
+    roadOuterR,
+    outerR,
+    midR,
+    innerCurbW,
+    outerWallT,
+    dir,
+    subdivsPerTurn,
+    landingSubdivs,
+    maxVehFloor,
+    floorH,
+    slabThickness,
+    groundTop
+  } = st;
+
+  const halfFlat = Math.floor(landingSubdivs / 2);
+  const kStart = -halfFlat;
+  const kEnd = maxVehFloor * subdivsPerTurn + halfFlat;
+  const mainWallX = -dims.width * 0.5 + 0.04;
+  const barrierMat = wallMat || spandrelMat || concMat;
+
+  const isInBridgeOpening = (k) => {
+    const uMid = (k + 0.5) / subdivsPerTurn;
+    const fNear = Math.round(uMid);
+    return fNear >= 0 && fNear <= maxVehFloor && Math.abs(uMid - fNear) <= (halfFlat / subdivsPerTurn) + 0.002;
+  };
+
+  for (let f = 0; f <= maxVehFloor; f++) {
+    const segStart = Math.max(kStart, f * subdivsPerTurn - halfFlat);
+    const segEnd = Math.min(kEnd, f === maxVehFloor ? kEnd : (f + 1) * subdivsPerTurn - halfFlat);
+    if (segEnd <= segStart) continue;
+    const flTag = f === maxVehFloor ? maxVehFloor : f + 0.5;
+    const chunkGroup = new THREE.Group();
+    chunkGroup.name = `SpiralTurn_${f}`;
+
+    // 1. Concrete structural slab
+    const slabGeo = buildHelicalRibbonSegment(st, innerR, outerR, segStart, segEnd,
+      (y) => Math.max(0, y - slabThickness),
+      (y) => y,
+      { skipEndCaps: f > 0 && f < maxVehFloor }
+    );
+    if (slabGeo) {
+      const m = new THREE.Mesh(slabGeo, concMat);
+      m.name = `SpiralHelixSlab_${f}`;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      chunkGroup.add(m);
+    }
+
+    // 2. Asphalt wearing deck
+    const deckGeo = buildHelicalRibbonSegment(st, roadInnerR, roadOuterR, segStart, segEnd,
+      (y) => y + 0.012,
+      (y) => y + 0.012,
+      { flatTopOnly: true, uvScale: 1 / 3.2 }
+    );
+    if (deckGeo) {
+      const m = new THREE.Mesh(deckGeo, deckDark);
+      m.name = `SpiralHelixDeck_${f}`;
+      m.receiveShadow = true;
+      chunkGroup.add(m);
+    }
+
+    // 3. Roadway markings
+    const centerDashGeo = buildHelicalRibbonSegment(st, midR - 0.09, midR + 0.09, segStart, segEnd,
+      (y) => y + 0.022,
+      (y) => y + 0.022,
+      { flatTopOnly: true, skipStepFn: (k) => (Math.abs(k) % 4) >= 2 }
+    );
+    if (centerDashGeo) {
+      const m = new THREE.Mesh(centerDashGeo, stripeMat);
+      m.name = `SpiralHelixCenterMarkings_${f}`;
+      chunkGroup.add(m);
+    }
+
+    const innerLineGeo = buildHelicalRibbonSegment(st, roadInnerR + 0.14, roadInnerR + 0.22, segStart, segEnd,
+      (y) => y + 0.021,
+      (y) => y + 0.021,
+      { flatTopOnly: true }
+    );
+    if (innerLineGeo) {
+      chunkGroup.add(new THREE.Mesh(innerLineGeo, stripeMat));
+    }
+
+    const outerLineGeo = buildHelicalRibbonSegment(st, roadOuterR - 0.22, roadOuterR - 0.14, segStart, segEnd,
+      (y) => y + 0.021,
+      (y) => y + 0.021,
+      { flatTopOnly: true, skipStepFn: isInBridgeOpening }
+    );
+    if (outerLineGeo) {
+      chunkGroup.add(new THREE.Mesh(outerLineGeo, stripeMat));
+    }
+
+    // 4. Inner curb and safety rails
+    const curbGeo = buildHelicalRibbonSegment(st, innerR, roadInnerR, segStart, segEnd,
+      (y) => y,
+      (y) => y + 0.24,
+      { skipEndCaps: true }
+    );
+    if (curbGeo) {
+      const m = new THREE.Mesh(curbGeo, curbMat);
+      m.name = `SpiralHelixInnerCurb_${f}`;
+      m.castShadow = true;
+      chunkGroup.add(m);
+    }
+
+    const innerRailR = innerR + innerCurbW * 0.5;
+    for (const railY of [0.6, 0.98]) {
+      const rGeo = buildHelicalRibbonSegment(st, innerRailR - 0.035, innerRailR + 0.035, segStart, segEnd,
+        (y) => y + railY - 0.035,
+        (y) => y + railY + 0.035
+      );
+      if (rGeo) {
+        const rm = new THREE.Mesh(rGeo, trimMat);
+        rm.castShadow = true;
+        chunkGroup.add(rm);
+      }
+    }
+    for (let k = segStart; k <= segEnd; k += 3) {
+      const u = k / subdivsPerTurn;
+      const th = dir * u * Math.PI * 2;
+      const y = evaluateSpiralElevation(u, st);
+      addBox(chunkGroup, cx + Math.cos(th) * innerRailR, y + 0.62, cz + Math.sin(th) * innerRailR, 0.07, 0.8, 0.07, trimMat);
+    }
+
+    // 5. Outer concrete barrier and top rail
+    const wallGeo = buildHelicalRibbonSegment(st, roadOuterR, outerR, segStart, segEnd,
+      (y) => y,
+      (y) => y + 1.02,
+      { skipStepFn: isInBridgeOpening }
+    );
+    if (wallGeo) {
+      const wm = new THREE.Mesh(wallGeo, barrierMat);
+      wm.name = `SpiralHelixOuterBarrier_${f}`;
+      wm.castShadow = true;
+      wm.receiveShadow = true;
+      chunkGroup.add(wm);
+    }
+
+    const outerRailR = roadOuterR + outerWallT * 0.5;
+    const topRailGeo = buildHelicalRibbonSegment(st, outerRailR - 0.04, outerRailR + 0.04, segStart, segEnd,
+      (y) => y + 1.15,
+      (y) => y + 1.22,
+      { skipStepFn: isInBridgeOpening }
+    );
+    if (topRailGeo) {
+      const trm = new THREE.Mesh(topRailGeo, trimMat);
+      trm.castShadow = true;
+      chunkGroup.add(trm);
+    }
+    for (let k = segStart; k < segEnd; k += 3) {
+      if (isInBridgeOpening(k)) continue;
+      const u = (k + 0.5) / subdivsPerTurn;
+      const th = dir * u * Math.PI * 2;
+      const y = evaluateSpiralElevation(u, st);
+      addBox(chunkGroup, cx + Math.cos(th) * outerRailR, y + 1.1, cz + Math.sin(th) * outerRailR, 0.07, 0.18, 0.07, trimMat);
+    }
+
+    // 6. Ceiling light strips
+    if (f < maxVehFloor && lightMat && cfg.lightingFixtureStyle !== 'none') {
+      for (let k = segStart + 8; k < segEnd - 6; k += 12) {
+        if (k + subdivsPerTurn >= kEnd - 2) continue;
+        const uAbove = (k + 0.5 + subdivsPerTurn) / subdivsPerTurn;
+        const th = dir * (uAbove - 1) * Math.PI * 2;
+        const yUnder = evaluateSpiralElevation(uAbove, st) - slabThickness - 0.025;
+        addBox(chunkGroup, cx + Math.cos(th) * midR, yUnder, cz + Math.sin(th) * midR, 1.2, 0.05, 0.2, lightMat, { rotY: -th, cast: false });
+      }
+    }
+
+    tagSpiralFloor(chunkGroup, flTag);
+    g.add(chunkGroup);
+  }
+
+  // 7. Terminal end-stop walls
+  for (const [endK, flTag] of [[kStart, 0], [kEnd, maxVehFloor]]) {
+    const uEnd = endK / subdivsPerTurn;
+    const thEnd = dir * uEnd * Math.PI * 2;
+    const yEnd = evaluateSpiralElevation(uEnd, st);
+    const stopWall = addBox(
+      g,
+      cx + Math.cos(thEnd) * midR,
+      yEnd + 0.52,
+      cz + Math.sin(thEnd) * midR,
+      outerR - innerR,
+      1.04,
+      0.3,
+      barrierMat,
+      { rotY: -thEnd }
+    );
+    tagSpiralFloor(stopWall, flTag);
+  }
+
+  // 8. Floor bridges and parapets
+  for (let f = 0; f <= maxVehFloor; f++) {
+    const fy = groundTop + f * floorH;
+    const bg = new THREE.Group();
+    bg.name = `SpiralFloorBridge_${f}`;
+    const bGeo = buildBridgeSectorGeometry(st, fy, slabThickness, -1, 1, mainWallX);
+    if (bGeo.slabGeo) {
+      const bm = new THREE.Mesh(bGeo.slabGeo, concMat);
+      bm.castShadow = true;
+      bm.receiveShadow = true;
+      bg.add(bm);
+    }
+    if (bGeo.deckGeo) {
+      const dm = new THREE.Mesh(bGeo.deckGeo, deckDark);
+      dm.receiveShadow = true;
+      bg.add(dm);
+    }
+    const stripeLen = Math.max(0.4, mainWallX - (cx + roadOuterR));
+    if (stripeLen > 0.35) {
+      addBox(bg, (cx + roadOuterR + mainWallX) * 0.5, fy + 0.022, cz, stripeLen, 0.014, 0.16, stripeMat, { cast: false });
+    }
+    const pLen = Math.max(0.4, bGeo.parapetXMax - bGeo.parapetXMin);
+    const pCx = (bGeo.parapetXMin + bGeo.parapetXMax) * 0.5;
+    for (const pz of [bGeo.zMinus, bGeo.zPlus]) {
+      addBox(bg, pCx, fy + 0.51, pz, pLen, 1.02, outerWallT, barrierMat);
+      addBox(bg, pCx, fy + 1.18, pz, pLen, 0.07, 0.08, trimMat);
+      addBox(bg, pCx, fy + 1.09, pz, 0.07, 0.16, 0.07, trimMat);
+    }
+    tagSpiralFloor(bg, f);
+    g.add(bg);
+  }
+
+  // 9. Central core and perimeter columns
+  const roofY = groundTop + maxVehFloor * floorH;
+  const coreH = roofY + 1.65;
+  const coreGroup = new THREE.Group();
+  coreGroup.name = 'SpiralBrutalistCore';
+  const coreDrum = addCylinder(coreGroup, cx, coreH * 0.5, cz, innerR + 0.02, innerR + 0.02, coreH, concMat, 48);
+  tagSpiralFloor(coreDrum, 0);
+  const coreCap = addCylinder(coreGroup, cx, coreH + 0.18, cz, innerR + 0.36, innerR + 0.18, 0.36, trimMat, 48);
+  tagSpiralFloor(coreCap, maxVehFloor);
+  const crownBand = addCylinder(coreGroup, cx, roofY + 1.32, cz, innerR + 0.16, innerR + 0.16, 0.24, barrierMat, 48);
+  tagSpiralFloor(crownBand, maxVehFloor);
+  const plinthH = Math.max(0.06, groundTop - 0.015);
+  const basePlinth = addCylinder(coreGroup, cx, plinthH * 0.5, cz, outerR + 0.08, outerR + 0.14, plinthH, concMat, 48);
+  tagSpiralFloor(basePlinth, 0);
+
+  const colTotal = 8;
+  const colOrbitR = outerR + 0.24;
+  const pilasterH = roofY + 1.12;
+  for (let i = 0; i < colTotal; i++) {
+    const a = (i / colTotal) * Math.PI * 2;
+    const normA = Math.atan2(Math.sin(a), Math.cos(a));
+    if (Math.abs(normA) < 0.62) continue;
+    const colX = cx + Math.cos(a) * colOrbitR;
+    const colZ = cz + Math.sin(a) * colOrbitR;
+    const colMesh = addBox(coreGroup, colX, pilasterH * 0.5, colZ, 0.54, pilasterH, 0.54, concMat, { rotY: -a });
+    tagSpiralFloor(colMesh, 0);
+  }
+  g.add(coreGroup);
+
+  parent.add(g);
+  return g;
+}
+
+  // --- Module: families/parking-garage/geometry-builder.js ---
+const garageTexCache = new Map();
+
+function tagFloor(obj, floorLevel) {
+  if (!obj) return obj;
+  obj.traverse((child) => {
+    child.userData = { ...(child.userData || {}), floorLevel };
+  });
+  return obj;
+}
+
+function garageLightFixtureMaterial(hex = '#fff4d6', intensity = 0.9, lightingTime = 'day') {
+  const isNight = lightingTime === 'night' || lightingTime === 'dusk';
+  const boost = isNight ? intensity * 1.1 : intensity * 0.4;
+  const mat = new THREE.MeshLambertMaterial({
+    color: hex,
+    emissive: hex,
+    emissiveIntensity: boost
+  });
+  mat.name = 'garage_light_fixture';
+  return mat;
+}
+
+function garageWindowGlass(cfg, lit = false) {
+  const mat = glassMaterial(cfg.glassColor || '#4e83a6', {
+    lit: Boolean(lit),
+    lightingTime: cfg.lightingTime || 'day',
+    tinted: true
+  });
+  // Clone when naming so shared cache material is never mutated unexpectedly
+  const named = mat.clone();
+  named.name = 'garage_window_glass';
+  return named;
+}
+
+function clearanceStripeMaterial(clearanceMeters, bgHex = '#f2c14e', barW = 5.0, barH = 0.22) {
+  const totalInches = Math.round(Number(clearanceMeters) * 39.3701);
+  const feet = Math.floor(totalInches / 12);
+  const inches = totalInches % 12;
+  const label = `Max Clearance ${feet}' ${inches}"`;
+  const aspectBucket = Math.round(clamp(barW / Math.max(0.12, barH), 6, 36));
+  const key = `clr:${label}:${bgHex}:${aspectBucket}`;
+  if (garageTexCache.has(key)) return garageTexCache.get(key);
+  const ch = 128;
+  const cw = clamp(ch * aspectBucket, 768, 2048);
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = '#1b1f24';
+    const stripePitch = 96;
+    for (let x = -ch; x < cw + ch; x += stripePitch) {
+      ctx.beginPath();
+      ctx.moveTo(x, ch);
+      ctx.lineTo(x + 44, ch);
+      ctx.lineTo(x + 44 + ch * 0.7, 0);
+      ctx.lineTo(x + ch * 0.7, 0);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.font = 'bold 58px Arial';
+    const measuredW = Math.max(260, ctx.measureText(label).width || 0);
+    const boxW = Math.min(cw * 0.74, measuredW + 88);
+    const boxX = (cw - boxW) * 0.5;
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(boxX, 10, boxW, ch - 20);
+    ctx.strokeStyle = '#1b1f24';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(boxX + 4, 14, boxW - 8, ch - 28);
+    ctx.fillStyle = '#11151a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, cw * 0.5, ch * 0.52);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 8;
+  const mat = new THREE.MeshLambertMaterial({ map: tex, color: '#ffffff' });
+  mat.name = 'garage_no_night_glow';
+  garageTexCache.set(key, mat);
+  return mat;
+}
+
+function pointInRectXZ(x, z, rect, inset = 0) {
+  return x >= rect.minX + inset && x <= rect.maxX - inset && z >= rect.minZ + inset && z <= rect.maxZ - inset;
+}
+
+function isRectOnSolidSlab(fl, cx, cz, halfW = 0.2, halfD = 0.2) {
+  if (!fl || !Array.isArray(fl.slabPanels) || fl.slabPanels.length === 0) return false;
+  for (const co of (fl.cutouts || [])) {
+    if (cx + halfW > co.minX + 0.02 && cx - halfW < co.maxX - 0.02 && cz + halfD > co.minZ + 0.02 && cz - halfD < co.maxZ - 0.02) {
+      return false;
+    }
+  }
+  const samples = [
+    [cx, cz],
+    [cx - halfW, cz - halfD],
+    [cx + halfW, cz - halfD],
+    [cx - halfW, cz + halfD],
+    [cx + halfW, cz + halfD]
+  ];
+  return samples.every(([px, pz]) => fl.slabPanels.some((p) => pointInRectXZ(px, pz, p, 0.02)));
+}
+
+function clipHorizontalRunToSolidSlab(fl, xMin, xMax, z, halfD = 0.2) {
+  if (!fl || !Array.isArray(fl.slabPanels)) return [];
+  const raw = [];
+  for (const p of fl.slabPanels) {
+    if (p.minZ > z - halfD || p.maxZ < z + halfD) continue;
+    const sMin = Math.max(xMin, p.minX + 0.15);
+    const sMax = Math.min(xMax, p.maxX - 0.15);
+    if (sMax - sMin >= 0.75) raw.push([sMin, sMax]);
+  }
+  raw.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const seg of raw) {
+    if (merged.length && seg[0] <= merged[merged.length - 1][1] + 0.08) {
+      merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], seg[1]);
+    } else {
+      merged.push([...seg]);
+    }
+  }
+  return merged;
+}
+
+function garageAsphaltMaterial() {
+  const key = 'garage_asphalt_v1';
+  if (garageTexCache.has(key)) return garageTexCache.get(key);
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#3b3e43';
+    ctx.fillRect(0, 0, 256, 256);
+    let seed = 181031;
+    const rand = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 42; i++) {
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.035)';
+      ctx.fillRect(Math.floor(rand() * 256), Math.floor(rand() * 256), 12 + Math.floor(rand() * 18), 10 + Math.floor(rand() * 16));
+    }
+    for (let i = 0; i < 9700; i++) {
+      const x = Math.floor(rand() * 256);
+      const y = Math.floor(rand() * 256);
+      ctx.fillStyle = rand() < 0.53 ? 'rgba(255,255,255,0.065)' : 'rgba(0,0,0,0.135)';
+      ctx.fillRect(x, y, 1 + (i % 4 === 0 ? 1 : 0), 1);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  const mat = new THREE.MeshLambertMaterial({ map: tex, color: '#ffffff' });
+  mat.name = 'garage_no_night_glow';
+  garageTexCache.set(key, mat);
+  return mat;
+}
+
+function addAsphaltBox(parent, x, y, z, bw, bh, bd, mat, options = {}) {
+  if (bw <= 0.001 || bh <= 0.001 || bd <= 0.001) return null;
+  const tileMeters = options.tileMeters || 3.2;
+  const offX = options.worldOrigin ? 0 : x;
+  const offZ = options.worldOrigin ? 0 : z;
+  const geo = new THREE.BoxGeometry(bw, bh, bd);
+  const posAttr = geo.attributes.position;
+  const normAttr = geo.attributes.normal;
+  const uvAttr = geo.attributes.uv;
+  if (posAttr && normAttr && uvAttr) {
+    for (let i = 0; i < posAttr.count; i++) {
+      const px = posAttr.getX(i);
+      const py = posAttr.getY(i);
+      const pz = posAttr.getZ(i);
+      const ny = Math.abs(normAttr.getY(i));
+      if (ny > 0.5) {
+        uvAttr.setXY(i, (px + offX) / tileMeters, (pz + offZ) / tileMeters);
+      } else {
+        uvAttr.setXY(i, (px + pz) / tileMeters, py / tileMeters);
+      }
+    }
+    uvAttr.needsUpdate = true;
+  }
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x, y, z);
+  if (options.rotX) mesh.rotation.x = options.rotX;
+  if (options.rotY) mesh.rotation.y = options.rotY;
+  if (options.rotZ) mesh.rotation.z = options.rotZ;
+  mesh.castShadow = options.cast !== false;
+  mesh.receiveShadow = options.receive !== false;
+  parent.add(mesh);
+  return mesh;
+}
+
+function addSignSupportPosts(parent, cx, bottomY, signCenterY, signW, signH, zPos, trimMat) {
+  const topAnchorY = signCenterY - signH * 0.5 + 0.08;
+  const postH = topAnchorY - bottomY;
+  if (postH <= 0.15) return;
+  const xSpan = signW > 1.2 ? signW * 0.36 : 0;
+  const xs = xSpan > 0.2 ? [cx - xSpan, cx + xSpan] : [cx];
+  for (const px of xs) {
+    addBox(parent, px, bottomY + postH * 0.5, zPos - 0.02, 0.09, postH, 0.09, trimMat);
+  }
+}
+
+function addRampMesh(parent, rp, slabT, concMat, deckDark, curbMat, trimMat, stripeMat) {
+  const g = new THREE.Group();
+  g.name = `Ramp_${rp.id}`;
+  const [sx, sy, sz] = rp.start;
+  const [ex, ey, ez] = rp.end;
+  const dx = ex - sx;
+  const dy = ey - sy;
+  const dz = ez - sz;
+  const horizLen = Math.max(0.1, Math.hypot(dx, dz));
+  const slopeLen = Math.hypot(dx, dy, dz);
+  const pitch = Math.atan2(dy, horizLen);
+  const yaw = Math.atan2(dx, dz);
+  const cosP = Math.max(0.6, Math.cos(pitch));
+  const deckLen = slopeLen + slabT * Math.abs(Math.tan(pitch)) + 0.28;
+
+  g.position.set((sx + ex) * 0.5, (sy + ey) * 0.5 - (slabT * 0.5) / cosP, (sz + ez) * 0.5);
+  g.rotation.order = 'YXZ';
+  g.rotation.y = yaw;
+  g.rotation.x = -pitch;
+
+  // Structural ramp deck and asphalt wearing surface
+  addBox(g, 0, 0, 0, rp.width, slabT, deckLen, concMat);
+  addAsphaltBox(g, 0, slabT * 0.5 + 0.015, 0, Math.max(1.0, rp.width - 0.36), 0.03, slopeLen + 0.2, deckDark, { cast: false });
+
+  // Edge curbs & optional guardrails
+  for (const side of [-1, 1]) {
+    const rx = side * (rp.width * 0.5 - 0.09);
+    addBox(g, rx, slabT * 0.5 + 0.11, 0, 0.18, 0.22, slopeLen + 0.1, curbMat);
+    if (rp.guardrails) {
+      addBox(g, rx, slabT * 0.5 + 0.92, 0, 0.07, 0.07, slopeLen + 0.06, trimMat);
+      addBox(g, rx, slabT * 0.5 + 0.54, 0, 0.06, 0.06, slopeLen + 0.06, trimMat);
+      const postCount = Math.max(2, Math.round(slopeLen / 2.6) + 1);
+      for (let p = 0; p < postCount; p++) {
+        const pz = -slopeLen * 0.48 + (p / (postCount - 1)) * (slopeLen * 0.96);
+        addBox(g, rx, slabT * 0.5 + 0.48, pz, 0.08, 0.96, 0.08, trimMat);
+      }
+    }
+  }
+
+  // Painted center lane dashes along ramp
+  const dashCount = Math.max(2, Math.floor(slopeLen / 2.2));
+  for (let i = 0; i < dashCount; i++) {
+    const pz = -slopeLen * 0.4 + (i / Math.max(1, dashCount - 1)) * (slopeLen * 0.8);
+    addBox(g, 0, slabT * 0.5 + 0.032, pz, 0.12, 0.012, 0.85, stripeMat, { cast: false });
+  }
+
+  tagFloor(g, rp.isSplit ? rp.fromFloor : Math.min(rp.toFloor, rp.fromFloor + 0.5));
+  parent.add(g);
+
+  // Flush transition bridges at start and end slab junctions
+  if (Math.abs(dy) > 0.05) {
+    const ux = dx / horizLen;
+    const uz = dz / horizLen;
+    for (const [bx, by, bz, signDir, flTag] of [
+      [sx, sy, sz, -1, rp.fromFloor],
+      [ex, ey, ez, 1, rp.toFloor]
+    ]) {
+      const cap = new THREE.Group();
+      const capLen = 0.42;
+      cap.position.set(bx + ux * signDir * 0.04, by, bz + uz * signDir * 0.04);
+      cap.rotation.y = yaw;
+      addBox(cap, 0, -slabT * 0.5, 0, rp.width + 0.04, slabT, capLen, concMat);
+      addAsphaltBox(cap, 0, 0.011, 0, Math.max(1.0, rp.width - 0.16), 0.022, capLen, deckDark, { cast: false });
+      tagFloor(cap, flTag);
+      parent.add(cap);
+    }
+  }
+}
+
+function addStairwellGeometry(parent, st, cfg, layout, mats) {
+  const g = new THREE.Group();
+  g.name = `Stairwell_${st.id}`;
+  const { concMat, trimMat, wallMat, lightMat, exitMat } = mats;
+  const levels = layout.dimensions.levels;
+  const floorH = layout.dimensions.floorHeight;
+  const groundTop = layout.dimensions.groundSlabTop;
+  const halfW = st.width * 0.5;
+  const halfD = st.depth * 0.5;
+
+  // Individual treads & landings tagged by floor
+  for (const fl of st.flights) {
+    const fg = new THREE.Group();
+    for (const tr of fl.treads) {
+      addBox(fg, tr.x, tr.yTop - 0.07, tr.z, tr.w, 0.14, tr.d, trimMat);
+    }
+    // Handrail along center divider
+    const midZ = (fl.startZ + fl.endZ) * 0.5;
+    const fLen = Math.abs(fl.endZ - fl.startZ);
+    const fRise = fl.y1 - fl.y0;
+    const railGroup = new THREE.Group();
+    railGroup.position.set(st.cx, (fl.y0 + fl.y1) * 0.5 + 0.88, midZ);
+    railGroup.rotation.x = Math.atan2(fRise, fLen) * (fl.endZ > fl.startZ ? -1 : 1);
+    addBox(railGroup, 0, 0, 0, 0.06, 0.06, Math.hypot(fLen, fRise), trimMat);
+    fg.add(railGroup);
+    tagFloor(fg, fl.floor + 0.5);
+    g.add(fg);
+  }
+
+  for (const ld of st.landings) {
+    const lg = new THREE.Group();
+    addBox(lg, ld.cx, ld.yTop - 0.08, ld.cz, ld.width, 0.16, ld.depth, concMat);
+    tagFloor(lg, Math.floor(ld.floor));
+    g.add(lg);
+  }
+
+  if (st.enclosed) {
+    const towerH = st.towerTopY;
+    const sideDoorW = st.sideDoorW || 1.15;
+    const sideDoorCz = st.sideDoorCz ?? (st.cz + halfD - st.wallT - 0.6);
+    const inwardSign = st.inwardSideSign ?? (st.cx >= 0 ? -1 : 1);
+    const inwardWallX = st.cx + inwardSign * (halfW - st.wallT * 0.5);
+    const outerWallX = st.cx - inwardSign * (halfW - st.wallT * 0.5);
+
+    // Back (-Z) & outer side wall
+    addBox(g, st.cx, towerH * 0.5, st.cz - halfD + st.wallT * 0.5, st.width, towerH, st.wallT, wallMat);
+    addBox(g, outerWallX, towerH * 0.5, st.cz, st.wallT, towerH, st.depth, wallMat);
+
+    // Inward side wall segmented around interior landing doorway
+    const sDoorMinZ = sideDoorCz - sideDoorW * 0.5;
+    const sDoorMaxZ = sideDoorCz + sideDoorW * 0.5;
+    const rearSpan = sDoorMinZ - (st.cz - halfD);
+    const frontSpan = (st.cz + halfD) - sDoorMaxZ;
+    if (rearSpan > 0.05) {
+      addBox(g, inwardWallX, towerH * 0.5, (st.cz - halfD + sDoorMinZ) * 0.5, st.wallT, towerH, rearSpan, wallMat);
+    }
+    if (frontSpan > 0.05) {
+      addBox(g, inwardWallX, towerH * 0.5, (sDoorMaxZ + st.cz + halfD) * 0.5, st.wallT, towerH, frontSpan, wallMat);
+    }
+
+    // Ground floor front doorway; solid wall above
+    const sideW = Math.max(0.2, (st.width - st.doorW) * 0.5);
+    addBox(g, st.cx - halfW + sideW * 0.5, towerH * 0.5, st.cz + halfD - st.wallT * 0.5, sideW, towerH, st.wallT, wallMat);
+    addBox(g, st.cx + halfW - sideW * 0.5, towerH * 0.5, st.cz + halfD - st.wallT * 0.5, sideW, towerH, st.wallT, wallMat);
+    addBox(g, st.cx, (groundTop + st.doorH + towerH) * 0.5, st.cz + halfD - st.wallT * 0.5, st.doorW, towerH - (groundTop + st.doorH), st.wallT, wallMat);
+
+    // Doorways, lintels, exit signs, and stairwell lights per level
+    const maxAccessible = Math.max(...st.landings.map((l) => Math.floor(l.floor)));
+    for (let f = 0; f <= maxAccessible; f++) {
+      const fy = groundTop + f * floorH;
+      const fg = new THREE.Group();
+      const nextTop = f < levels - 1 ? groundTop + (f + 1) * floorH : towerH;
+      const lintelBot = fy + st.doorH;
+      if (nextTop > lintelBot + 0.05) {
+        addBox(fg, inwardWallX, (lintelBot + nextTop) * 0.5, sideDoorCz, st.wallT, nextTop - lintelBot, sideDoorW, wallMat);
+      }
+      // Inward doorway frame
+      addBox(fg, inwardWallX, fy + st.doorH * 0.5, sideDoorCz - sideDoorW * 0.5 + 0.04, 0.24, st.doorH, 0.08, trimMat);
+      addBox(fg, inwardWallX, fy + st.doorH * 0.5, sideDoorCz + sideDoorW * 0.5 - 0.04, 0.24, st.doorH, 0.08, trimMat);
+      addBox(fg, inwardWallX, fy + st.doorH - 0.04, sideDoorCz, 0.24, 0.08, sideDoorW, trimMat);
+      // Ground exterior doorway frame
+      if (f === 0) {
+        addBox(fg, st.cx - st.doorW * 0.5 + 0.04, fy + st.doorH * 0.5, st.cz + halfD, 0.08, st.doorH, 0.24, trimMat);
+        addBox(fg, st.cx + st.doorW * 0.5 - 0.04, fy + st.doorH * 0.5, st.cz + halfD, 0.08, st.doorH, 0.24, trimMat);
+        addBox(fg, st.cx, fy + st.doorH - 0.04, st.cz + halfD, st.doorW, 0.08, 0.24, trimMat);
+      }
+
+      if (cfg.includeExitSigns !== false) {
+        addBox(fg, inwardWallX + inwardSign * 0.12, fy + st.doorH + 0.16, sideDoorCz, 0.06, 0.18, 0.52, exitMat, { cast: false });
+      }
+      if (cfg.includeStairLighting !== false) {
+        addBox(fg, st.cx, fy + floorH - 0.45, st.cz, 0.8, 0.08, 0.22, lightMat, { cast: false });
+      }
+      tagFloor(fg, f);
+      g.add(fg);
+    }
+
+    // Tower roof cap & glass vision strip on upper exterior side
+    if (!st.roofCappedUnderSlab) {
+      addBox(g, st.cx, towerH + 0.14, st.cz, st.width + 0.24, 0.28, st.depth + 0.24, trimMat);
+    }
+    if (st.id === 'stair_main') {
+      const glassMat = garageWindowGlass(cfg, cfg.lightingTime === 'night' || cfg.lightingTime === 'dusk');
+      const winH = Math.max(1.8, towerH - 4.2);
+      addBox(g, outerWallX - inwardSign * 0.08, towerH * 0.54, st.cz, 0.06, winH, st.depth * 0.36, glassMat, { cast: false });
+      const pY = st.roofCappedUnderSlab
+        ? Math.min(towerH - 0.65, Math.max(2.6, layout.dimensions.groundSlabTop + 2.95))
+        : Math.min(towerH - 0.85, layout.dimensions.roofY + 1.4);
+      addSignboardUnit(g, st.cx, pY, st.cz + halfD + 0.14, 2.2, 0.9, 'P', '#1d4e89', '#ffffff', cfg,
+        { slotId: 'garage-tower-p', slotName: 'Stair tower parking badge' });
+    }
+  } else {
+    // Open steel guardrails on upper landings
+    for (let f = 1; f < levels; f++) {
+      const fy = groundTop + f * floorH;
+      const rg = new THREE.Group();
+      addBox(rg, st.cx, fy + 0.96, st.cz - halfD + 0.08, st.width, 0.07, 0.07, trimMat);
+      addBox(rg, st.cx - st.inwardSideSign * (halfW - 0.08), fy + 0.96, st.cz, 0.07, 0.07, st.depth, trimMat);
+      addBox(rg, st.cx, fy + 0.96, st.cz + halfD - 0.08, st.width, 0.07, 0.07, trimMat);
+      tagFloor(rg, f);
+      g.add(rg);
+    }
+  }
+
+  parent.add(g);
+}
+
+function makeGarageCanvasMaterial(key, width, height, drawFn, transparent = false) {
+  if (garageTexCache.has(key)) return garageTexCache.get(key);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (ctx) drawFn(ctx, width, height);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 8;
+  const mat = new THREE.MeshLambertMaterial({
+    map: tex,
+    color: '#ffffff',
+    ...(transparent ? { transparent: true, alphaTest: 0.15 } : {})
+  });
+  mat.name = 'garage_no_night_glow';
+  garageTexCache.set(key, mat);
+  return mat;
+}
+
+function roadStencilMaterial(kind, bgHex, fgHex) {
+  return makeGarageCanvasMaterial(`road:${kind}:${fgHex}`, 256, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = fgHex;
+    ctx.strokeStyle = fgHex;
+    if (kind === 'arrow_straight') {
+      ctx.fillRect(110, 88, 36, 136);
+      ctx.beginPath();
+      ctx.moveTo(128, 22);
+      ctx.lineTo(192, 102);
+      ctx.lineTo(64, 102);
+      ctx.closePath();
+      ctx.fill();
+    } else if (kind === 'arrow_turn') {
+      ctx.fillRect(114, 120, 32, 104);
+      ctx.fillRect(114, 90, 74, 32);
+      ctx.beginPath();
+      ctx.moveTo(222, 106);
+      ctx.lineTo(166, 56);
+      ctx.lineTo(166, 156);
+      ctx.closePath();
+      ctx.fill();
+    } else if (kind === 'zebra') {
+      for (let x = 14; x < w - 14; x += 48) {
+        ctx.fillRect(x, 24, 28, h - 48);
+      }
+    } else {
+      ctx.font = 'bold 64px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(kind === 'slow' ? 'Slow' : kind === 'exit' ? 'Exit' : 'Enter', w * 0.5, h * 0.5);
+    }
+  }, true);
+}
+
+function trafficSignFaceMaterial(kind) {
+  return makeGarageCanvasMaterial(`tsign:${kind}`, 256, 256, (ctx, w, h) => {
+    if (kind === 'stop') {
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(12, 12, w - 24, h - 24);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 74px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Stop', w * 0.5, h * 0.52);
+    } else if (kind === 'pedestrians') {
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 12;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 46px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Watch', w * 0.5, h * 0.38);
+      ctx.fillText('Foot', w * 0.5, h * 0.64);
+    } else if (kind === 'do_not_enter') {
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(28, h * 0.41, w - 56, h * 0.18);
+      ctx.font = 'bold 34px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Do Not Enter', w * 0.5, h * 0.8);
+    } else {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 12;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 40px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Speed', w * 0.5, h * 0.34);
+      ctx.font = 'bold 76px Arial';
+      ctx.fillText('10', w * 0.5, h * 0.68);
+    }
+  });
+}
+
+function addTrafficSign(parent, x, baseY, z, rotY, kind, trimMat) {
+  const g = new THREE.Group();
+  g.position.set(x, baseY, z);
+  g.rotation.y = rotY;
+  // Sign pole behind backing plate
+  addCylinder(g, 0, 0.97, -0.055, 0.032, 0.036, 1.94, trimMat, 6);
+  addBox(g, 0, 1.94, -0.018, 0.1, 0.14, 0.04, trimMat);
+  const w = 0.54;
+  const h = kind === 'speed' ? 0.68 : 0.54;
+  addBox(g, 0, 1.98, 0.012, w + 0.05, h + 0.05, 0.034, trimMat);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), trafficSignFaceMaterial(kind));
+  face.position.set(0, 1.98, 0.032);
+  g.add(face);
+  parent.add(g);
+  return g;
+}
+
+function addPayBoothUnit(parent, pb, groundTop, entranceClearance, cfg, mats, addBarrierArm) {
+  const { concMat, trimMat, lightMat, bollardMat, stripeMat } = mats;
+  const g = new THREE.Group();
+  g.name = `PayBooth_${pb.id}`;
+  const glassMat = garageWindowGlass(cfg, cfg.lightingTime === 'night' || cfg.lightingTime === 'dusk');
+
+  // Raised island + protective yellow bollards
+  const islandTop = groundTop + 0.14;
+  addBox(g, pb.cx, islandTop * 0.5, pb.cz, pb.islandWidth, islandTop, pb.islandDepth, concMat);
+  addBox(g, pb.cx, islandTop - 0.02, pb.cz, pb.islandWidth + 0.04, 0.05, pb.islandDepth + 0.04, stripeMat);
+  for (const dz of [-pb.islandDepth * 0.44, pb.islandDepth * 0.44]) {
+    addCylinder(g, pb.cx, islandTop + 0.42, pb.cz + dz, 0.08, 0.09, 0.84, bollardMat, 6);
+  }
+
+  // Booth lower body + glazed upper enclosure + counter sill + interior monitor/desk
+  const bh = 2.25;
+  const lw = pb.boothWidth;
+  const ld = pb.boothDepth;
+  addBox(g, pb.cx, islandTop + 0.5, pb.cz, lw, 1.0, ld, concMat);
+  addBox(g, pb.cx, islandTop + 1.02, pb.cz, lw + 0.14, 0.06, ld + 0.14, trimMat);
+  // Corner mullions + interior desk + backlit monitor screen
+  for (const sx of [-lw * 0.46, lw * 0.46]) {
+    for (const sz of [-ld * 0.46, ld * 0.46]) {
+      addBox(g, pb.cx + sx, islandTop + 1.55, pb.cz + sz, 0.09, 1.1, 0.09, trimMat);
+    }
+  }
+  addBox(g, pb.cx, islandTop + 1.55, pb.cz, lw - 0.08, 1.04, ld - 0.08, glassMat, { cast: false });
+  addBox(g, pb.cx, islandTop + 1.18, pb.cz - 0.15, 0.44, 0.28, 0.08, lightMat, { cast: false });
+  // Roof fascia cap + soffit downlight
+  addBox(g, pb.cx, islandTop + bh - 0.08, pb.cz, lw + 0.36, 0.18, ld + 0.36, trimMat);
+  addBox(g, pb.cx, islandTop + bh - 0.19, pb.cz, 0.55, 0.04, 0.75, lightMat, { cast: false });
+  addSignboardUnit(g, pb.cx, islandTop + bh - 0.05, pb.cz + ld * 0.5 + 0.2, lw + 0.22, 0.28, pb.placement === 'exterior' ? 'Pay Here' : 'Booth', '#16202a', '#22c55e', cfg);
+
+  // Barrier arm
+  if (addBarrierArm) {
+    const housingX = pb.cx + lw * 0.5 + 0.18;
+    const housingZ = pb.cz + 0.2;
+    addBox(g, housingX, islandTop + 0.46, housingZ, 0.24, 0.92, 0.24, bollardMat);
+    addBox(g, housingX, islandTop + 0.94, housingZ, 0.26, 0.05, 0.26, trimMat);
+    const armLen = 2.2;
+    const segCount = 6;
+    const segLen = armLen / segCount;
+    const redArmMat = solidMaterial('#dc2626');
+    const whiteArmMat = solidMaterial('#f8fafc');
+    for (let s = 0; s < segCount; s++) {
+      const sx = housingX + 0.14 + (s + 0.5) * segLen;
+      addBox(g, sx, islandTop + 0.86, housingZ, segLen - 0.004, 0.085, 0.06, s % 2 === 0 ? redArmMat : whiteArmMat);
+    }
+  }
+
+  parent.add(g);
+}
+
+function addInteriorPayStation(parent, lobby, cfg, mats) {
+  if (!lobby?.payStationPos) return;
+  const { trimMat, lightMat, bollardMat, accessibleMat, evMat, concMat } = mats;
+  const [px, py, pz] = lobby.payStationPos;
+  const g = new THREE.Group();
+  g.name = 'GarageInteriorPayStation';
+  g.position.set(px, py, pz);
+  g.rotation.y = lobby.payStationRotY || 0;
+
+  // Grounded plinth, bollards, and pay-on-foot card kiosk
+  addBox(g, 0, 0.04, 0, 1.05, 0.08, 0.64, concMat);
+  addBox(g, 0, 0.82, 0, 0.74, 1.48, 0.44, trimMat);
+  addBox(g, 0, 1.42, 0.23, 0.54, 0.32, 0.03, accessibleMat, { cast: false });
+  addBox(g, 0, 1.14, 0.23, 0.42, 0.28, 0.025, lightMat, { cast: false });
+  addBox(g, 0.18, 0.92, 0.23, 0.14, 0.14, 0.03, evMat, { cast: false });
+  addBox(g, -0.14, 0.9, 0.23, 0.18, 0.08, 0.03, solidMaterial('#cbd5e1'));
+  addSignboardUnit(g, 0, 1.72, 0.04, 0.82, 0.3, 'Pay On Foot', '#1d3557', '#ffd166', cfg,
+    { slotId: 'garage-pay-station', slotName: 'Interior card pay station' });
+  addCylinder(g, -0.58, 0.46, 0.14, 0.07, 0.08, 0.92, bollardMat, 6);
+  addCylinder(g, 0.58, 0.46, 0.14, 0.07, 0.08, 0.92, bollardMat, 6);
+
+  tagFloor(g, 0);
+  parent.add(g);
+}
+
+function addElevatorCoreGeometry(parent, el, cfg, layout, mats) {
+  const g = new THREE.Group();
+  g.name = `ElevatorCore_${el.id}`;
+  const { concMat, trimMat, lightMat } = mats;
+  const levels = layout.dimensions.levels;
+  const floorH = layout.dimensions.floorHeight;
+  const groundTop = layout.dimensions.groundSlabTop;
+  const halfW = el.width * 0.5;
+  const halfD = el.depth * 0.5;
+  const shaftH = el.topY;
+  const isGlass = el.mode === 'glass_scenic';
+  const shaftMat = isGlass ? garageWindowGlass(cfg, cfg.lightingTime === 'night' || cfg.lightingTime === 'dusk') : concMat;
+  const steelMat = solidMaterial('#98a2ad');
+  const doorW = Math.min(1.5, el.width - 0.6);
+  const doorH = 2.3;
+  const sideW = Math.max(0.2, (el.width - doorW) * 0.5);
+  const doorSign = el.doorFaceSign ?? -1;
+  const doorZ = el.cz + doorSign * (halfD - 0.1);
+  const backZ = el.cz - doorSign * (halfD - 0.1);
+
+  addBox(g, el.cx, shaftH * 0.5, backZ, el.width, shaftH, 0.2, shaftMat, { cast: !isGlass });
+  addBox(g, el.cx - halfW + 0.1, shaftH * 0.5, el.cz, 0.2, shaftH, el.depth, shaftMat, { cast: !isGlass });
+  addBox(g, el.cx + halfW - 0.1, shaftH * 0.5, el.cz, 0.2, shaftH, el.depth, shaftMat, { cast: !isGlass });
+  addBox(g, el.cx - halfW + sideW * 0.5, shaftH * 0.5, doorZ, sideW, shaftH, 0.2, concMat);
+  addBox(g, el.cx + halfW - sideW * 0.5, shaftH * 0.5, doorZ, sideW, shaftH, 0.2, concMat);
+  const st0 = layout.stairwells[0];
+  const integratedWithStair = st0 && !st0.isExternal && Math.abs(el.topY - st0.towerTopY) < 0.08;
+  const capH = integratedWithStair ? 0.28 : 0.26;
+  const capY = integratedWithStair ? shaftH + 0.14 : shaftH + 0.13;
+  // Avoid cap overlap when elevator shaft adjoins stair core
+  const flushEastOfElev = integratedWithStair && Math.abs((el.cx + halfW) - (st0.cx - st0.width * 0.5)) < 0.15;
+  const flushWestOfElev = integratedWithStair && Math.abs((el.cx - halfW) - (st0.cx + st0.width * 0.5)) < 0.15;
+  const capMinX = el.cx - halfW - (flushWestOfElev ? 0 : 0.12);
+  const capMaxX = el.cx + halfW + (flushEastOfElev ? 0 : 0.12);
+  addBox(g, (capMinX + capMaxX) * 0.5, capY, el.cz, capMaxX - capMinX, capH, el.depth + 0.24, trimMat);
+
+  for (let f = 0; f < levels; f++) {
+    const fy = groundTop + f * floorH;
+    const hasAnchor = el.floorAnchors.some((a) => a.floor === f);
+    const fg = new THREE.Group();
+    if (hasAnchor) {
+      const lintelBot = fy + doorH;
+      const nextTop = f < levels - 1 ? groundTop + (f + 1) * floorH : shaftH;
+      if (nextTop > lintelBot + 0.05) {
+        addBox(fg, el.cx, (lintelBot + nextTop) * 0.5, doorZ, doorW, nextTop - lintelBot, 0.2, concMat);
+      }
+      // Bi-parting stainless elevator door leaves + call button facing inward deck
+      addBox(fg, el.cx - doorW * 0.25, fy + doorH * 0.5, doorZ - doorSign * 0.04, doorW * 0.48, doorH - 0.04, 0.05, steelMat);
+      addBox(fg, el.cx + doorW * 0.25, fy + doorH * 0.5, doorZ - doorSign * 0.04, doorW * 0.48, doorH - 0.04, 0.05, steelMat);
+      addBox(fg, el.cx + doorW * 0.5 + 0.14, fy + 1.15, doorZ + doorSign * 0.13, 0.1, 0.22, 0.04, trimMat);
+      addBox(fg, el.cx + doorW * 0.5 + 0.14, fy + 1.18, doorZ + doorSign * 0.16, 0.04, 0.04, 0.02, lightMat, { cast: false });
+      if (cfg.includeStairLighting !== false) {
+        addBox(fg, el.cx, fy + doorH + 0.14, doorZ + doorSign * 0.36, 0.9, 0.06, 0.18, lightMat, { cast: false });
+      }
+    } else {
+      addBox(fg, el.cx, (fy + shaftH) * 0.5, doorZ, doorW, shaftH - fy, 0.2, concMat);
+    }
+    tagFloor(fg, f);
+    g.add(fg);
+  }
+
+  parent.add(g);
+}
+
+function addParkingSpaceMarkings(parent, sp, cfg, mats) {
+  const { stripeMat, accessibleMat, evMat, aerialMat, curbMat, trimMat } = mats;
+  const g = new THREE.Group();
+  const [sx, sy, sz] = sp.localPositionMeters;
+  g.position.set(sx, sy + 0.015, sz);
+  g.rotation.y = sp.localRotationY || 0;
+
+  if (sp.classification === 'flying_vehicle') {
+    const pw = sp.widthMeters;
+    const pl = sp.lengthMeters;
+    addBox(g, 0, 0, -pl * 0.46, pw, 0.018, 0.18, aerialMat, { cast: false });
+    addBox(g, 0, 0, pl * 0.46, pw, 0.018, 0.18, aerialMat, { cast: false });
+    addBox(g, -pw * 0.46, 0, 0, 0.18, 0.018, pl, aerialMat, { cast: false });
+    addBox(g, pw * 0.46, 0, 0, 0.18, 0.018, pl, aerialMat, { cast: false });
+    // Center landing 'H'
+    addBox(g, -0.75, 0.004, 0, 0.22, 0.018, 2.2, aerialMat, { cast: false });
+    addBox(g, 0.75, 0.004, 0, 0.22, 0.018, 2.2, aerialMat, { cast: false });
+    addBox(g, 0, 0.004, 0, 1.5, 0.018, 0.24, aerialMat, { cast: false });
+    tagFloor(g, sp.floor);
+    parent.add(g);
+    return;
+  }
+
+  const sw = sp.widthMeters;
+  const sl = sp.lengthMeters;
+  const scheme = cfg.parkingStripeColor || 'yellow';
+  const baseStripe = scheme === 'white'
+    ? solidMaterial('#e2e8f0')
+    : scheme === 'high_contrast'
+      ? aerialMat
+      : stripeMat;
+  const lineMat = sp.classification === 'accessible'
+    ? accessibleMat
+    : sp.classification === 'ev_charging'
+      ? evMat
+      : sp.classification === 'family'
+        ? aerialMat
+        : sp.classification === 'delivery'
+          ? solidMaterial('#f59e0b')
+          : sp.classification === 'vip'
+            ? solidMaterial('#eab308')
+            : baseStripe;
+
+  if (cfg.includeFloorMarkings !== false) {
+    addBox(g, -sw * 0.48, 0, 0, 0.08, 0.016, sl, lineMat, { cast: false });
+    addBox(g, sw * 0.48, 0, 0, 0.08, 0.016, sl, lineMat, { cast: false });
+    if (sp.classification === 'accessible') {
+      addBox(g, 0, 0.002, 0, sw * 0.55, 0.014, sl * 0.35, accessibleMat, { cast: false });
+      addBox(g, -sw * 0.48, 0.002, 0, 0.2, 0.016, sl * 0.88, accessibleMat, { cast: false });
+    } else if (sp.classification === 'family') {
+      addBox(g, 0, 0.002, sl * 0.18, sw * 0.52, 0.014, sw * 0.52, aerialMat, { cast: false });
+    } else if (sp.classification === 'delivery') {
+      addBox(g, 0, 0.002, 0, sw * 0.62, 0.014, 0.22, lineMat, { cast: false });
+      addBox(g, 0, 0.002, sl * 0.25, sw * 0.62, 0.014, 0.22, lineMat, { cast: false });
+    } else if (sp.classification === 'vip') {
+      addBox(g, 0, 0.002, sl * 0.26, sw * 0.72, 0.014, 0.3, lineMat, { cast: false });
+      addBox(g, -sw * 0.4, 0.002, 0, 0.05, 0.016, sl * 0.9, lineMat, { cast: false });
+      addBox(g, sw * 0.4, 0.002, 0, 0.05, 0.016, sl * 0.9, lineMat, { cast: false });
+    } else if (sp.classification === 'reserved') {
+      addBox(g, 0, 0.002, sl * 0.22, sw * 0.65, 0.014, 0.32, lineMat, { cast: false });
+    }
+  }
+
+  if (cfg.includeWheelStops !== false && (cfg.detailDensity ?? 0.7) > 0.22 && sp.classification !== 'motorcycle') {
+    const stopMat = sp.classification === 'delivery' || sp.classification === 'vip' ? lineMat : curbMat;
+    addBox(g, 0, 0.055, -sl * 0.38, sw * 0.62, 0.1, 0.14, stopMat);
+  }
+
+  if (sp.classification === 'ev_charging') {
+    const pedZ = -sl * 0.48;
+    addBox(g, 0, 0.04, pedZ, 0.42, 0.08, 0.32, trimMat);
+    addBox(g, 0, 0.68, pedZ, 0.32, 1.32, 0.22, trimMat);
+    addBox(g, 0, 0.96, pedZ + 0.125, 0.22, 0.26, 0.025, evMat, { cast: false });
+    addBox(g, 0, 1.36, pedZ, 0.26, 0.06, 0.18, evMat, { cast: false });
+    addCylinder(g, 0.19, 0.78, pedZ, 0.04, 0.04, 0.36, trimMat, 6);
+  } else if (sp.classification === 'accessible' && (cfg.detailDensity ?? 0.7) > 0.3) {
+    addCylinder(g, 0, 0.88, -sl * 0.48, 0.03, 0.03, 1.76, trimMat, 6);
+    addBox(g, 0, 1.78, -sl * 0.48, 0.34, 0.4, 0.04, accessibleMat);
+  }
+
+  tagFloor(g, sp.floor);
+  parent.add(g);
+}
+
+function buildPreviewVehicleMesh(space, idx) {
+  const g = new THREE.Group();
+  const bodyColors = ['#2d5a8a', '#9c3a32', '#6f7c8a', '#3f6b4b', '#d99626', '#3c434a', '#cfd6de'];
+  const col = bodyColors[idx % bodyColors.length];
+  const bodyMat = solidMaterial(col);
+  const darkMat = solidMaterial('#1e2329');
+  const glassMat = solidMaterial('#3d5a73');
+
+  const isFly = space.classification === 'flying_vehicle';
+  const vw = Math.min(space.maxVehicleDimensionsMeters.width, isFly ? 3.8 : 1.95);
+  const vl = Math.min(space.maxVehicleDimensionsMeters.length, isFly ? 4.6 : 4.2);
+
+  if (isFly) {
+    addBox(g, 0, 0.62, 0, vw * 0.6, 0.55, vl * 0.82, bodyMat);
+    addBox(g, 0, 0.68, 0, vw, 0.2, vl * 0.42, darkMat);
+    addBox(g, 0, 0.95, 0.2, vw * 0.48, 0.34, vl * 0.38, glassMat);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        addCylinder(g, sx * vw * 0.44, 0.68, sz * vl * 0.25, 0.42, 0.42, 0.14, darkMat, 8);
+      }
+    }
+  } else {
+    addBox(g, 0, 0.48, 0, vw, 0.54, vl, bodyMat);
+    addBox(g, 0, 0.94, -vl * 0.05, vw * 0.86, 0.44, vl * 0.52, bodyMat);
+    addBox(g, 0, 0.95, -vl * 0.05, vw * 0.88, 0.3, vl * 0.46, glassMat);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        addCylinder(g, sx * (vw * 0.48), 0.3, sz * (vl * 0.3), 0.3, 0.3, 0.22, darkMat, 8, { rotZ: Math.PI * 0.5 });
+      }
+    }
+  }
+  const [px, py, pz] = space.localPositionMeters;
+  g.position.set(px, py + 0.02, pz);
+  g.rotation.y = space.localRotationY || 0;
+  return g;
+}
+
+function buildParkingGarageGeometry(ctx, layout) {
+  const { cfg, mainBuildingGroup, attachedGroup, placementCtx } = ctx;
+  const dims = layout.dimensions;
+  const w = dims.width;
+  const d = dims.depth;
+  const floorH = dims.floorHeight;
+  const slabT = dims.slabThickness;
+  const levels = dims.levels;
+  const isNight = cfg.lightingTime === 'night' || cfg.lightingTime === 'dusk';
+
+  const concMat = surfaceMaterial(cfg.exteriorMaterial || 'concrete', cfg.primaryColor, cfg.condition, cfg.seed, 3, Math.max(1, levels - 1));
+  const wallMat = surfaceMaterial(cfg.exteriorMaterial || 'concrete', cfg.primaryColor, cfg.condition, cfg.seed + 5, 3, 1);
+  const deckDark = garageAsphaltMaterial();
+  const spandrelMat = solidMaterial(cfg.secondaryColor || '#b7c0c8');
+  const trimMat = solidMaterial(cfg.trimColor || '#2e3842');
+  const stripeMat = solidMaterial(cfg.accentColor || '#f2c14e');
+  const curbMat = solidMaterial('#9da4ab');
+  const accessibleMat = solidMaterial('#2563eb');
+  const evMat = solidMaterial('#22c55e');
+  const aerialMat = solidMaterial('#38bdf8');
+  const lightMat = garageLightFixtureMaterial('#fff4d6', 0.95, cfg.lightingTime);
+  const exitMat = garageLightFixtureMaterial('#22c55e', 0.9, cfg.lightingTime);
+  const redPipeMat = solidMaterial('#b83227');
+  const conduitMat = solidMaterial('#68737d');
+  const bollardMat = solidMaterial('#eab308');
+
+  // 1. Floor Slabs (partitioned cleanly around openings) & Ceiling Beams
+  for (const fl of layout.floors) {
+    const fg = new THREE.Group();
+    fg.name = `FloorDeck_${fl.floor}`;
+    for (const panel of fl.slabPanels) {
+      const pw = panel.maxX - panel.minX;
+      const pd = panel.maxZ - panel.minZ;
+      const pcx = (panel.minX + panel.maxX) * 0.5;
+      const pcz = (panel.minZ + panel.maxZ) * 0.5;
+      const pyTop = panel.yTop ?? fl.yTop;
+      const pyBot = panel.yBot ?? fl.yBot;
+      const th = pyTop - pyBot;
+      addBox(fg, pcx, pyBot + th * 0.5, pcz, pw, th, pd, concMat);
+      // Clip wearing surface to outer deck border
+      const dMinX = Math.max(panel.minX, -w * 0.5 + 0.08);
+      const dMaxX = Math.min(panel.maxX, w * 0.5 - 0.08);
+      const dMinZ = Math.max(panel.minZ, -d * 0.5 + 0.08);
+      const dMaxZ = Math.min(panel.maxZ, d * 0.5 - 0.08);
+      if (dMaxX - dMinX > 0.15 && dMaxZ - dMinZ > 0.15) {
+        addAsphaltBox(fg, (dMinX + dMaxX) * 0.5, pyTop + 0.01, (dMinZ + dMaxZ) * 0.5, dMaxX - dMinX, 0.02, dMaxZ - dMinZ, deckDark, { cast: false });
+      }
+    }
+    for (const cb of (fl.cutoutBarriers || [])) {
+      const len = cb.axis === 'x' ? cb.maxX - cb.minX : cb.maxZ - cb.minZ;
+      if (len < 0.4) continue;
+      const cxB = cb.axis === 'x' ? (cb.minX + cb.maxX) * 0.5 : cb.x;
+      const czB = cb.axis === 'x' ? cb.z : (cb.minZ + cb.maxZ) * 0.5;
+      const bw = cb.axis === 'x' ? len : 0.2;
+      const bd = cb.axis === 'x' ? 0.2 : len;
+      const rw = cb.axis === 'x' ? len : 0.07;
+      const rd = cb.axis === 'x' ? 0.07 : len;
+      addBox(fg, cxB, cb.y + 0.11, czB, bw, 0.22, bd, curbMat);
+      addBox(fg, cxB, cb.y + 0.92, czB, rw, 0.07, rd, trimMat);
+      addBox(fg, cxB, cb.y + 0.54, czB, Math.max(0.06, rw - 0.01), 0.06, Math.max(0.06, rd - 0.01), trimMat);
+      const postCount = Math.max(2, Math.round(len / 2.4) + 1);
+      for (let p = 0; p < postCount; p++) {
+        const t = postCount === 1 ? 0.5 : p / (postCount - 1);
+        const px = cb.axis === 'x' ? (cb.minX + 0.12 + t * Math.max(0.1, len - 0.24)) : cb.x;
+        const pz = cb.axis === 'x' ? cb.z : (cb.minZ + 0.12 + t * Math.max(0.1, len - 0.24));
+        addBox(fg, px, cb.y + 0.48, pz, 0.08, 0.96, 0.08, trimMat);
+      }
+    }
+    for (const bm of fl.beams) {
+      addBox(fg, (bm.minX + bm.maxX) * 0.5, (bm.yBot + bm.yTop) * 0.5, (bm.minZ + bm.maxZ) * 0.5,
+        bm.maxX - bm.minX, bm.yTop - bm.yBot, bm.maxZ - bm.minZ, trimMat);
+    }
+
+    // Ceiling Light Fixtures on covered floors (mounted flush to solid slab underside)
+    if (fl.floor > 0 && cfg.lightingFixtureStyle) {
+      const lightCount = Math.max(2, Math.round(w / 7.5));
+      const slabUnderY = fl.yBot;
+      for (let i = 0; i < lightCount; i++) {
+        const lx = -w * 0.34 + (i / Math.max(1, lightCount - 1)) * (w * 0.68);
+        const halfSpan = cfg.lightingFixtureStyle === 'industrial_pendant' ? 0.3 : (cfg.lightingFixtureStyle === 'led_bar' ? 1.3 : 0.9);
+        if (!isRectOnSolidSlab(fl, lx, layout.aisle.centerZ, halfSpan, 0.25)) continue;
+        if (cfg.lightingFixtureStyle === 'industrial_pendant') {
+          const pendTop = slabUnderY - 0.14;
+          addCylinder(fg, lx, slabUnderY - 0.12, layout.aisle.centerZ, 0.03, 0.03, 0.24, trimMat, 6);
+          addCylinder(fg, lx, pendTop - 0.12, layout.aisle.centerZ, 0.22, 0.28, 0.18, trimMat, 8);
+          addBox(fg, lx, pendTop - 0.21, layout.aisle.centerZ, 0.36, 0.05, 0.36, lightMat, { cast: false });
+        } else {
+          const barLen = cfg.lightingFixtureStyle === 'led_bar' ? 2.4 : 1.6;
+          addBox(fg, lx, slabUnderY - 0.025, layout.aisle.centerZ, barLen, 0.05, 0.22, trimMat);
+          addBox(fg, lx, slabUnderY - 0.06, layout.aisle.centerZ, barLen - 0.1, 0.03, 0.16, lightMat, { cast: false });
+        }
+      }
+    }
+
+    // Directional aisle lane arrows and road stencils
+    if (cfg.includeFloorMarkings !== false && (!fl.isRoof || layout.rooftop.vehicleAccessible)) {
+      const arrowMat = roadStencilMaterial('arrow_straight', '#000000', cfg.accentColor || '#f2c14e');
+      for (const ax of [-w * 0.22, 0, w * 0.22]) {
+        if (!isRectOnSolidSlab(fl, ax, layout.aisle.centerZ, 0.72, 0.55)) continue;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.25), arrowMat);
+        m.rotation.x = -Math.PI * 0.5;
+        m.rotation.z = ax < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+        m.position.set(ax, fl.yTop + 0.025, layout.aisle.centerZ);
+        fg.add(m);
+      }
+      if (cfg.includeRoadMarkings !== false) {
+        const zebraMat = roadStencilMaterial('zebra', '#000000', '#e2e8f0');
+        const zebraZ = fl.isGround ? d * 0.5 - 1.2 : layout.aisle.centerZ;
+        if (fl.isGround && layout.stairwells[0] && isRectOnSolidSlab(fl, layout.portal.centerX, d * 0.5 - 1.0, 1.4, 0.6)) {
+          const zMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.05), zebraMat);
+          zMesh.rotation.x = -Math.PI * 0.5;
+          zMesh.position.set(layout.portal.centerX, fl.yTop + 0.025, zebraZ);
+          fg.add(zMesh);
+        }
+        const slowMat = roadStencilMaterial('slow', '#000000', '#f8fafc');
+        if (!fl.isRoof && isRectOnSolidSlab(fl, -w * 0.1, layout.aisle.centerZ + 1.0, 0.85, 0.55)) {
+          const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), slowMat);
+          sMesh.rotation.x = -Math.PI * 0.5;
+          sMesh.position.set(-w * 0.1, fl.yTop + 0.025, layout.aisle.centerZ + 1.0);
+          fg.add(sMesh);
+        }
+      }
+    }
+    if (cfg.includeInteriorWayfinding !== false && fl.floor > 0 && !fl.isRoof) {
+      // Ceiling-hung wayfinding signs under solid ceiling panels
+      const hangZ = layout.aisle.centerZ;
+      if (isRectOnSolidSlab(fl, 0, hangZ, 0.9, 0.25)) {
+        const hangY = fl.yBot - 0.52;
+        addSignboardUnit(fg, 0, hangY, hangZ, 1.55, 0.36, fl.floor === 1 ? 'Exit / Pay' : `Deck P${fl.floor}`, '#16202a', '#22c55e', cfg, { doubleSided: true });
+        for (const hx of [-0.55, 0.55]) {
+          addCylinder(fg, hx, (fl.yBot + hangY + 0.18) * 0.5, hangZ, 0.02, 0.02, Math.max(0.12, fl.yBot - (hangY + 0.18)), trimMat, 6);
+        }
+      }
+    }
+    if (cfg.includeFloorSigns !== false && !(fl.isRoof && layout.rooftop.mode === 'closed')) {
+      const signSlot = { slotId: `garage-level-${fl.floor}`, slotName: `Level ${fl.label} marker` };
+      const st = layout.stairwells[0];
+      const el = layout.elevators[0];
+      const hasStairHere = st?.enclosed && st.landings?.some((l) => Math.floor(l.floor) === fl.floor);
+      if (hasStairHere) {
+        const inwardSign = st.inwardSideSign ?? (st.cx >= 0 ? -1 : 1);
+        const wallX = st.cx + inwardSign * (st.width * 0.5 - st.wallT * 0.5) + inwardSign * (st.wallT * 0.5 + 0.07);
+        const signZ = clamp((st.sideDoorCz ?? st.cz) - 1.05, st.cz - st.depth * 0.5 + 0.65, st.cz + st.depth * 0.5 - 0.65);
+        const signY = Math.min(fl.yTop + 2.05, st.towerTopY - 0.55);
+        addSignboardUnit(fg, wallX, signY, signZ, 0.85, 0.4, fl.label, '#1d3557', '#ffd166', cfg,
+          { ...signSlot, rotY: inwardSign > 0 ? Math.PI * 0.5 : -Math.PI * 0.5 });
+      } else if (el && el.mode !== 'glass_scenic') {
+        const signY = Math.min(fl.yTop + 2.05, el.topY - 0.55);
+        addSignboardUnit(fg, el.cx - el.width * 0.5 + 0.48, signY, el.cz - el.depth * 0.5 - 0.07, 0.78, 0.36, fl.label, '#1d3557', '#ffd166', cfg,
+          { ...signSlot, rotY: Math.PI });
+      } else if (fl.isRoof) {
+        // Inside solid north rooftop parapet, never floating above it
+        const solidNorth = layout.perimeterWalls.find((pw) => pw.floor === fl.floor && pw.edge === 'north' && !pw.isBulkhead);
+        if (solidNorth) {
+          const sx = clamp(0, solidNorth.box[0] + 0.7, solidNorth.box[3] - 0.7);
+          addSignboardUnit(fg, sx, fl.yTop + 0.62, -d * 0.5 + 0.34, 0.95, 0.38, fl.label, '#1d3557', '#ffd166', cfg, signSlot);
+        }
+      } else {
+        const interiorCol = layout.columns.find((c) => !c.isPerimeter) || layout.columns[0];
+        if (interiorCol) {
+          addSignboardUnit(fg, interiorCol.x, fl.yTop + 2.0, interiorCol.z + interiorCol.size * 0.5 + 0.07, Math.min(0.65, interiorCol.size + 0.08), 0.36, fl.label, '#1d3557', '#ffd166', cfg, signSlot);
+        }
+      }
+    }
+
+    tagFloor(fg, fl.floor);
+    mainBuildingGroup.add(fg);
+  }
+
+  // 2. Structural Columns with Painted Bumper Bases
+  const colGroup = new THREE.Group();
+  colGroup.name = 'GarageColumns';
+  for (const col of layout.columns) {
+    for (let f = 0; f < levels - 1; f++) {
+      const fy = dims.groundSlabTop + f * floorH;
+      const segH = floorH - slabT;
+      const cg = new THREE.Group();
+      addBox(cg, col.x, fy + segH * 0.5, col.z, col.size, segH, col.size, trimMat);
+      addBox(cg, col.x, fy + 0.48, col.z, col.size + 0.04, 0.96, col.size + 0.04, stripeMat);
+      tagFloor(cg, f);
+      colGroup.add(cg);
+    }
+  }
+  mainBuildingGroup.add(colGroup);
+
+  // 3. Exterior Perimeter Walls & Spandrels & Experimental Connections
+  const wallGroup = new THREE.Group();
+  wallGroup.name = 'GaragePerimeterWalls';
+  for (const pw of layout.perimeterWalls) {
+    const [x0, y0, z0, x1, y1, z1] = pw.box;
+    const isClosedRoofParapet = pw.floor === levels - 1 && layout.rooftop.mode === 'closed';
+    const mat = pw.isBulkhead ? trimMat : (pw.floor === 0 || isClosedRoofParapet) ? wallMat : spandrelMat;
+    const m = addBox(wallGroup, (x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5, x1 - x0, y1 - y0, z1 - z0, mat);
+    tagFloor(m, pw.floor);
+  }
+
+  // Connection doorway frames & lobbies for experimental connections
+  for (const conn of layout.connections) {
+    const cg = new THREE.Group();
+    const [cx, cy, cz] = conn.localPositionMeters;
+    const [nx, , nz] = conn.normal;
+    const rotY = Math.atan2(nx, nz);
+    cg.position.set(cx, cy, cz);
+    cg.rotation.y = rotY;
+    addBox(cg, -conn.openingWidthMeters * 0.5, conn.openingHeightMeters * 0.5, 0, 0.16, conn.openingHeightMeters, 0.36, trimMat);
+    addBox(cg, conn.openingWidthMeters * 0.5, conn.openingHeightMeters * 0.5, 0, 0.16, conn.openingHeightMeters, 0.36, trimMat);
+    addBox(cg, 0, conn.openingHeightMeters + 0.08, 0, conn.openingWidthMeters + 0.3, 0.16, 0.36, trimMat);
+    if (conn.matched && conn.doorwayType === 'double_glass_airlock') {
+      const glassMat = garageWindowGlass(cfg, isNight);
+      addBox(cg, -conn.openingWidthMeters * 0.38, conn.openingHeightMeters * 0.5, 0, conn.openingWidthMeters * 0.2, conn.openingHeightMeters - 0.1, 0.06, glassMat);
+      addBox(cg, conn.openingWidthMeters * 0.38, conn.openingHeightMeters * 0.5, 0, conn.openingWidthMeters * 0.2, conn.openingHeightMeters - 0.1, 0.06, glassMat);
+    }
+    tagFloor(cg, conn.floor);
+    wallGroup.add(cg);
+  }
+  mainBuildingGroup.add(wallGroup);
+
+  // 4. Ramps & Continuous Helical Spiral Tower
+  for (const rp of layout.ramps) {
+    if (rp.isSpiral) continue;
+    addRampMesh(attachedGroup, rp, slabT, concMat, deckDark, curbMat, trimMat, stripeMat);
+  }
+  if (layout.spiralTower) {
+    addHelicalSpiralRampMesh(
+      attachedGroup,
+      layout.spiralTower,
+      dims,
+      cfg,
+      { concMat, wallMat, spandrelMat, deckDark, curbMat, trimMat, stripeMat },
+      lightMat
+    );
+  }
+
+  // 5. Stairwells & Elevator Cores
+  for (const st of layout.stairwells) {
+    addStairwellGeometry(attachedGroup, st, cfg, layout, { concMat, trimMat, wallMat, lightMat, exitMat });
+  }
+  for (const el of layout.elevators) {
+    addElevatorCoreGeometry(attachedGroup, el, cfg, layout, { concMat, trimMat, lightMat });
+  }
+
+  // 6. Enclosed Ground Retail & Electrical Rooms
+  for (const rm of layout.attachedRooms) {
+    const rg = new THREE.Group();
+    rg.name = `Room_${rm.id}`;
+    if (rm.kind === 'retail') {
+      const glassMat = garageWindowGlass(cfg, isNight);
+      const sideW = (rm.width - rm.doorWidth) * 0.5;
+      addBox(rg, rm.cx, dims.groundSlabTop + rm.height * 0.5, rm.cz - rm.depth * 0.5 + 0.1, rm.width, rm.height, 0.2, wallMat);
+      addBox(rg, rm.cx - rm.width * 0.5 + 0.1, dims.groundSlabTop + rm.height * 0.5, rm.cz, 0.2, rm.height, rm.depth, wallMat);
+      addBox(rg, rm.cx + rm.width * 0.5 - 0.1, dims.groundSlabTop + rm.height * 0.5, rm.cz, 0.2, rm.height, rm.depth, wallMat);
+      addBox(rg, rm.cx, dims.groundSlabTop + rm.height - 0.1, rm.cz, rm.width, 0.2, rm.depth, concMat);
+      addBox(rg, rm.cx - rm.width * 0.5 + sideW * 0.5, dims.groundSlabTop + rm.height * 0.5, rm.cz + rm.depth * 0.5 - 0.1, sideW, rm.height, 0.2, wallMat);
+      addBox(rg, rm.cx + rm.width * 0.5 - sideW * 0.5, dims.groundSlabTop + rm.height * 0.5, rm.cz + rm.depth * 0.5 - 0.1, sideW, rm.height, 0.2, wallMat);
+      // Framed storefront window panes recessed into solid front walls
+      addBox(rg, rm.cx - rm.width * 0.5 + sideW * 0.5, dims.groundSlabTop + 1.4, rm.cz + rm.depth * 0.5 + 0.02, Math.max(0.6, sideW - 0.4), 1.45, 0.06, glassMat, { cast: false });
+      addBox(rg, rm.cx + rm.width * 0.5 - sideW * 0.5, dims.groundSlabTop + 1.4, rm.cz + rm.depth * 0.5 + 0.02, Math.max(0.6, sideW - 0.4), 1.45, 0.06, glassMat, { cast: false });
+      addDoorUnit(rg, rm.cx, dims.groundSlabTop, rm.cz + rm.depth * 0.5, rm.doorWidth, 2.3, cfg);
+      addBox(rg, rm.cx, dims.groundSlabTop + rm.height - 0.4, rm.cz, rm.width * 0.6, 0.08, 0.25, lightMat, { cast: false });
+    } else {
+      addBox(rg, rm.cx, dims.groundSlabTop + rm.height * 0.5, rm.cz, rm.width, rm.height, rm.depth, trimMat);
+      addBox(rg, rm.cx - rm.width * 0.22, dims.groundSlabTop + 1.15, rm.cz + rm.depth * 0.5 + 0.03, 0.9, 2.0, 0.06, conduitMat);
+    }
+    tagFloor(rg, 0);
+    attachedGroup.add(rg);
+  }
+
+  // 7. Ground Entrance Infrastructure (Driveway Ramp, Clearance Bar, Booth, Bollards, Signage)
+  const entGroup = new THREE.Group();
+  entGroup.name = 'GarageEntranceInfra';
+  const portal = layout.portal;
+  const frontZ = d * 0.5;
+
+  // Exterior transition apron placed outside FloorDeck_0 (+Z > frontZ)
+  if (cfg.includeLot !== false) {
+    addAsphaltBox(entGroup, portal.centerX, (dims.groundSlabTop - 0.006) * 0.5, frontZ + 0.45, portal.width + 0.8, dims.groundSlabTop - 0.006, 0.88, deckDark, { cast: false });
+    addBox(entGroup, portal.centerX, dims.groundSlabTop + 0.004, frontZ + 0.04, portal.width, 0.008, 0.08, curbMat, { cast: false });
+  } else {
+    addAsphaltBox(entGroup, portal.centerX, (dims.groundSlabTop - 0.006) * 0.5, frontZ + 0.06, portal.width, dims.groundSlabTop - 0.006, 0.1, deckDark, { cast: false });
+  }
+
+  // Suspended clearance bar
+  if (cfg.includeClearanceBar !== false) {
+    const barY = dims.groundSlabTop + portal.clearanceHeight - 0.16;
+    const barW = Math.max(2.6, portal.width - 0.6);
+    const barMat = clearanceStripeMaterial(portal.clearanceHeight, cfg.accentColor || '#f2c14e', barW - 0.04, 0.2);
+    addBox(entGroup, portal.centerX, barY, frontZ + 0.18, barW, 0.22, 0.16, trimMat);
+    for (const faceZ of [0.084, -0.084]) {
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(barW - 0.04, 0.2), barMat);
+      face.position.set(portal.centerX, barY, frontZ + 0.18 + faceZ);
+      if (faceZ < 0) face.rotation.y = Math.PI;
+      entGroup.add(face);
+    }
+    // Suspension chains/rods to header
+    const headerBottom = dims.groundSlabTop + portal.clearanceHeight;
+    const rodH = Math.max(0.18, (headerBottom - barY) + 0.25);
+    for (const side of [-1, 1]) {
+      addCylinder(entGroup, portal.centerX + side * (barW * 0.42), barY + rodH * 0.5, frontZ + 0.18, 0.025, 0.025, rodH, trimMat, 6);
+    }
+  }
+
+  // Entrance Bollards
+  if (cfg.includeEntranceBollards !== false) {
+    for (const bx of [portal.leftX + 0.18, portal.rightX - 0.18]) {
+      addCylinder(entGroup, bx, dims.groundSlabTop + 0.45, frontZ + 0.42, 0.1, 0.11, 0.9, bollardMat, 8);
+    }
+  }
+
+  // Multi-Lane Pay Booths (interior entry plaza and/or exterior standalone toll canopy)
+  const extBooths = (portal.payBooths || []).filter((pb) => pb.placement === 'exterior');
+  if (extBooths.length > 0) {
+    const firstExt = extBooths[0];
+    const plazaCz = firstExt.cz;
+    const spanW = firstExt.canopySpanW;
+    const canopyY = dims.groundSlabTop + Math.min(portal.clearanceHeight + 0.2, 3.1);
+    addAsphaltBox(entGroup, portal.centerX, (dims.groundSlabTop - 0.008) * 0.5, plazaCz, spanW, dims.groundSlabTop - 0.008, firstExt.canopyDepth + 0.5, deckDark, { cast: false });
+    addBox(entGroup, portal.centerX, canopyY + 0.14, plazaCz, spanW, 0.28, firstExt.canopyDepth, trimMat);
+    addBox(entGroup, portal.centerX, canopyY - 0.01, plazaCz, spanW - 0.8, 0.03, 0.3, lightMat, { cast: false });
+    addSignboardUnit(entGroup, portal.centerX, canopyY + 0.42, plazaCz + firstExt.canopyDepth * 0.5 + 0.08, Math.min(4.8, spanW * 0.72), 0.52, 'Toll / Pay Plaza', '#16202a', '#ffd166', cfg);
+    for (const sx of [portal.leftX - 0.15, portal.rightX + 0.15]) {
+      addBox(entGroup, sx, canopyY * 0.5, plazaCz, 0.24, canopyY, 0.24, trimMat);
+    }
+  }
+  (portal.payBooths || []).forEach((pb) => {
+    const addArm = pb.lanesCount > 1;
+    addPayBoothUnit(entGroup, pb, dims.groundSlabTop, portal.clearanceHeight, cfg, { concMat, trimMat, lightMat, bollardMat, stripeMat }, addArm);
+  });
+
+  if (portal.rideshareZone && cfg.includeLot !== false) {
+    const rz = portal.rideshareZone;
+    const rMesh = new THREE.Mesh(new THREE.PlaneGeometry(rz.width, rz.depth), roadStencilMaterial('zebra', '#000000', '#38bdf8'));
+    rMesh.rotation.x = -Math.PI * 0.5;
+    rMesh.position.set(rz.cx, 0.028, rz.cz);
+    entGroup.add(rMesh);
+    addSignboardUnit(entGroup, rz.cx, 1.85, rz.cz - rz.depth * 0.45, 1.35, 0.46, 'Pickup / Drop', '#0f172a', '#38bdf8', cfg);
+    addSignSupportPosts(entGroup, rz.cx, 0, 1.85, 1.35, 0.46, rz.cz - rz.depth * 0.45, trimMat);
+  }
+
+  // Signage Slots integrated with Surface Studio / Artwork Library
+  const signY = Math.min(floorH + 0.2, dims.groundSlabTop + portal.clearanceHeight + 0.58);
+  addSignboardUnit(entGroup, portal.centerX, signY, frontZ + 0.16, Math.min(6.4, portal.width * 0.85), 0.74, cfg.signText || 'Public Parking', '#1d3557', '#ffd166', cfg,
+    { slotId: 'garage-name', slotName: 'Garage main entrance fascia' });
+
+  if (cfg.rateText) {
+    const ratesX = clamp(portal.leftX - 1.5, -w * 0.5 + 1.3, portal.leftX - 0.9);
+    const ratesY = dims.groundSlabTop + 2.0;
+    addSignboardUnit(entGroup, ratesX, ratesY, frontZ + 0.16, 1.5, 0.68, cfg.rateText, '#16202a', '#ffffff', cfg,
+      { slotId: 'garage-rates', slotName: 'Parking rate sign' });
+    if ((cfg.groundWallCoverage || 'partial_retaining') !== 'full_enclosed') {
+      addSignSupportPosts(entGroup, ratesX, dims.groundSlabTop, ratesY, 1.5, 0.68, frontZ + 0.16, trimMat);
+    }
+  }
+  if (cfg.includeAdPosters !== false) {
+    const adX = clamp(portal.rightX + 1.4, portal.rightX + 0.9, w * 0.5 - 4.6);
+    const adY = dims.groundSlabTop + 1.85;
+    addSignboardUnit(entGroup, adX, adY, frontZ + 0.16, 1.4, 1.8, 'Metro Transit', '#25384d', '#f8fafc', cfg,
+      { slotId: 'garage-ad-1', slotName: 'Exterior wall poster' });
+    if ((cfg.groundWallCoverage || 'partial_retaining') !== 'full_enclosed') {
+      addSignSupportPosts(entGroup, adX, dims.groundSlabTop, adY, 1.4, 1.8, frontZ + 0.16, trimMat);
+    }
+  }
+  tagFloor(entGroup, 0);
+  attachedGroup.add(entGroup);
+
+  // Interior Pay-On-Foot Credit Card Kiosk & Traffic Control Signs
+  if (cfg.includeInteriorPayStation !== false && layout.lobby) {
+    addInteriorPayStation(attachedGroup, layout.lobby, cfg, { concMat, trimMat, lightMat, bollardMat, accessibleMat, evMat });
+  }
+  if (cfg.includeTrafficSigns !== false) {
+    const tsGroup = new THREE.Group();
+    tsGroup.name = 'GarageTrafficSigns';
+    const groundFl = layout.floors[0];
+    // Stop and speed limit signs
+    addTrafficSign(tsGroup, portal.rightX + 0.35, dims.groundSlabTop, frontZ - 0.55, Math.PI, 'stop', trimMat);
+    addTrafficSign(tsGroup, portal.leftX - 0.35, dims.groundSlabTop, frontZ - 0.55, 0, 'speed', trimMat);
+    for (const fl of layout.floors) {
+      if (fl.floor > 0 && !fl.isRoof) {
+        const sx = clamp(-w * 0.5 + 1.4, -w * 0.5 + 1.0, w * 0.5 - 1.0);
+        const sz = clamp(layout.aisle.centerZ + laneCornerOffset(layout), -d * 0.5 + 1.0, d * 0.5 - 1.0);
+        if (isRectOnSolidSlab(fl, sx, sz, 0.35, 0.35)) {
+          const ts = addTrafficSign(tsGroup, sx, fl.yTop, sz, Math.PI * 0.25, fl.floor % 2 === 1 ? 'pedestrians' : 'speed', trimMat);
+          tagFloor(ts, fl.floor);
+        }
+      }
+    }
+    attachedGroup.add(tsGroup);
+  }
+
+  // 8. Parking Stall Markings & Wheel Stops
+  const stallGroup = new THREE.Group();
+  stallGroup.name = 'GarageParkingMarkings';
+  for (const sp of layout.parkingSpaces) {
+    addParkingSpaceMarkings(stallGroup, sp, cfg, { stripeMat, accessibleMat, evMat, aerialMat, curbMat, trimMat });
+  }
+  mainBuildingGroup.add(stallGroup);
+
+  // 9. Aligned Utilities (Service Risers, Fire Standpipe, Fans)
+  const utilGroup = new THREE.Group();
+  utilGroup.name = 'GarageUtilities';
+  const uDensity = clamp(Number(cfg.utilityDensity) ?? 0.65, 0, 1);
+  if (uDensity > 0.05) {
+    const { riserChase, drainageCorner } = layout.utilities;
+    if (cfg.includeDrainageRisers !== false) {
+      for (let f = 0; f < levels - 1; f++) {
+        const fy0 = dims.groundSlabTop + f * floorH;
+        const pipeSeg = addCylinder(utilGroup, drainageCorner.x, fy0 + floorH * 0.5, drainageCorner.z, 0.09, 0.09, floorH, conduitMat, 8);
+        tagFloor(pipeSeg, f);
+      }
+      for (let f = 1; f < levels; f++) {
+        const fy = dims.groundSlabTop + f * floorH;
+        const collar = addBox(utilGroup, drainageCorner.x, fy, drainageCorner.z, 0.34, slabT + 0.06, 0.34, trimMat);
+        tagFloor(collar, f);
+      }
+    }
+    if (cfg.includeFireSuppression !== false) {
+      for (let f = 0; f < levels - 1; f++) {
+        const fy0 = dims.groundSlabTop + f * floorH;
+        const standpipeSeg = addCylinder(utilGroup, riserChase.x, fy0 + floorH * 0.5, riserChase.z, 0.075, 0.075, floorH, redPipeMat, 8);
+        tagFloor(standpipeSeg, f);
+      }
+      const pipeZ = riserChase.z + 0.35;
+      for (let f = 1; f < levels; f++) {
+        const flObj = layout.floors[f];
+        const fy = dims.groundSlabTop + f * floorH;
+        const headerY = fy - slabT - 0.14;
+        const segs = clipHorizontalRunToSolidSlab(flObj, -w * 0.5 + 0.75, w * 0.5 - 0.75, pipeZ, 0.2);
+        for (const [sMin, sMax] of segs) {
+          const segLen = sMax - sMin;
+          const segCx = (sMin + sMax) * 0.5;
+          const pipe = addCylinder(utilGroup, segCx, headerY, pipeZ, 0.045, 0.045, segLen, redPipeMat, 6, { rotZ: Math.PI * 0.5 });
+          tagFloor(pipe, f);
+          // Ceiling hanger straps up to slab underside
+          for (const hx of [sMin + 0.35, sMax - 0.35]) {
+            const hanger = addBox(utilGroup, hx, flObj.yBot - 0.07, pipeZ, 0.04, 0.14, 0.04, trimMat);
+            tagFloor(hanger, f);
+          }
+        }
+      }
+    }
+    if (cfg.includeVentilationFans !== false) {
+      const solidNorthAll = layout.edgeModes?.north === 'full_wall' || cfg.upperPerimeterStyle === 'full_wall';
+      const coreWall = layout.stairwells[0]?.enclosed ? layout.stairwells[0] : null;
+      for (let f = 0; f < levels - 1; f++) {
+        const fy = dims.groundSlabTop + f * floorH + floorH * 0.68;
+        if (solidNorthAll || (f === 0 && cfg.groundWallCoverage === 'full_enclosed')) {
+          const fan = addBox(utilGroup, -w * 0.25, fy, -d * 0.5 + 0.34, 0.85, 0.85, 0.2, trimMat);
+          tagFloor(fan, f);
+        } else if (coreWall && fy < coreWall.towerTopY - 0.6) {
+          const fan = addBox(utilGroup, coreWall.cx, fy, coreWall.cz - coreWall.depth * 0.5 - 0.09, 0.85, 0.85, 0.18, trimMat);
+          tagFloor(fan, f);
+        }
+      }
+    }
+  }
+  attachedGroup.add(utilGroup);
+
+  // 10. Rooftop Infrastructure (Lights, Utility Compound, Aerial Beacons)
+  const roofGroup = new THREE.Group();
+  roofGroup.name = 'GarageRooftopInfra';
+  const roofY = layout.rooftop.y;
+  const roofFloorObj = layout.floors[levels - 1];
+  const insideUtilityCompound = (px, pz, pad = 0.5) => layout.rooftop.zones.some((rz) => (
+    px >= rz.cx - rz.width * 0.5 - pad && px <= rz.cx + rz.width * 0.5 + pad &&
+    pz >= rz.cz - rz.depth * 0.5 - pad && pz <= rz.cz + rz.depth * 0.5 + pad
+  ));
+
+  const nearCoreOrLobby = (px, pz, pad = 2.1) => {
+    for (const st of layout.stairwells) {
+      const r = st.cutoutRect;
+      if (r && px >= r.minX - pad && px <= r.maxX + pad && pz >= r.minZ - pad && pz <= r.maxZ + pad) return true;
+    }
+    for (const el of layout.elevators) {
+      const r = el.cutoutRect;
+      if (r && px >= r.minX - pad && px <= r.maxX + pad && pz >= r.minZ - pad && pz <= r.maxZ + pad) return true;
+    }
+    if (layout.lobby) {
+      const lb = layout.lobby;
+      const minX = (lb.vestibuleMinX ?? lb.walkwayCenterX - 1.2) - pad;
+      const maxX = (lb.vestibuleMaxX ?? lb.walkwayCenterX + 1.2) + pad;
+      const minZ = (lb.vestibuleMinZ ?? lb.walkwayCenterZ - 1.2) - pad;
+      const maxZ = (lb.vestibuleMaxZ ?? lb.walkwayCenterZ + 1.2) + pad;
+      if (px >= minX && px <= maxX && pz >= minZ && pz <= maxZ) return true;
+    }
+    return false;
+  };
+
+  if (cfg.includeRooftopLights !== false && layout.rooftop.mode !== 'closed') {
+    const mastTargets = [
+      [-w * 0.35, -d * 0.35],
+      [w * 0.35, -d * 0.35],
+      [-w * 0.35, d * 0.35],
+      [w * 0.35, d * 0.35]
+    ];
+    for (const [cx0, cz0] of mastTargets) {
+      const candidates = [
+        [cx0, cz0],
+        [cx0 * 0.45, cz0],
+        [cx0, cz0 > 0 ? 0.4 : -d * 0.14],
+        [Math.sign(cx0) * (w * 0.42), cz0 > 0 ? -0.5 : -d * 0.4],
+        [0, cz0 > 0 ? d * 0.36 : -d * 0.36]
+      ];
+      const picked = candidates.find(([mx, mz]) => (
+        isRectOnSolidSlab(roofFloorObj, mx, mz, 0.45, 0.45) &&
+        !insideUtilityCompound(mx, mz, 0.55) &&
+        !nearCoreOrLobby(mx, mz, 2.0)
+      ));
+      if (picked) {
+        addCylinder(roofGroup, picked[0], roofY + 1.85, picked[1], 0.07, 0.09, 3.7, trimMat, 6);
+        addBox(roofGroup, picked[0], roofY + 3.72, picked[1], 0.55, 0.12, 0.28, lightMat, { cast: false });
+      }
+    }
+  }
+  if (cfg.includeRooftopSign && layout.rooftop.mode !== 'closed') {
+    const rSignY = roofY + 1.55;
+    addSignboardUnit(roofGroup, 0, rSignY, frontZ - 0.14, 5.2, 0.95, cfg.signText || 'Skyport Parking', '#0f172a', '#38bdf8', cfg,
+      { slotId: 'garage-rooftop', slotName: 'Rooftop identification sign' });
+    addSignSupportPosts(roofGroup, 0, roofY, rSignY, 5.2, 0.95, frontZ - 0.14, trimMat);
+  }
+  for (const rz of layout.rooftop.zones) {
+    const unitW1 = Math.min(1.8, rz.width * 0.32);
+    const unitD1 = Math.min(1.4, rz.depth * 0.65);
+    const unitW2 = Math.min(1.4, rz.width * 0.28);
+    const unitD2 = Math.min(1.1, rz.depth * 0.6);
+    addBox(roofGroup, rz.cx - rz.width * 0.22, roofY + 0.75, rz.cz, unitW1, 1.5, unitD1, conduitMat);
+    addBox(roofGroup, rz.cx + rz.width * 0.2, roofY + 0.95, rz.cz, unitW2, 1.9, unitD2, trimMat);
+    addCylinder(roofGroup, rz.cx + rz.width * 0.22, roofY + 2.5, rz.cz - rz.depth * 0.16, 0.05, 0.09, 3.2, trimMat, 6);
+    if (rz.fenced) {
+      const fh = 1.8;
+      const fenceMat = solidMaterial('#6c7680');
+      addBox(roofGroup, rz.cx, roofY + fh * 0.5, rz.cz - rz.depth * 0.5, rz.width, fh, 0.06, fenceMat);
+      addBox(roofGroup, rz.cx - rz.width * 0.5, roofY + fh * 0.5, rz.cz, 0.06, fh, rz.depth, fenceMat);
+      addBox(roofGroup, rz.cx + rz.width * 0.5, roofY + fh * 0.5, rz.cz, 0.06, fh, rz.depth, fenceMat);
+    }
+  }
+  if (layout.rooftop.mode === 'closed') {
+    for (const vx of [-w * 0.24, w * 0.12]) {
+      const vz = -d * 0.18;
+      if (isRectOnSolidSlab(roofFloorObj, vx, vz, 1.35, 0.95)) {
+        addBox(roofGroup, vx, roofY + 0.36, vz, 2.3, 0.72, 1.6, concMat);
+        addBox(roofGroup, vx, roofY + 0.74, vz, 2.0, 0.08, 1.3, trimMat);
+      }
+    }
+  }
+  tagFloor(roofGroup, levels - 1);
+  attachedGroup.add(roofGroup);
+
+  // 11. Environmental Details (Mirrors mounted on columns, Cover Cones, Oil Stains on solid slab)
+  const detDensity = clamp(Number(cfg.detailDensity) ?? 0.7, 0, 1);
+  if (detDensity > 0.15) {
+    const detGroup = new THREE.Group();
+    detGroup.name = 'GarageEnvironmentalDetails';
+    const stainMat = solidMaterial('#1d2024');
+    const coneMat = solidMaterial('#f97316');
+    const nwCol = [...layout.columns].sort((a, b) => (a.x + a.z) - (b.x + b.z))[0];
+    for (const fl of layout.floors) {
+      if (cfg.includeFloorStains !== false && fl.floor < levels - 1) {
+        const sx = -w * 0.18;
+        const sz = fl.isGround ? d * 0.18 : 0;
+        if (isRectOnSolidSlab(fl, sx, sz, 0.75, 1.1)) {
+          const stain = addBox(detGroup, sx, fl.yTop + 0.012, sz, 1.4, 0.008, 2.1, stainMat, { cast: false });
+          tagFloor(stain, fl.floor);
+        }
+      }
+      if (cfg.includeTrafficMirrors !== false && !fl.isRoof && nwCol) {
+        const mx = nwCol.x + Math.sign(-nwCol.x || 1) * (nwCol.size * 0.5 + 0.16);
+        const mz = nwCol.z + Math.sign(-nwCol.z || 1) * (nwCol.size * 0.5 + 0.16);
+        const my = fl.yTop + 2.25;
+        const arm = addBox(detGroup, (nwCol.x + mx) * 0.5, my, (nwCol.z + mz) * 0.5, 0.28, 0.06, 0.06, trimMat);
+        const mirror = addCylinder(detGroup, mx, my, mz, 0.34, 0.34, 0.08, solidMaterial('#dbeafe'), 10, { rotX: Math.PI * 0.42 });
+        tagFloor(arm, fl.floor);
+        tagFloor(mirror, fl.floor);
+      }
+      if (cfg.includeCombatCover && detDensity > 0.45 && fl.floor === 1) {
+        const cx = w * 0.35;
+        const cz = layout.aisle.centerZ + laneCornerOffset(layout);
+        if (isRectOnSolidSlab(fl, cx, cz, 0.25, 0.25)) {
+          const cone = addCylinder(detGroup, cx, fl.yTop + 0.32, cz, 0.06, 0.2, 0.64, coneMat, 6);
+          tagFloor(cone, fl.floor);
+        }
+      }
+    }
+    attachedGroup.add(detGroup);
+  }
+
+  // 12. Preview vehicles (excluded on export)
+  const previewRate = clamp(Number(cfg.previewOccupancy) || 0, 0, 1);
+  if (previewRate > 0) {
+    const pvGroup = new THREE.Group();
+    pvGroup.name = 'PreviewVehiclesOnly';
+    pvGroup.userData.previewOnly = true;
+    const rng = forkRng((cfg.previewVehicleSeed || 401) >>> 0, 'preview_cars');
+    const eligible = layout.parkingSpaces.filter((s) => s.populationEligible || s.classification === 'flying_vehicle');
+    const targetCount = Math.round(eligible.length * previewRate);
+    const shuffled = [...eligible].sort(() => rng() - 0.5).slice(0, targetCount);
+    shuffled.forEach((sp, idx) => {
+      const car = buildPreviewVehicleMesh(sp, idx);
+      tagFloor(car, sp.floor);
+      pvGroup.add(car);
+    });
+    ctx.root.add(pvGroup);
+  }
+
+  // 13. Anchors, Entrances & Footprint Registration for Layer B / Layer C
+  ctx.handlesOwnUtilities = true;
+  ctx.entrances.push(...layout.entrances);
+  for (const ent of layout.entrances) {
+    registerEntranceClearance(placementCtx, ent);
+  }
+  registerLaneClearance(placementCtx, {
+    id: 'garage_front_apron_lane',
+    kind: 'driveway',
+    minX: portal.leftX - 0.5,
+    maxX: portal.rightX + 0.5,
+    minZ: frontZ + 0.1,
+    maxZ: frontZ + 5.5
+  });
+
+  if (portal.gateMeta) {
+    registerAnchor(placementCtx, {
+      id: 'garage_gate_post',
+      category: 'sidewalk',
+      position: portal.gateMeta.positionMeters,
+      surfaceY: 0,
+      rotationY: portal.gateMeta.rotationY
+    });
+    registerAnchor(placementCtx, {
+      id: 'garage_kiosk_post',
+      category: 'sidewalk',
+      position: [clamp(portal.leftX - 0.9, -w * 0.5 + 0.8, portal.leftX - 0.45), 0, frontZ + 1.0],
+      surfaceY: 0,
+      rotationY: 0
+    });
+  }
+
+  const mainStair = layout.stairwells[0];
+  registerAnchor(placementCtx, {
+    id: 'entrance_main',
+    category: 'entrance',
+    position: [mainStair ? mainStair.cx : portal.centerX, 0, frontZ + 0.9],
+    surfaceY: 0,
+    rotationY: 0
+  });
+  registerAnchor(placementCtx, {
+    id: 'wall_rear_utility',
+    category: 'wall',
+    position: [0, 0, -d * 0.5 - 0.08],
+    surfaceY: 0,
+    rotationY: Math.PI
+  });
+  registerBuildingFootprint(placementCtx, {
+    id: 'parking_garage_body',
+    minX: -w * 0.5,
+    maxX: w * 0.5,
+    minZ: -d * 0.5,
+    maxZ: d * 0.5,
+    maxY: dims.totalHeight
+  });
+  if (layout.spiralTower) {
+    const st = layout.spiralTower;
+    registerBuildingFootprint(placementCtx, {
+      id: 'parking_garage_spiral_tower',
+      minX: st.cx - st.outerR - 0.8,
+      maxX: -w * 0.5,
+      minZ: st.cz - st.outerR - 0.8,
+      maxZ: st.cz + st.outerR + 0.8,
+      maxY: dims.totalHeight
+    });
+  }
+  registerRoofBound(placementCtx, {
+    id: 'main_roof',
+    minX: -w * 0.44,
+    maxX: w * 0.44,
+    minZ: -d * 0.44,
+    maxZ: d * 0.44,
+    y: roofY
+  });
+  registerAnchor(placementCtx, {
+    id: 'roof_main',
+    category: 'roof',
+    position: [-w * 0.18, roofY, 0],
+    surfaceY: roofY,
+    rotationY: 0
+  });
+  registerAnchor(placementCtx, {
+    id: 'roof_center',
+    category: 'roof',
+    position: [0, roofY, 0],
+    surfaceY: roofY,
+    rotationY: 0
+  });
+
+  ctx.roofTopY = roofY;
+  ctx.buildingBounds = {
+    width: w + (layout.spiralTower ? layout.spiralTower.outerR * 2 + layout.spiralTower.connectorGap + 1.5 : 0.4),
+    depth: d + (cfg.rampLayout === 'exterior' ? cfg.rampWidth + 0.8 : 1.0),
+    height: dims.totalHeight
+  };
+  ctx.lotOptions = { rearMargin: 3.6 };
+}
+
+function laneCornerOffset(layout) {
+  return Math.min(2.6, layout.aisle.width * 0.42);
+}
+
+function planParkingGarageLayerCObjects(ctx, lotLayout, layout) {
+  const { cfg } = ctx;
+  const specs = [];
+  if (layout?.portal?.gateMeta) {
+    specs.push({
+      familyId: 'parking_meter',
+      presetId: 'parking_gate_barrier_arm',
+      groupKey: 'site_amenities',
+      anchorId: 'garage_gate_post',
+      localOffset: [0, 0, 0],
+      allowInLane: true,
+      allowInEntrance: true,
+      allowInsideBuilding: true,
+      keepInStructure: true,
+      overrides: { barrierArmAngle: 12 }
+    });
+    specs.push({
+      familyId: 'parking_meter',
+      presetId: 'solar_pay_and_display_kiosk',
+      groupKey: 'site_amenities',
+      anchorId: 'garage_kiosk_post',
+      localOffset: [0, 0, 0],
+      allowInLane: true,
+      allowInEntrance: true,
+      keepInStructure: true
+    });
+  }
+  if (cfg.includeRoofSolar && layout?.rooftop?.mode !== 'flying_vehicle') {
+    specs.push({
+      familyId: 'rooftop_hvac',
+      presetId: 'commercial_solar_panel_array',
+      groupKey: 'rooftop_mep',
+      anchorId: 'roof_main',
+      placementLayer: 'roof',
+      localOffset: [0, 0, 0]
+    });
+  }
+  if (cfg.includeRoadsideSign && lotLayout?.enabled) {
+    specs.push({
+      familyId: 'newspaper_box',
+      presetId: 'illuminated_city_ad_totem',
+      groupKey: 'signage_lighting',
+      anchorId: 'roadside_sign_corner',
+      localOffset: [0, 0, 0]
+    });
+  }
+  return specs;
+}
+
+  // --- Module: families/parking-garage/index.js ---
+function buildParkingGarageStructure(ctx) {
+  const layout = solveParkingGarageLayout(ctx.cfg);
+  ctx._parkingGarageLayout = layout;
+  ctx.collision = layout.collision;
+  ctx.proxyBoxesMeters = layout.proxyBoxesMeters;
+  ctx.parkingGarageMeta = {
+    dimensions: layout.dimensions,
+    edgeModes: layout.edgeModes,
+    portal: layout.portal,
+    aisle: layout.aisle,
+    ramps: layout.ramps.map(({ collisionBoxes, ...rest }) => rest),
+    spiralTower: layout.spiralTower,
+    stairwells: layout.stairwells.map(({ collisionBoxes, ...rest }) => rest),
+    elevators: layout.elevators.map(({ collisionBoxes, ...rest }) => rest),
+    lobby: layout.lobby,
+    parkingSpaces: layout.parkingSpaces,
+    rooftop: layout.rooftop,
+    connections: layout.connections,
+    gameplayMarkers: layout.gameplayMarkers,
+    validationWarnings: layout.validationWarnings
+  };
+  buildParkingGarageGeometry(ctx, layout);
+}
+
+function planParkingGarageObjects(ctx, lotLayout) {
+  return planParkingGarageLayerCObjects(ctx, lotLayout, ctx._parkingGarageLayout);
+}
+
+function registerParkingGarageFamily() {
+  registerSpecialtyFamily({
+    id: 'parking_garage',
+    categoryId: 'automotive_transport',
+    categories: ['automotive_transport', 'commercial_services'],
+    label: 'Multi-Story Parking Garages',
+    description: 'Traversable multi-level concrete, steel, and aerial parking structures with functional ramps, stairwells, elevator-ready cores, signage, and parking space metadata.',
+    environmentTags: ['downtown', 'urban', 'medical', 'transit', 'industrial', 'superhero_city'],
+    supportedLotTypes: ['compact_urban', 'standalone_commercial', 'corner_commercial', 'industrial_service', 'none'],
+    defaultObjectGroups: ['site_amenities', 'rooftop_mep', 'signage_lighting', 'waste_utility'],
+    minWidth: 14,
+    maxWidth: 56,
+    minDepth: 12,
+    maxDepth: 42,
+    featureSchema: PARKING_GARAGE_SCHEMA,
+    defaults: PARKING_GARAGE_DEFAULTS,
+    presets: PARKING_GARAGE_PRESETS,
+    buildStructure: buildParkingGarageStructure,
+    planObjects: planParkingGarageObjects
+  });
+}
+
   // --- Module: families/city-transit-parking.js ---
 function addTransitClockBadge(parent, x, y, z, radius, trimMat, faceMat) {
   addCylinder(parent, x, y, z, radius + 0.08, radius + 0.08, 0.14, trimMat, 12, { rotX: Math.PI / 2 });
@@ -8082,213 +13457,7 @@ registerSpecialtyFamily({
   planObjects: planTransitStationObjects
 });
 
-function buildParkingGarageStructure(ctx) {
-  const { cfg, mainBuildingGroup, attachedGroup, placementCtx } = ctx;
-  const w = clamp(cfg.width || 24, 14, 48);
-  const d = clamp(cfg.depth || 16, 10, 32);
-  const levels = clamp(cfg.deckLevels || 4, 2, 7);
-  const levelH = clamp(cfg.floorHeight || 3.1, 2.8, 3.8);
-  const totalH = levels * levelH;
-
-  const concMat = surfaceMaterial(cfg.exteriorMaterial, cfg.primaryColor, cfg.condition, cfg.seed, 3, Math.max(1, levels - 1));
-  const deckDark = solidMaterial('#2a3038');
-  const spandrelMat = solidMaterial(cfg.secondaryColor || '#b8c0c8');
-  const trimMat = solidMaterial(cfg.trimColor || '#2e3842');
-  const stripeMat = solidMaterial(cfg.accentColor || '#f2c14e');
-
-  // Ground base slab
-  addBox(mainBuildingGroup, 0, 0.1, 0, w, 0.2, d, concMat);
-
-  // Stacked open concrete parking decks with horizontal spandrel barriers + dark floor shadows
-  for (let l = 1; l <= levels; l++) {
-    const sy = l * levelH;
-    addBox(mainBuildingGroup, 0, sy - 0.14, 0, w, 0.28, d, concMat);
-    addBox(mainBuildingGroup, 0, sy + 0.01, 0, w - 0.4, 0.04, d - 0.4, deckDark, { cast: false });
-    // Spandrel barrier rails along all 4 sides
-    addBox(mainBuildingGroup, 0, sy - 0.14 + 0.56, d * 0.5 - 0.14, w, 0.92, 0.26, spandrelMat);
-    addBox(mainBuildingGroup, 0, sy - 0.14 + 0.56, -d * 0.5 + 0.14, w, 0.92, 0.26, spandrelMat);
-    addBox(mainBuildingGroup, -w * 0.5 + 0.14, sy - 0.14 + 0.56, 0, 0.26, 0.92, d, spandrelMat);
-    addBox(mainBuildingGroup, w * 0.5 - 0.14, sy - 0.14 + 0.56, 0, 0.26, 0.92, d, spandrelMat);
-    if (l < levels) {
-      // Interior sloped ramp segment visible between decks
-      addBox(attachedGroup, 0, sy - levelH * 0.5, -d * 0.12, w * 0.38, 0.24, d * 0.55, concMat, { rotZ: 0.22 });
-    }
-  }
-
-  // Structural perimeter concrete columns
-  const colsX = Math.max(4, Math.round(w / 5.5));
-  for (let i = 0; i < colsX; i++) {
-    const cx = -w * 0.47 + (i / (colsX - 1)) * (w * 0.94);
-    addBox(mainBuildingGroup, cx, totalH * 0.5, d * 0.5 - 0.18, 0.44, totalH, 0.44, trimMat);
-    addBox(mainBuildingGroup, cx, totalH * 0.5, -d * 0.5 + 0.18, 0.44, totalH, 0.44, trimMat);
-  }
-  for (const sz of [-d * 0.25, 0, d * 0.25]) {
-    addBox(mainBuildingGroup, -w * 0.5 + 0.18, totalH * 0.5, sz, 0.44, totalH, 0.44, trimMat);
-    addBox(mainBuildingGroup, w * 0.5 - 0.18, totalH * 0.5, sz, 0.44, totalH, 0.44, trimMat);
-  }
-
-  // Ground-floor vehicle entry/exit portals & clearance warning bar
-  const portalOffset = Math.min(w * 0.22, 4.2);
-  addBox(attachedGroup, 0, levelH * 0.86, d * 0.5 + 0.12, portalOffset * 2 + 3.6, 0.34, 0.28, stripeMat);
-  addSignboardUnit(attachedGroup, 0, levelH + 0.35, d * 0.5 + 0.18, 4.8, 0.72, cfg.signText || 'Public Parking', '#1d3557', '#ffd166', cfg);
-
-  // Enclosed Elevator & Stair Core Tower on right corner rising above roof deck
-  const coreW = 3.6;
-  const coreD = 3.8;
-  const coreH = totalH + 3.2;
-  const coreX = w * 0.5 - coreW * 0.5 + 0.15;
-  const coreZ = d * 0.5 - coreD * 0.5 + 0.2;
-  addBox(attachedGroup, coreX, coreH * 0.5, coreZ, coreW, coreH, coreD, concMat);
-  addBox(attachedGroup, coreX, coreH * 0.52, coreZ + coreD * 0.5 + 0.04, 1.35, coreH * 0.72, 0.08, glassMaterial(cfg.glassColor, cfg.lightingTime === 'night', { lightingTime: cfg.lightingTime }));
-  addBox(attachedGroup, coreX, coreH + 0.14, coreZ, coreW + 0.25, 0.28, coreD + 0.25, trimMat);
-  addSignboardUnit(attachedGroup, coreX, Math.min(coreH - 0.9, totalH + 1.4), coreZ + coreD * 0.5 + 0.12, 2.4, 0.95, 'P', '#1d4e89', '#ffffff', cfg);
-
-  // Optional ground-floor corner retail storefront bay
-  if (cfg.includeRetailGround) {
-    addBox(attachedGroup, -w * 0.32, levelH * 0.48, d * 0.5 + 0.08, w * 0.28, levelH * 0.85, 0.2, glassMaterial(cfg.glassColor, cfg.lightingTime === 'night', { lightingTime: cfg.lightingTime }));
-  }
-
-  // Register vehicle portals & main stair entry
-  const mainEnt = {
-    id: 'garage_stair_core',
-    role: 'main',
-    label: 'Elevator & Stair Tower Entrance',
-    position: { x: roundNum(coreX, 3), y: 0, z: roundNum(coreZ + coreD * 0.5, 3) },
-    normal: { x: 0, y: 0, z: 1 },
-    width: 1.8,
-    height: 2.3
-  };
-  const entryLane = {
-    id: 'garage_vehicle_entry',
-    role: 'garage',
-    label: 'Parking Vehicle Entry Portal',
-    position: { x: roundNum(-portalOffset * 0.65, 3), y: 0, z: roundNum(d * 0.5, 3) },
-    normal: { x: 0, y: 0, z: 1 },
-    width: 3.4,
-    height: levelH * 0.85
-  };
-  const exitLane = {
-    id: 'garage_vehicle_exit',
-    role: 'garage',
-    label: 'Parking Vehicle Exit Portal',
-    position: { x: roundNum(portalOffset * 0.45, 3), y: 0, z: roundNum(d * 0.5, 3) },
-    normal: { x: 0, y: 0, z: 1 },
-    width: 3.4,
-    height: levelH * 0.85
-  };
-  ctx.entrances.push(mainEnt, entryLane, exitLane);
-  registerEntranceClearance(placementCtx, mainEnt);
-  registerEntranceClearance(placementCtx, entryLane);
-  registerEntranceClearance(placementCtx, exitLane);
-
-  registerLaneClearance(placementCtx, {
-    id: 'garage_front_apron_lane',
-    kind: 'driveway',
-    minX: -portalOffset - 2.2,
-    maxX: portalOffset + 2.2,
-    minZ: d * 0.5 + 0.2,
-    maxZ: d * 0.5 + 5.5
-  });
-  registerAnchor(placementCtx, { id: 'entrance_main', category: 'entrance', position: [coreX, 0, coreZ + coreD * 0.5 + 0.8], surfaceY: 0, rotationY: 0 });
-  registerAnchor(placementCtx, { id: 'garage_gate_post', category: 'sidewalk', position: [-portalOffset * 0.1, 0, d * 0.5 + 1.8], surfaceY: 0, rotationY: 0 });
-  registerBuildingFootprint(placementCtx, { id: 'parking_garage_body', minX: -w * 0.5, maxX: w * 0.5, minZ: -d * 0.5, maxZ: d * 0.5, maxY: totalH });
-  registerRoofBound(placementCtx, { id: 'main_roof', minX: -w * 0.42, maxX: w * 0.42, minZ: -d * 0.42, maxZ: d * 0.42, y: totalH });
-  registerAnchor(placementCtx, { id: 'roof_main', category: 'roof', position: [-w * 0.15, totalH, 0], surfaceY: totalH, rotationY: 0 });
-  registerAnchor(placementCtx, { id: 'roof_center', category: 'roof', position: [0, totalH, 0], surfaceY: totalH, rotationY: 0 });
-
-  ctx.roofTopY = totalH;
-  ctx.buildingBounds = { width: w + 0.6, depth: d + 1.0, height: coreH + 0.4 };
-  ctx.lotOptions = { rearMargin: 3.6 };
-}
-
-function planParkingGarageObjects(ctx, lotLayout) {
-  const { cfg } = ctx;
-  const specs = [
-    { familyId: 'parking_meter', presetId: 'parking_gate_barrier_arm', groupKey: 'site_amenities', anchorId: 'garage_gate_post', localOffset: [0, 0, 0], allowInLane: true },
-    { familyId: 'parking_meter', presetId: 'solar_pay_and_display_kiosk', groupKey: 'site_amenities', anchorId: 'entrance_main', localOffset: [-1.8, 0, 0.4] },
-    { familyId: 'emergency_safety', presetId: 'checkpoint_security_booth', groupKey: 'site_amenities', anchorId: 'garage_gate_post', localOffset: [0, 0, 1.4], allowInLane: true },
-    { familyId: 'traffic_sign_signal', presetId: 'concrete_jersey_barrier', groupKey: 'site_amenities', anchorId: 'sidewalk_front_left', localOffset: [0, 0, 0] }
-  ];
-  if (cfg.includeRoofSolar) {
-    specs.push({
-      familyId: 'rooftop_hvac',
-      presetId: 'commercial_solar_panel_array',
-      groupKey: 'rooftop_mep',
-      anchorId: 'roof_center',
-      placementLayer: 'roof',
-      localOffset: [-2.0, 0, 0]
-    });
-  }
-  if (cfg.includeRoadsideSign && lotLayout.enabled) {
-    specs.push({ familyId: 'newspaper_box', presetId: 'illuminated_city_ad_totem', groupKey: 'signage_lighting', anchorId: 'roadside_sign_corner', localOffset: [0, 0, 0] });
-  }
-  return specs;
-}
-
-registerSpecialtyFamily({
-  id: 'parking_garage',
-  categoryId: 'automotive_transport',
-  categories: ['automotive_transport', 'commercial_services'],
-  label: 'Multi-Story Parking Garages',
-  description: 'Open-deck concrete parking structures with interior ramps, stair towers, gate barriers, rooftop solar, and ground retail.',
-  environmentTags: ['downtown', 'urban', 'medical', 'transit'],
-  supportedLotTypes: ['compact_urban', 'standalone_commercial', 'corner_commercial', 'none'],
-  defaultObjectGroups: ['site_amenities', 'rooftop_mep', 'signage_lighting', 'waste_utility'],
-  featureSchema: [
-    { key: 'deckLevels', label: 'Parking Deck Levels', type: 'range', min: 2, max: 7, step: 1 },
-    { key: 'includeRoofSolar', label: 'Rooftop Solar Panel Canopy', type: 'boolean' },
-    { key: 'includeRetailGround', label: 'Ground-Floor Retail Bay', type: 'boolean' }
-  ],
-  defaults: {
-    width: 24,
-    depth: 16,
-    floors: 5,
-    floorHeight: 3.1,
-    exteriorMaterial: 'concrete',
-    primaryColor: '#8d959d',
-    secondaryColor: '#b7c0c8',
-    trimColor: '#2e3842',
-    accentColor: '#f2c14e',
-    signText: 'Downtown Parking Deck',
-    deckLevels: 5,
-    includeRoofSolar: false,
-    includeRetailGround: false,
-    includeRooftopHvac: false,
-    lotType: 'compact_urban',
-    lotWidth: 34,
-    lotDepth: 28,
-    frontSetback: 6.0,
-    parkingCount: 0
-  },
-  presets: [
-    {
-      id: 'downtown_concrete_parking_deck',
-      label: 'Downtown Concrete Parking Deck',
-      environmentTags: ['downtown', 'urban'],
-      params: { width: 24, depth: 16, deckLevels: 5, primaryColor: '#879099', signText: 'Central Parking Garage' }
-    },
-    {
-      id: 'modern_hospital_transit_garage',
-      label: 'Solar-Topped Medical / Transit Garage',
-      environmentTags: ['medical', 'transit', 'downtown'],
-      params: { width: 26, depth: 17, deckLevels: 6, includeRoofSolar: true, primaryColor: '#a8b2bc', accentColor: '#22c55e', signText: 'Medical Center Parking' }
-    },
-    {
-      id: 'compact_urban_parking_structure',
-      label: 'Mixed-Use Urban Parking Deck',
-      environmentTags: ['urban', 'downtown'],
-      params: { width: 19, depth: 14, deckLevels: 3, includeRetailGround: true, primaryColor: '#75808a', accentColor: '#e07a32', signText: 'Market Street Parking', lotWidth: 28, lotDepth: 24 }
-    },
-    {
-      id: 'retro_spiral_ramp_garage',
-      label: '1970s Brutalist City Garage',
-      environmentTags: ['retro', 'downtown'],
-      params: { width: 22, depth: 16, deckLevels: 4, architecturalEra: '1960s_1970s', primaryColor: '#918c82', secondaryColor: '#736f67', signText: 'Municipal Garage B' }
-    }
-  ],
-  buildStructure: buildParkingGarageStructure,
-  planObjects: planParkingGarageObjects
-});
+registerParkingGarageFamily();
 
   // --- Module: families/city-infrastructure-venues.js ---
 function buildPowerSubstationStructure(ctx) {
@@ -8899,32 +14068,150 @@ function makeScaleHumanFigure(x, y, z) {
   return g;
 }
 
-function rebuildBlueprintDebugOverlay(debugGroup, buildingGroup, showGizmos) {
+function rebuildBlueprintDebugOverlay(debugGroup, buildingGroup, showGizmos, cfg = {}) {
   disposeSpecialtyGroup(debugGroup);
-  if (!showGizmos || !buildingGroup) return;
+  if (!buildingGroup) return;
 
   const bp = buildingGroup.userData?.blueprint;
   if (!bp) return;
 
-  // Entrance arrows + clearance plates
-  for (const ent of (bp.entrances || [])) {
-    const color = ent.role === 'emergency' ? '#ff3838' : ent.role === 'garage' || ent.role === 'loading_dock' ? '#f59e0b' : '#22c55e';
-    const ex = ent.position?.x || 0;
-    const ey = (ent.position?.y || 0) + 0.06;
-    const ez = ent.position?.z || 0;
-    const nx = ent.normal?.x || 0;
-    const nz = ent.normal?.z || 0;
+  if (showGizmos) {
+    // Entrance arrows + clearance plates
+    for (const ent of (bp.entrances || [])) {
+      const color = ent.role === 'emergency' ? '#ff3838' : ent.role === 'garage' || ent.role === 'loading_dock' ? '#f59e0b' : '#22c55e';
+      const ex = ent.positionMeters?.x ?? ent.position?.x ?? 0;
+      const ey = (ent.positionMeters?.y ?? ent.position?.y ?? 0) + 0.06;
+      const ez = ent.positionMeters?.z ?? ent.position?.z ?? 0;
+      const nx = ent.normal?.x || 0;
+      const nz = ent.normal?.z || 0;
 
-    const pad = makePreviewOwnedMesh(new THREE.BoxGeometry(ent.width || 2.0, 0.06, 0.8), color, { transparent: true, opacity: 0.65 });
-    pad.position.set(ex + nx * 0.6, ey, ez + nz * 0.6);
-    debugGroup.add(pad);
+      const pad = makePreviewOwnedMesh(new THREE.BoxGeometry(ent.widthMeters || ent.width || 2.0, 0.06, 0.8), color, { transparent: true, opacity: 0.65 });
+      pad.position.set(ex + nx * 0.6, ey, ez + nz * 0.6);
+      debugGroup.add(pad);
+    }
+
+    // Placement anchor pins
+    for (const anchor of (bp.placementAnchors || [])) {
+      const pin = makePreviewOwnedMesh(new THREE.CylinderGeometry(0.16, 0.04, 0.45, 8), '#38bdf8', { transparent: true, opacity: 0.85 });
+      pin.position.set(anchor.position[0] ?? anchor.position.x ?? 0, (anchor.position[1] ?? anchor.position.y ?? 0) + 0.25, anchor.position[2] ?? anchor.position.z ?? 0);
+      debugGroup.add(pin);
+    }
   }
 
-  // Placement anchor pins (green = used or open)
-  for (const anchor of (bp.placementAnchors || [])) {
-    const pin = makePreviewOwnedMesh(new THREE.CylinderGeometry(0.16, 0.04, 0.45, 8), '#38bdf8', { transparent: true, opacity: 0.85 });
-    pin.position.set(anchor.position.x, (anchor.position.y || 0) + 0.25, anchor.position.z);
-    debugGroup.add(pin);
+  const pg = bp.parkingGarage;
+  if (!pg) return;
+
+  if (cfg.overlayParkingSpaces) {
+    for (const sp of (pg.parkingSpaces || [])) {
+      const col = sp.classification === 'accessible' ? '#3b82f6' : sp.classification === 'ev_charging' ? '#22c55e' : sp.classification === 'flying_vehicle' ? '#38bdf8' : '#facc15';
+      const box = makePreviewOwnedMesh(new THREE.BoxGeometry(sp.widthMeters * 0.9, 0.08, sp.lengthMeters * 0.9), col, { transparent: true, opacity: 0.42 });
+      box.position.set(sp.localPositionMeters[0], sp.localPositionMeters[1] + 0.08, sp.localPositionMeters[2]);
+      box.rotation.y = sp.localRotationY || 0;
+      debugGroup.add(box);
+    }
+  }
+
+  if (cfg.overlayDrivingLanes) {
+    for (const rp of (pg.ramps || [])) {
+      if (rp.isSpiral) continue;
+      const [sx, sy, sz] = rp.start;
+      const [ex, ey, ez] = rp.end;
+      const dx = ex - sx;
+      const dy = ey - sy;
+      const dz = ez - sz;
+      const len = Math.hypot(dx, dy, dz);
+      const lane = makePreviewOwnedMesh(new THREE.BoxGeometry(rp.width * 0.6, 0.06, len), '#fb923c', { transparent: true, opacity: 0.55 });
+      lane.position.set((sx + ex) * 0.5, (sy + ey) * 0.5 + 0.12, (sz + ez) * 0.5);
+      lane.rotation.order = 'YXZ';
+      lane.rotation.y = Math.atan2(dx, dz);
+      lane.rotation.x = -Math.atan2(dy, Math.max(0.1, Math.hypot(dx, dz)));
+      debugGroup.add(lane);
+    }
+    if (pg.spiralTower && Array.isArray(pg.spiralTower.centerlineSamples)) {
+      const pts = pg.spiralTower.centerlineSamples;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [sx, sy, sz] = pts[i].positionMeters;
+        const [ex, ey, ez] = pts[i + 1].positionMeters;
+        const dx = ex - sx;
+        const dy = ey - sy;
+        const dz = ez - sz;
+        const len = Math.hypot(dx, dy, dz);
+        const lane = makePreviewOwnedMesh(new THREE.BoxGeometry(pg.spiralTower.roadWidth * 0.5, 0.06, len + 0.04), '#fb923c', { transparent: true, opacity: 0.55 });
+        lane.position.set((sx + ex) * 0.5, (sy + ey) * 0.5 + 0.12, (sz + ez) * 0.5);
+        lane.rotation.order = 'YXZ';
+        lane.rotation.y = Math.atan2(dx, dz);
+        lane.rotation.x = -Math.atan2(dy, Math.max(0.1, Math.hypot(dx, dz)));
+        debugGroup.add(lane);
+      }
+      for (const fc of (pg.spiralTower.floorConnections || [])) {
+        const [bx, by, bz] = fc.bridgeEntryMeters;
+        const [sx, , sz] = fc.spiralNodeMeters;
+        const bLen = Math.hypot(sx - bx, sz - bz);
+        const br = makePreviewOwnedMesh(new THREE.BoxGeometry(fc.clearWidthMeters * 0.5, 0.06, bLen), '#38bdf8', { transparent: true, opacity: 0.55 });
+        br.position.set((bx + sx) * 0.5, by + 0.12, (bz + sz) * 0.5);
+        br.rotation.y = Math.atan2(sx - bx, sz - bz);
+        debugGroup.add(br);
+      }
+    }
+  }
+
+  if (cfg.overlayFloorOpenings) {
+    const dims = pg.dimensions;
+    for (const rp of (pg.ramps || [])) {
+      if (!rp.openingRect) continue;
+      const r = rp.openingRect;
+      const fy = dims.groundSlabTop + rp.toFloor * dims.floorHeight;
+      const hole = makePreviewOwnedMesh(new THREE.BoxGeometry(r.maxX - r.minX, 0.14, r.maxZ - r.minZ), '#ef4444', { transparent: true, opacity: 0.45 });
+      hole.position.set((r.minX + r.maxX) * 0.5, fy, (r.minZ + r.maxZ) * 0.5);
+      debugGroup.add(hole);
+    }
+  }
+
+  if (cfg.overlayCollisionBoxes && Array.isArray(bp.collision?.localBoxesMeters)) {
+    for (const b of bp.collision.localBoxesMeters) {
+      const box = makePreviewOwnedMesh(new THREE.BoxGeometry(Math.max(0.05, b[3] - b[0]), Math.max(0.05, b[4] - b[1]), Math.max(0.05, b[5] - b[2])), '#22d3ee', { transparent: true, opacity: 0.22 });
+      box.position.set((b[0] + b[3]) * 0.5, (b[1] + b[4]) * 0.5, (b[2] + b[5]) * 0.5);
+      debugGroup.add(box);
+    }
+  }
+
+  if (cfg.overlayClearance && pg.portal) {
+    const p = pg.portal;
+    const clr = makePreviewOwnedMesh(new THREE.BoxGeometry(p.width, p.clearanceHeight, 1.4), '#a3e635', { transparent: true, opacity: 0.35 });
+    clr.position.set(p.centerX, pg.dimensions.groundSlabTop + p.clearanceHeight * 0.5, pg.dimensions.depth * 0.5);
+    debugGroup.add(clr);
+  }
+
+  if (cfg.overlayPedestrianRoutes) {
+    for (const el of (pg.elevators || [])) {
+      for (const a of (el.floorAnchors || [])) {
+        const marker = makePreviewOwnedMesh(new THREE.CylinderGeometry(0.32, 0.32, 0.3, 8), '#c084fc', { transparent: true, opacity: 0.8 });
+        marker.position.set(a.lobbyPositionMeters[0], a.lobbyPositionMeters[1] + 0.18, a.lobbyPositionMeters[2]);
+        debugGroup.add(marker);
+      }
+    }
+  }
+
+  if (cfg.overlayBuildingConnections) {
+    for (const conn of (pg.connections || [])) {
+      const col = conn.matched ? '#22c55e' : '#f43f5e';
+      const box = makePreviewOwnedMesh(new THREE.BoxGeometry(1.2, conn.openingHeightMeters, 1.2), col, { transparent: true, opacity: 0.6 });
+      box.position.set(conn.localPositionMeters[0], conn.localPositionMeters[1] + conn.openingHeightMeters * 0.5, conn.localPositionMeters[2]);
+      debugGroup.add(box);
+    }
+  }
+
+  if (cfg.overlayGameplayMarkers && pg.gameplayMarkers) {
+    const allPts = [
+      ...(pg.gameplayMarkers.patrolNodes || []),
+      ...(pg.gameplayMarkers.encounterSpots || []),
+      ...(pg.gameplayMarkers.objectiveAnchors || [])
+    ];
+    for (const pt of allPts) {
+      const m = makePreviewOwnedMesh(new THREE.OctahedronGeometry(0.35, 0), '#f472b6', { transparent: true, opacity: 0.85 });
+      m.position.set(pt.positionMeters[0], pt.positionMeters[1] + 0.5, pt.positionMeters[2]);
+      debugGroup.add(m);
+    }
   }
 }
 
@@ -9086,6 +14373,14 @@ function createSpecialtyPreview(canvasEl) {
     modelRoot.add(buildingGroup);
 
     applyLightingPreset(cfg?.lightingTime || 'day');
+    const isoFloor = Number(cfg?.isolatedFloor ?? -1);
+    if (isoFloor >= 0) {
+      buildingGroup.traverse((child) => {
+        if (typeof child.userData?.floorLevel === 'number') {
+          child.visible = child.userData.floorLevel <= isoFloor;
+        }
+      });
+    }
     applyRenderModes();
 
     // Update scale human beside main entrance sidewalk
@@ -9097,7 +14392,7 @@ function createSpecialtyPreview(canvasEl) {
       scaleHumanGroup.add(makeScaleHumanFigure(hx, 0.08, hz));
     }
 
-    rebuildBlueprintDebugOverlay(debugGizmoGroup, buildingGroup, showGizmos);
+    rebuildBlueprintDebugOverlay(debugGizmoGroup, buildingGroup, showGizmos, cfg || {});
   }
 
   function frameCamera(mode = 'full') {
@@ -9177,6 +14472,9 @@ function createSpecialtyPreview(canvasEl) {
       showGrid = Boolean(v);
       gridHelper.visible = showGrid;
     },
+    setGroundVisible(v) {
+      groundMesh.visible = Boolean(v);
+    },
     setScaleHumanVisible(v) {
       showScaleHuman = Boolean(v);
       scaleHumanGroup.visible = showScaleHuman;
@@ -9246,6 +14544,17 @@ function buildScopedExportRoot(buildingGroup, state = {}) {
     for (const child of buildingGroup.children) {
       wrap.add(child.clone(true));
     }
+  }
+
+  // Exclude preview-only nodes from export
+  const previewOnlyNodes = [];
+  wrap.traverse((obj) => {
+    if (obj.name === 'PreviewVehiclesOnly' || obj.userData?.previewOnly) {
+      previewOnlyNodes.push(obj);
+    }
+  });
+  for (const node of previewOnlyNodes) {
+    if (node.parent) node.parent.remove(node);
   }
 
   // Optional coordinate & scale transforms for B Remastered vs standard metric Y-up
@@ -9410,6 +14719,7 @@ function createSpecialtyControls(studioApi) {
   let activeEnvTag = '';
   let searchQuery = '';
   let activeTab = 'structure';
+  const openGroups = new Set(['Primary Dimensions', 'Era & Style', 'General Structure', 'Floors And Dimensions', 'Ramps And Vehicle Navigation', 'Entrances And Exits', 'Rooftop Configuration']);
 
   const categorySelectEl = $('#spec-category-select');
   const envSelectEl = $('#spec-env-select');
@@ -9557,9 +14867,13 @@ function createSpecialtyControls(studioApi) {
     const isLocked = locks.has(field.key);
     const lockBtn = `<button type="button" class="spec-lock-btn ${isLocked ? 'is-locked' : ''}" data-lock-key="${escapeHtml(field.key)}" title="Lock Parameter Across Presets"><i class="fas ${isLocked ? 'fa-lock' : 'fa-unlock'}"></i></button>`;
 
+    const labelHtml = field.tooltip
+      ? `<label title="${escapeHtml(field.tooltip)}">${escapeHtml(field.label)} <i class="fas fa-circle-info spec-tip-icon"></i></label>`
+      : `<label>${escapeHtml(field.label)}</label>`;
+
     if (field.type === 'boolean') {
       return `
-        <div class="spec-field-row spec-field-check">
+        <div class="spec-field-row spec-field-check" ${field.tooltip ? `title="${escapeHtml(field.tooltip)}"` : ''}>
           <label class="spec-check-label">
             <input type="checkbox" data-field-key="${escapeHtml(field.key)}" data-field-type="boolean" ${val ? 'checked' : ''} />
             <span>${escapeHtml(field.label)}</span>
@@ -9573,12 +14887,12 @@ function createSpecialtyControls(studioApi) {
       const opts = (field.options || []).map((opt) => {
         const optId = Array.isArray(opt) ? opt[0] : opt.id;
         const optLabel = Array.isArray(opt) ? opt[1] : opt.label;
-        return `<option value="${escapeHtml(optId)}" ${val === optId ? 'selected' : ''}>${escapeHtml(optLabel)}</option>`;
+        return `<option value="${escapeHtml(optId)}" ${String(val) === String(optId) ? 'selected' : ''}>${escapeHtml(optLabel)}</option>`;
       }).join('');
       return `
         <div class="spec-field-row">
           <div class="spec-field-head">
-            <label>${escapeHtml(field.label)}</label>
+            ${labelHtml}
             ${lockBtn}
           </div>
           <select class="spec-input" data-field-key="${escapeHtml(field.key)}" data-field-type="select">${opts}</select>
@@ -9589,7 +14903,7 @@ function createSpecialtyControls(studioApi) {
     if (field.type === 'color') {
       return `
         <div class="spec-field-row spec-field-inline">
-          <label>${escapeHtml(field.label)}</label>
+          ${labelHtml}
           <div class="spec-inline-right">
             <input type="color" class="spec-color-input" data-field-key="${escapeHtml(field.key)}" data-field-type="color" value="${escapeHtml(val || '#ffffff')}" />
             ${lockBtn}
@@ -9602,7 +14916,7 @@ function createSpecialtyControls(studioApi) {
       return `
         <div class="spec-field-row">
           <div class="spec-field-head">
-            <label>${escapeHtml(field.label)}</label>
+            ${labelHtml}
             ${lockBtn}
           </div>
           <input type="text" class="spec-input" data-field-key="${escapeHtml(field.key)}" data-field-type="text" value="${escapeHtml(val || '')}" />
@@ -9616,7 +14930,7 @@ function createSpecialtyControls(studioApi) {
     return `
       <div class="spec-field-row">
         <div class="spec-field-head">
-          <label>${escapeHtml(field.label)}</label>
+          ${labelHtml}
           <div class="spec-head-right">
             <span class="spec-val-readout" data-readout-key="${escapeHtml(field.key)}">${escapeHtml(numVal)}${escapeHtml(unit)}</span>
             ${lockBtn}
@@ -9698,26 +15012,88 @@ function createSpecialtyControls(studioApi) {
     `;
   }
 
+  function renderGarageValidationBanner(blueprint) {
+    const pg = blueprint?.parkingGarage;
+    if (!pg) return '';
+    const stalls = pg.parkingSpaces || [];
+    const warns = pg.validationWarnings || [];
+    const summaryHtml = `
+      <div class="spec-summary-grid">
+        <div class="spec-summary-chip">Stalls: <strong>${stalls.length}</strong></div>
+        <div class="spec-summary-chip">Ramps: <strong>${pg.ramps?.length || 0}</strong></div>
+        <div class="spec-summary-chip">Clearance: <strong>${pg.dimensions?.clearUnderBeam ?? 0}m</strong></div>
+        <div class="spec-summary-chip">Levels: <strong>${pg.dimensions?.levels ?? 0}</strong></div>
+      </div>
+    `;
+    const warnHtml = warns.map((w) => {
+      const cls = w.severity === 'info' ? 'spec-info-box' : 'spec-warning-box';
+      return `<div class="${cls}">${escapeHtml(w.message)}</div>`;
+    }).join('');
+    return summaryHtml + warnHtml;
+  }
+
   function renderTabBody(latestBlueprint = null) {
     if (!tabContentEl) return;
+    const prevScroll = tabContentEl.parentElement?.scrollTop || 0;
+    const bp = latestBlueprint || studioApi.getLatestBlueprint();
     const schema = getSchemaForFamily(state.familyId);
     const fields = schema.filter((f) => f.tab === activeTab);
 
-    let lastGroup = '';
-    const fieldHtml = fields.map((f) => {
-      let hdr = '';
-      if (f.group && f.group !== lastGroup) {
-        lastGroup = f.group;
-        hdr = `<div class="spec-section-subtitle">${escapeHtml(f.group)}</div>`;
+    const groups = [];
+    let currentGroup = { title: '', defaultOpen: true, items: [] };
+    for (const f of fields) {
+      if (f.group && !f.key) {
+        if (currentGroup.items.length || currentGroup.title) groups.push(currentGroup);
+        currentGroup = { title: f.group, defaultOpen: Boolean(f.defaultOpen), items: [] };
+        continue;
       }
-      return hdr + buildFieldHtml(f);
+      if (f.group && f.group !== currentGroup.title) {
+        if (currentGroup.items.length || currentGroup.title) groups.push(currentGroup);
+        currentGroup = { title: f.group, defaultOpen: f.defaultOpen !== false, items: [] };
+      }
+      if (f.key) currentGroup.items.push(f);
+    }
+    if (currentGroup.items.length) groups.push(currentGroup);
+
+    const fieldHtml = groups.map((grp) => {
+      const body = grp.items.map((item) => buildFieldHtml(item)).join('');
+      if (!grp.title) return body;
+      const isOpen = openGroups.has(grp.title) || (grp.defaultOpen && !openGroups.has(`__closed:${grp.title}`));
+      return `
+        <details class="spec-group-accordion" data-group-title="${escapeHtml(grp.title)}" ${isOpen ? 'open' : ''}>
+          <summary class="spec-section-subtitle">${escapeHtml(grp.title)}</summary>
+          <div class="spec-group-body">${body}</div>
+        </details>
+      `;
     }).join('');
 
+    let bannerHtml = '';
+    if (activeTab === 'features' && state.familyId === 'parking_garage') {
+      bannerHtml = renderGarageValidationBanner(bp);
+    }
+
     let extraHtml = '';
-    if (activeTab === 'objects') extraHtml = renderObjectsTabExtras(latestBlueprint || studioApi.getLatestBlueprint());
+    if (activeTab === 'objects') extraHtml = renderObjectsTabExtras(bp);
     if (activeTab === 'export') extraHtml = renderExportTabExtras();
 
-    tabContentEl.innerHTML = (fieldHtml || '<div class="spec-empty-note">No additional controls in this tab.</div>') + extraHtml;
+    tabContentEl.innerHTML = bannerHtml + (fieldHtml || '<div class="spec-empty-note">No additional controls in this tab.</div>') + extraHtml;
+
+    $$('.spec-group-accordion', tabContentEl).forEach((det) => {
+      det.addEventListener('toggle', () => {
+        const title = det.dataset.groupTitle;
+        if (det.open) {
+          openGroups.add(title);
+          openGroups.delete(`__closed:${title}`);
+        } else {
+          openGroups.delete(title);
+          openGroups.add(`__closed:${title}`);
+        }
+      });
+    });
+
+    if (tabContentEl.parentElement) {
+      tabContentEl.parentElement.scrollTop = prevScroll;
+    }
 
     // Bind input listeners
     $$('[data-field-key]', tabContentEl).forEach((el) => {
@@ -9904,8 +15280,9 @@ function updateStatsOverlay(buildingGroup) {
   const lotInfo = bp.layers?.layerB_PropertyLot;
   const gStats = bp.geometryStats || { totalMeshes: 0, totalTriangles: 0 };
   const deps = bp.objectDependencies || [];
+  const pgStalls = bp.parkingGarage?.parkingSpaces?.length || 0;
   setText('#stat-dims', `${bSize.x}m x ${bSize.z}m x ${bSize.y}m`);
-  setText('#stat-lot', lotInfo?.enabled ? `${lSize.x}m x ${lSize.z}m (${lotInfo.parkingStalls?.length || 0} Stalls)` : 'No Lot (Building Only)');
+  setText('#stat-lot', pgStalls > 0 ? `${pgStalls} Deck Stalls | ${lotInfo?.enabled ? `${lSize.x}m x ${lSize.z}m` : 'No Lot'}` : (lotInfo?.enabled ? `${lSize.x}m x ${lSize.z}m (${lotInfo.parkingStalls?.length || 0} Stalls)` : 'No Lot (Building Only)'));
   setText('#stat-stats', `${gStats.totalMeshes} Meshes | ${gStats.totalTriangles} Tris`);
   setText('#stat-objects', `${deps.length} Props Placed | ${bp.entrances.length} Entrances`);
   setText('#spec-blueprint-preview', JSON.stringify({
@@ -9921,51 +15298,149 @@ function updateStatsOverlay(buildingGroup) {
   }, null, 2));
 }
 
-function specLoadScript(url) {
+function specSetFailureStatus(headline = '3d Renderer Unavailable', detail = 'Check Network Or Console') {
+  const dimsEl = $('#stat-dims');
+  const lotEl = $('#stat-lot');
+  if (dimsEl) dimsEl.textContent = headline;
+  if (lotEl) lotEl.textContent = detail;
+}
+
+function specLoadSingleScript(url, isReady, timeoutMs = 12000) {
   return new Promise((resolve, reject) => {
-    const existing = Array.from(document.querySelectorAll('script')).find((s) => s.src === url);
-    if (existing && (typeof THREE !== 'undefined')) {
+    if (isReady()) {
       resolve();
       return;
     }
+
+    const existing = Array.from(document.querySelectorAll('script')).find((s) => s.src === url);
+    if (existing) {
+      let settled = false;
+      let timer = null;
+      const cleanup = () => {
+        if (timer) clearTimeout(timer);
+        existing.removeEventListener('load', onLoad);
+        existing.removeEventListener('error', onError);
+      };
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve();
+      };
+      const fail = (err) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(err);
+      };
+      const onLoad = () => {
+        if (isReady()) finish();
+        else fail(new Error(`Loaded ${url} without expected global`));
+      };
+      const onError = () => fail(new Error(`Failed to load ${url}`));
+      existing.addEventListener('load', onLoad, { once: true });
+      existing.addEventListener('error', onError, { once: true });
+      timer = setTimeout(() => {
+        if (isReady()) finish();
+        else fail(new Error(`Timed out waiting for ${url}`));
+      }, timeoutMs);
+      return;
+    }
+
     const script = document.createElement('script');
     script.src = url;
     script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error(`Failed to load ${url}`));
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      script.remove();
+      reject(new Error(`Timed out loading ${url}`));
+    }, timeoutMs);
+    script.onload = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (isReady()) resolve();
+      else reject(new Error(`Loaded ${url} without expected global`));
+    };
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      script.remove();
+      reject(new Error(`Failed to load ${url}`));
+    };
     document.head.appendChild(script);
   });
 }
 
+async function specLoadScriptWithFallback(urls, isReady, timeoutMs = 12000) {
+  if (isReady()) return;
+  let lastErr = null;
+  for (const url of urls) {
+    try {
+      await specLoadSingleScript(url, isReady, timeoutMs);
+      if (isReady()) return;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('Failed to load required 3d runtime script');
+}
+
 async function specEnsureThree() {
-  if (typeof THREE === 'undefined') {
-    await specLoadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js');
-  }
-  if (!THREE.OrbitControls) {
-    await specLoadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
-  }
-  if (!THREE.GLTFExporter) {
-    await specLoadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js');
-  }
+  await specLoadScriptWithFallback([
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+    'https://unpkg.com/three@0.128.0/build/three.min.js'
+  ], () => typeof THREE !== 'undefined');
+
+  await specLoadScriptWithFallback([
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js',
+    'https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js'
+  ], () => typeof THREE !== 'undefined' && Boolean(THREE.OrbitControls));
+
+  await specLoadScriptWithFallback([
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js',
+    'https://unpkg.com/three@0.128.0/examples/js/exporters/GLTFExporter.js'
+  ], () => typeof THREE !== 'undefined' && Boolean(THREE.GLTFExporter));
 }
 
 async function initSpecialtyBuildingStudio() {
   ensureSpecialtyBuildingRegistry();
   const canvasEl = $('#specialty-canvas');
-  if (!canvasEl) return;
+  if (!canvasEl || canvasEl.dataset.specStudioInit === '1') return;
+  canvasEl.dataset.specStudioInit = '1';
 
   try {
     await specEnsureThree();
   } catch (err) {
+    delete canvasEl.dataset.specStudioInit;
     console.error('Three.js load failed:', err);
+    specSetFailureStatus('3d Renderer Load Failed', 'Check Network Or Console');
     showToast('Failed To Load 3d Renderer');
     return;
   }
-  if (typeof THREE === 'undefined') return;
+  if (typeof THREE === 'undefined') {
+    delete canvasEl.dataset.specStudioInit;
+    specSetFailureStatus('3d Renderer Unavailable', 'Three.js Did Not Initialize');
+    return;
+  }
 
-  const state = copy(buildDefaultSpecialtyConfig('gas_station', 'modern_corporate_gas_station'));
-  const locks = new Set();
-  const preview = createSpecialtyPreview(canvasEl);
+  let state;
+  let locks;
+  let preview;
+  try {
+    state = copy(buildDefaultSpecialtyConfig('gas_station', 'modern_corporate_gas_station'));
+    locks = new Set();
+    preview = createSpecialtyPreview(canvasEl);
+  } catch (err) {
+    delete canvasEl.dataset.specStudioInit;
+    console.error('Specialty preview initialization failed:', err);
+    specSetFailureStatus('Studio Preview Failed', 'Check Webgl / Console');
+    showToast('Studio Preview Failed To Initialize');
+    return;
+  }
 
   let currentBuilding = null;
   let controlsUi = null;
@@ -10166,6 +15641,8 @@ async function initSpecialtyBuildingStudio() {
 
   const chkTurn = $('#spec-toggle-turntable');
   if (chkTurn) chkTurn.addEventListener('change', () => preview.setTurntable(chkTurn.checked));
+  const chkGround = $('#spec-toggle-ground');
+  if (chkGround) chkGround.addEventListener('change', () => preview.setGroundVisible(chkGround.checked));
   const chkGrid = $('#spec-toggle-grid');
   if (chkGrid) chkGrid.addEventListener('change', () => preview.setGridVisible(chkGrid.checked));
   const chkHuman = $('#spec-toggle-human');
@@ -10212,7 +15689,13 @@ async function initSpecialtyBuildingStudio() {
     }
   });
 
-  rebuild(true);
+  try {
+    rebuild(true);
+  } catch (err) {
+    console.error('Initial specialty build failed:', err);
+    specSetFailureStatus('Initial Build Failed', 'Check Console For Details');
+    showToast('Initial Building Render Failed');
+  }
 }
 
 // Expose global headless & cross-tool API

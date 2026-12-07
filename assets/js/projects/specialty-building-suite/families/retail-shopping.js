@@ -449,7 +449,8 @@ function buildPawnShopStructure(ctx) {
   addSignboardUnit(attachedGroup, -w * 0.5 - 0.55, 2.8, d * 0.35, 0.95, 1.45, 'PAWN', '#1c2026', '#ffcc29', cfg, { rotY: Math.PI / 2 });
 
   if (cfg.includeWindowAds !== false) {
-    addWindowAdDecals(mainBuildingGroup, -w * 0.27, 1.4, d * 0.5 + 0.11, Math.max(1.2, w * 0.3), 1.1, cfg, clamp(cfg.storefrontClutterDensity ?? 0.65, 0, 1), cfg.seed + 83);
+    addWindowAdDecals(mainBuildingGroup, -w * 0.27, 1.4, d * 0.5 + 0.11, Math.max(1.2, w * 0.3), 1.1, cfg, clamp(cfg.storefrontClutterDensity ?? 0.65, 0, 1), cfg.seed + 83,
+      { slotPrefix: 'storefront-window' });
   }
 
   ctx.buildingBounds = { width: w + 0.8, depth: d, height: shell.roofTopY + 0.4 };

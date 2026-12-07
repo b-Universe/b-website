@@ -138,7 +138,7 @@ export function addRoofStructure(parent, x, baseY, z, w, d, cfg) {
     addBox(parent, x, baseY + 0.12, z, w + 0.2, 0.24, d + 0.2, deckMat);
     addBox(parent, x, baseY + 0.24 + paraH * 0.5, z + d * 0.5 - 0.12, w * 0.96, paraH, 0.24, trimMat);
     addBox(parent, x, baseY + 0.24 + paraH + 0.35, z + d * 0.5 - 0.16, w * 0.58, 0.7, 0.28, solidMaterial(cfg.accentColor || '#d9a441'));
-    return baseY + 0.24 + paraH + 0.7;
+    return baseY + 0.24;
   }
 
   // Default flat parapet roof
@@ -158,14 +158,24 @@ export function addSignboardUnit(parent, x, y, z, w, h, text, bgHex, fgHex, cfg,
   const frameMat = solidMaterial(cfg.trimColor || '#1d2228');
   addBox(g, 0, 0, 0, w + 0.14, h + 0.14, 0.12, frameMat);
   const lit = cfg.includeIlluminatedSigns !== false;
-  const faceMat = signboardMaterial(text, bgHex, fgHex, lit, cfg.lightingTime);
+  const faceMat = signboardMaterial(text, bgHex, fgHex, lit, cfg.lightingTime, w / Math.max(0.1, h));
   const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), faceMat);
   face.position.z = 0.068;
+  const tagFace = (mesh, side) => {
+    if (!options.slotId) return;
+    const id = side === 'front' ? options.slotId : options.slotId + '-rear';
+    mesh.name = 'signage_' + id;
+    mesh.userData.signageSlot = { id, name: (options.slotName || 'Sign face') + (side === 'rear' ? ' (rear)' : ''),
+      surface: options.surface || 'fascia', side, width: w, height: h, aspect: w / h,
+      treatments: lit ? ['painted sign', 'backlit', 'emissive'] : ['painted sign', 'vinyl'] };
+  };
+  tagFace(face, 'front');
   g.add(face);
   if (options.doubleSided) {
     const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), faceMat);
     back.position.z = -0.068;
     back.rotation.y = Math.PI;
+    tagFace(back, 'rear');
     g.add(back);
   }
   if (cfg.signageStyle === 'neon_marquee' && lit) {
@@ -284,6 +294,12 @@ export function addWindowAdDecals(parent, x, y, z, spanW, spanH, cfg, density = 
     const mat = windowAdPosterMaterial(seed + i * 3, cfg.condition);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mat);
     mesh.position.set(px, py, pz);
+    if (options.slotPrefix) {
+      const id = options.slotPrefix + '-' + (i + 1);
+      mesh.name = 'signage_' + id;
+      mesh.userData.signageSlot = { id, name: (options.slotName || 'Window graphic') + ' ' + (i + 1),
+        surface: 'window', side: 'front', width: pw, height: ph, aspect: pw / ph, treatments: ['window graphic', 'vinyl'] };
+    }
     g.add(mesh);
   }
   parent.add(g);
@@ -500,7 +516,8 @@ export function addStandardBuildingShell(parent, ctx, options = {}) {
     const signW = clamp(w * 0.62, 2.4, 9.5);
     const signH = clamp(fh * 0.24, 0.65, 1.15);
     const signY = Math.min(totalH - 0.3, fh + 0.25);
-    addSignboardUnit(parent, cx, signY, cz + d * 0.5 + 0.08, signW, signH, cfg.signText, cfg.secondaryColor, '#ffffff', cfg);
+    addSignboardUnit(parent, cx, signY, cz + d * 0.5 + 0.08, signW, signH, cfg.signText, cfg.secondaryColor, '#ffffff', cfg,
+      { slotId: options.signageSlotId || 'fascia-1', slotName: options.signageSlotName || 'Main storefront fascia' });
   }
 
   // Register storefront, roof, and wall anchors

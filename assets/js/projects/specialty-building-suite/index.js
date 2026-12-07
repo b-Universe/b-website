@@ -57,8 +57,9 @@ function updateStatsOverlay(buildingGroup) {
   const lotInfo = bp.layers?.layerB_PropertyLot;
   const gStats = bp.geometryStats || { totalMeshes: 0, totalTriangles: 0 };
   const deps = bp.objectDependencies || [];
+  const pgStalls = bp.parkingGarage?.parkingSpaces?.length || 0;
   setText('#stat-dims', `${bSize.x}m x ${bSize.z}m x ${bSize.y}m`);
-  setText('#stat-lot', lotInfo?.enabled ? `${lSize.x}m x ${lSize.z}m (${lotInfo.parkingStalls?.length || 0} Stalls)` : 'No Lot (Building Only)');
+  setText('#stat-lot', pgStalls > 0 ? `${pgStalls} Deck Stalls | ${lotInfo?.enabled ? `${lSize.x}m x ${lSize.z}m` : 'No Lot'}` : (lotInfo?.enabled ? `${lSize.x}m x ${lSize.z}m (${lotInfo.parkingStalls?.length || 0} Stalls)` : 'No Lot (Building Only)'));
   setText('#stat-stats', `${gStats.totalMeshes} Meshes | ${gStats.totalTriangles} Tris`);
   setText('#stat-objects', `${deps.length} Props Placed | ${bp.entrances.length} Entrances`);
   setText('#spec-blueprint-preview', JSON.stringify({
@@ -74,51 +75,149 @@ function updateStatsOverlay(buildingGroup) {
   }, null, 2));
 }
 
-function specLoadScript(url) {
+function specSetFailureStatus(headline = '3d Renderer Unavailable', detail = 'Check Network Or Console') {
+  const dimsEl = $('#stat-dims');
+  const lotEl = $('#stat-lot');
+  if (dimsEl) dimsEl.textContent = headline;
+  if (lotEl) lotEl.textContent = detail;
+}
+
+function specLoadSingleScript(url, isReady, timeoutMs = 12000) {
   return new Promise((resolve, reject) => {
-    const existing = Array.from(document.querySelectorAll('script')).find((s) => s.src === url);
-    if (existing && (typeof THREE !== 'undefined')) {
+    if (isReady()) {
       resolve();
       return;
     }
+
+    const existing = Array.from(document.querySelectorAll('script')).find((s) => s.src === url);
+    if (existing) {
+      let settled = false;
+      let timer = null;
+      const cleanup = () => {
+        if (timer) clearTimeout(timer);
+        existing.removeEventListener('load', onLoad);
+        existing.removeEventListener('error', onError);
+      };
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve();
+      };
+      const fail = (err) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(err);
+      };
+      const onLoad = () => {
+        if (isReady()) finish();
+        else fail(new Error(`Loaded ${url} without expected global`));
+      };
+      const onError = () => fail(new Error(`Failed to load ${url}`));
+      existing.addEventListener('load', onLoad, { once: true });
+      existing.addEventListener('error', onError, { once: true });
+      timer = setTimeout(() => {
+        if (isReady()) finish();
+        else fail(new Error(`Timed out waiting for ${url}`));
+      }, timeoutMs);
+      return;
+    }
+
     const script = document.createElement('script');
     script.src = url;
     script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error(`Failed to load ${url}`));
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      script.remove();
+      reject(new Error(`Timed out loading ${url}`));
+    }, timeoutMs);
+    script.onload = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (isReady()) resolve();
+      else reject(new Error(`Loaded ${url} without expected global`));
+    };
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      script.remove();
+      reject(new Error(`Failed to load ${url}`));
+    };
     document.head.appendChild(script);
   });
 }
 
+async function specLoadScriptWithFallback(urls, isReady, timeoutMs = 12000) {
+  if (isReady()) return;
+  let lastErr = null;
+  for (const url of urls) {
+    try {
+      await specLoadSingleScript(url, isReady, timeoutMs);
+      if (isReady()) return;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('Failed to load required 3d runtime script');
+}
+
 async function specEnsureThree() {
-  if (typeof THREE === 'undefined') {
-    await specLoadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js');
-  }
-  if (!THREE.OrbitControls) {
-    await specLoadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
-  }
-  if (!THREE.GLTFExporter) {
-    await specLoadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js');
-  }
+  await specLoadScriptWithFallback([
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+    'https://unpkg.com/three@0.128.0/build/three.min.js'
+  ], () => typeof THREE !== 'undefined');
+
+  await specLoadScriptWithFallback([
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js',
+    'https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js'
+  ], () => typeof THREE !== 'undefined' && Boolean(THREE.OrbitControls));
+
+  await specLoadScriptWithFallback([
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js',
+    'https://unpkg.com/three@0.128.0/examples/js/exporters/GLTFExporter.js'
+  ], () => typeof THREE !== 'undefined' && Boolean(THREE.GLTFExporter));
 }
 
 async function initSpecialtyBuildingStudio() {
   ensureSpecialtyBuildingRegistry();
   const canvasEl = $('#specialty-canvas');
-  if (!canvasEl) return;
+  if (!canvasEl || canvasEl.dataset.specStudioInit === '1') return;
+  canvasEl.dataset.specStudioInit = '1';
 
   try {
     await specEnsureThree();
   } catch (err) {
+    delete canvasEl.dataset.specStudioInit;
     console.error('Three.js load failed:', err);
+    specSetFailureStatus('3d Renderer Load Failed', 'Check Network Or Console');
     showToast('Failed To Load 3d Renderer');
     return;
   }
-  if (typeof THREE === 'undefined') return;
+  if (typeof THREE === 'undefined') {
+    delete canvasEl.dataset.specStudioInit;
+    specSetFailureStatus('3d Renderer Unavailable', 'Three.js Did Not Initialize');
+    return;
+  }
 
-  const state = copy(buildDefaultSpecialtyConfig('gas_station', 'modern_corporate_gas_station'));
-  const locks = new Set();
-  const preview = createSpecialtyPreview(canvasEl);
+  let state;
+  let locks;
+  let preview;
+  try {
+    state = copy(buildDefaultSpecialtyConfig('gas_station', 'modern_corporate_gas_station'));
+    locks = new Set();
+    preview = createSpecialtyPreview(canvasEl);
+  } catch (err) {
+    delete canvasEl.dataset.specStudioInit;
+    console.error('Specialty preview initialization failed:', err);
+    specSetFailureStatus('Studio Preview Failed', 'Check Webgl / Console');
+    showToast('Studio Preview Failed To Initialize');
+    return;
+  }
 
   let currentBuilding = null;
   let controlsUi = null;
@@ -319,6 +418,8 @@ async function initSpecialtyBuildingStudio() {
 
   const chkTurn = $('#spec-toggle-turntable');
   if (chkTurn) chkTurn.addEventListener('change', () => preview.setTurntable(chkTurn.checked));
+  const chkGround = $('#spec-toggle-ground');
+  if (chkGround) chkGround.addEventListener('change', () => preview.setGroundVisible(chkGround.checked));
   const chkGrid = $('#spec-toggle-grid');
   if (chkGrid) chkGrid.addEventListener('change', () => preview.setGridVisible(chkGrid.checked));
   const chkHuman = $('#spec-toggle-human');
@@ -365,7 +466,13 @@ async function initSpecialtyBuildingStudio() {
     }
   });
 
-  rebuild(true);
+  try {
+    rebuild(true);
+  } catch (err) {
+    console.error('Initial specialty build failed:', err);
+    specSetFailureStatus('Initial Build Failed', 'Check Console For Details');
+    showToast('Initial Building Render Failed');
+  }
 }
 
 // Expose global headless & cross-tool API

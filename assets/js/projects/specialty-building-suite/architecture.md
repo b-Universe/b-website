@@ -28,9 +28,10 @@ Open `projects/specialty-building-suite.html` to build low-poly specialty buildi
     - `lodging.js`: `hotel_motel` (6 presets).
     - `industrial-utilities.js`: `warehouse_distribution` (4 presets), `water_treatment_plant` (3 presets), `repair_shop` (3 presets).
     - `city-civic-cultural.js`: `city_hall_courthouse` (5 presets), `library_museum` (5 presets), `school_university` (5 presets).
-    - `city-transit-parking.js`: `transit_station` (5 presets), `parking_garage` (4 presets).
+    - `city-transit-parking.js`: `transit_station` (5 presets), plus legacy wrapper re-exporting `parking_garage`.
+    - `parking-garage/` (`config.js`, `layout-solver.js`, `spiral-ramp-mesh.js`, `geometry-builder.js`, `index.js`): `parking_garage` family (12 presets).
     - `city-infrastructure-venues.js`: `power_substation` (4 presets), `cinema_theater` (5 presets), `civic_arena_rec` (4 presets).
-  - Supports building footprints up to `64m x 52m` (`12` floors) and campus lot sizes up to `96m x 88m` across `30` families and `170` presets.
+  - Supports building footprints up to `64m x 52m` (`12` floors) and campus lot sizes up to `96m x 88m` across `30` families and `178` presets.
   - `studio/`
     - `preview.js`: Three.js viewport, OrbitControls, day/dusk/night/overcast presets, camera modes (`full`, `street`, `building`, `roof`), 1.82m human scale figure, entrance & anchor gizmos, wireframe/silhouette modes.
     - `controls.js`: 3-column studio UI, category/search/environment filters, parameter locks, context-sensitive feature tab, City Object group toggles & dependency diagnostics.
@@ -62,3 +63,4 @@ Each generated building group contains three distinct child groups:
 ## Build and test
 - `npm run build:specialty-building-suite` compiles `assets/js/projects/specialty-building-suite.js`.
 - `npm run test:specialty-building-suite` verifies all families, presets, layer toggles, City Object dependencies, collision clearance, blueprint validation, and `.glb` export.
+- `node tests/verify-parking-garage.js` verifies all 12 parking garage presets, 8 ramp layouts, 4 stall angles, preview vehicle stripping, and experimental connections.

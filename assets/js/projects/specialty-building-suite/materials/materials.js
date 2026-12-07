@@ -200,35 +200,63 @@ export function surfaceMaterial(kind = 'concrete', hex = '#8c949c', condition = 
   return mat;
 }
 
-export function signboardMaterial(text = 'SPECIALTY', bgHex = '#1e3552', fgHex = '#ffffff', lit = true, lightingTime = 'day') {
+export function signboardMaterial(text = 'SPECIALTY', bgHex = '#1e3552', fgHex = '#ffffff', lit = true, lightingTime = 'day', aspect = 4) {
   const bg = colorHex(bgHex, '#1e3552');
   const fg = colorHex(fgHex, '#ffffff');
-  const label = String(text || 'B REMASTERED').slice(0, 32);
-  const key = `sign:${label}:${bg}:${fg}:${lit}:${lightingTime}`;
+  const label = String(text || 'Specialty').slice(0, 36).trim();
+  const aspectBucket = Math.round(clamp(Number(aspect) || 4, 0.45, 12) * 10) / 10;
+  const key = `sign:${label}:${bg}:${fg}:${lit}:${lightingTime}:${aspectBucket}`;
   if (matCache.has(key)) return matCache.get(key);
 
+  const cw = aspectBucket >= 1 ? clamp(Math.round(256 * aspectBucket), 320, 2048) : 512;
+  const ch = aspectBucket >= 1 ? 256 : clamp(Math.round(512 / aspectBucket), 320, 1024);
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
+  canvas.width = cw;
+  canvas.height = ch;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillRect(0, 0, cw, ch);
+    const frameW = Math.max(6, Math.round(Math.min(cw, ch) * 0.032));
+    const pad = frameW + 4;
     ctx.strokeStyle = fg;
-    ctx.lineWidth = 6;
-    ctx.strokeRect(8, 8, 496, 112);
+    ctx.lineWidth = frameW;
+    ctx.strokeRect(pad, pad, cw - pad * 2, ch - pad * 2);
     ctx.fillStyle = fg;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    let fontSize = 48;
+
+    let lines = [label];
+    if (aspectBucket < 1.65 && label.includes(' ')) {
+      const mid = label.length * 0.5;
+      let bestIdx = -1;
+      for (let i = 1; i < label.length - 1; i++) {
+        if (label[i] === ' ' && (bestIdx < 0 || Math.abs(i - mid) < Math.abs(bestIdx - mid))) {
+          bestIdx = i;
+        }
+      }
+      if (bestIdx > 0) {
+        lines = [label.slice(0, bestIdx).trim(), label.slice(bestIdx + 1).trim()];
+      }
+    }
+
+    const maxW = cw * 0.84;
+    let fontSize = Math.min(Math.round(ch * (lines.length > 1 ? 0.3 : 0.56)), 140);
     ctx.font = `bold ${fontSize}px Arial`;
-    while (fontSize > 18 && ctx.measureText(label).width > 456) {
-      fontSize -= 2;
+    while (fontSize > 22 && lines.some((ln) => ctx.measureText(ln).width > maxW)) {
+      fontSize -= 4;
       ctx.font = `bold ${fontSize}px Arial`;
     }
-    ctx.fillText(label, 256, 66);
+    if (lines.length === 1) {
+      ctx.fillText(lines[0], cw * 0.5, ch * 0.51);
+    } else {
+      const gap = fontSize * 1.18;
+      ctx.fillText(lines[0], cw * 0.5, ch * 0.5 - gap * 0.46);
+      ctx.fillText(lines[1], cw * 0.5, ch * 0.5 + gap * 0.5);
+    }
   }
   const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = Math.max(4, Math.min(maxAnisotropy, 8));
   const isNight = lightingTime === 'night' || lightingTime === 'dusk';
   const mat = new THREE.MeshLambertMaterial({
     map: tex,

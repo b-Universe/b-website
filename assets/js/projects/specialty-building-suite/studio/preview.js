@@ -61,32 +61,150 @@ function makeScaleHumanFigure(x, y, z) {
   return g;
 }
 
-function rebuildBlueprintDebugOverlay(debugGroup, buildingGroup, showGizmos) {
+function rebuildBlueprintDebugOverlay(debugGroup, buildingGroup, showGizmos, cfg = {}) {
   disposeSpecialtyGroup(debugGroup);
-  if (!showGizmos || !buildingGroup) return;
+  if (!buildingGroup) return;
 
   const bp = buildingGroup.userData?.blueprint;
   if (!bp) return;
 
-  // Entrance arrows + clearance plates
-  for (const ent of (bp.entrances || [])) {
-    const color = ent.role === 'emergency' ? '#ff3838' : ent.role === 'garage' || ent.role === 'loading_dock' ? '#f59e0b' : '#22c55e';
-    const ex = ent.position?.x || 0;
-    const ey = (ent.position?.y || 0) + 0.06;
-    const ez = ent.position?.z || 0;
-    const nx = ent.normal?.x || 0;
-    const nz = ent.normal?.z || 0;
+  if (showGizmos) {
+    // Entrance arrows + clearance plates
+    for (const ent of (bp.entrances || [])) {
+      const color = ent.role === 'emergency' ? '#ff3838' : ent.role === 'garage' || ent.role === 'loading_dock' ? '#f59e0b' : '#22c55e';
+      const ex = ent.positionMeters?.x ?? ent.position?.x ?? 0;
+      const ey = (ent.positionMeters?.y ?? ent.position?.y ?? 0) + 0.06;
+      const ez = ent.positionMeters?.z ?? ent.position?.z ?? 0;
+      const nx = ent.normal?.x || 0;
+      const nz = ent.normal?.z || 0;
 
-    const pad = makePreviewOwnedMesh(new THREE.BoxGeometry(ent.width || 2.0, 0.06, 0.8), color, { transparent: true, opacity: 0.65 });
-    pad.position.set(ex + nx * 0.6, ey, ez + nz * 0.6);
-    debugGroup.add(pad);
+      const pad = makePreviewOwnedMesh(new THREE.BoxGeometry(ent.widthMeters || ent.width || 2.0, 0.06, 0.8), color, { transparent: true, opacity: 0.65 });
+      pad.position.set(ex + nx * 0.6, ey, ez + nz * 0.6);
+      debugGroup.add(pad);
+    }
+
+    // Placement anchor pins
+    for (const anchor of (bp.placementAnchors || [])) {
+      const pin = makePreviewOwnedMesh(new THREE.CylinderGeometry(0.16, 0.04, 0.45, 8), '#38bdf8', { transparent: true, opacity: 0.85 });
+      pin.position.set(anchor.position[0] ?? anchor.position.x ?? 0, (anchor.position[1] ?? anchor.position.y ?? 0) + 0.25, anchor.position[2] ?? anchor.position.z ?? 0);
+      debugGroup.add(pin);
+    }
   }
 
-  // Placement anchor pins (green = used or open)
-  for (const anchor of (bp.placementAnchors || [])) {
-    const pin = makePreviewOwnedMesh(new THREE.CylinderGeometry(0.16, 0.04, 0.45, 8), '#38bdf8', { transparent: true, opacity: 0.85 });
-    pin.position.set(anchor.position.x, (anchor.position.y || 0) + 0.25, anchor.position.z);
-    debugGroup.add(pin);
+  const pg = bp.parkingGarage;
+  if (!pg) return;
+
+  if (cfg.overlayParkingSpaces) {
+    for (const sp of (pg.parkingSpaces || [])) {
+      const col = sp.classification === 'accessible' ? '#3b82f6' : sp.classification === 'ev_charging' ? '#22c55e' : sp.classification === 'flying_vehicle' ? '#38bdf8' : '#facc15';
+      const box = makePreviewOwnedMesh(new THREE.BoxGeometry(sp.widthMeters * 0.9, 0.08, sp.lengthMeters * 0.9), col, { transparent: true, opacity: 0.42 });
+      box.position.set(sp.localPositionMeters[0], sp.localPositionMeters[1] + 0.08, sp.localPositionMeters[2]);
+      box.rotation.y = sp.localRotationY || 0;
+      debugGroup.add(box);
+    }
+  }
+
+  if (cfg.overlayDrivingLanes) {
+    for (const rp of (pg.ramps || [])) {
+      if (rp.isSpiral) continue;
+      const [sx, sy, sz] = rp.start;
+      const [ex, ey, ez] = rp.end;
+      const dx = ex - sx;
+      const dy = ey - sy;
+      const dz = ez - sz;
+      const len = Math.hypot(dx, dy, dz);
+      const lane = makePreviewOwnedMesh(new THREE.BoxGeometry(rp.width * 0.6, 0.06, len), '#fb923c', { transparent: true, opacity: 0.55 });
+      lane.position.set((sx + ex) * 0.5, (sy + ey) * 0.5 + 0.12, (sz + ez) * 0.5);
+      lane.rotation.order = 'YXZ';
+      lane.rotation.y = Math.atan2(dx, dz);
+      lane.rotation.x = -Math.atan2(dy, Math.max(0.1, Math.hypot(dx, dz)));
+      debugGroup.add(lane);
+    }
+    if (pg.spiralTower && Array.isArray(pg.spiralTower.centerlineSamples)) {
+      const pts = pg.spiralTower.centerlineSamples;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [sx, sy, sz] = pts[i].positionMeters;
+        const [ex, ey, ez] = pts[i + 1].positionMeters;
+        const dx = ex - sx;
+        const dy = ey - sy;
+        const dz = ez - sz;
+        const len = Math.hypot(dx, dy, dz);
+        const lane = makePreviewOwnedMesh(new THREE.BoxGeometry(pg.spiralTower.roadWidth * 0.5, 0.06, len + 0.04), '#fb923c', { transparent: true, opacity: 0.55 });
+        lane.position.set((sx + ex) * 0.5, (sy + ey) * 0.5 + 0.12, (sz + ez) * 0.5);
+        lane.rotation.order = 'YXZ';
+        lane.rotation.y = Math.atan2(dx, dz);
+        lane.rotation.x = -Math.atan2(dy, Math.max(0.1, Math.hypot(dx, dz)));
+        debugGroup.add(lane);
+      }
+      for (const fc of (pg.spiralTower.floorConnections || [])) {
+        const [bx, by, bz] = fc.bridgeEntryMeters;
+        const [sx, , sz] = fc.spiralNodeMeters;
+        const bLen = Math.hypot(sx - bx, sz - bz);
+        const br = makePreviewOwnedMesh(new THREE.BoxGeometry(fc.clearWidthMeters * 0.5, 0.06, bLen), '#38bdf8', { transparent: true, opacity: 0.55 });
+        br.position.set((bx + sx) * 0.5, by + 0.12, (bz + sz) * 0.5);
+        br.rotation.y = Math.atan2(sx - bx, sz - bz);
+        debugGroup.add(br);
+      }
+    }
+  }
+
+  if (cfg.overlayFloorOpenings) {
+    const dims = pg.dimensions;
+    for (const rp of (pg.ramps || [])) {
+      if (!rp.openingRect) continue;
+      const r = rp.openingRect;
+      const fy = dims.groundSlabTop + rp.toFloor * dims.floorHeight;
+      const hole = makePreviewOwnedMesh(new THREE.BoxGeometry(r.maxX - r.minX, 0.14, r.maxZ - r.minZ), '#ef4444', { transparent: true, opacity: 0.45 });
+      hole.position.set((r.minX + r.maxX) * 0.5, fy, (r.minZ + r.maxZ) * 0.5);
+      debugGroup.add(hole);
+    }
+  }
+
+  if (cfg.overlayCollisionBoxes && Array.isArray(bp.collision?.localBoxesMeters)) {
+    for (const b of bp.collision.localBoxesMeters) {
+      const box = makePreviewOwnedMesh(new THREE.BoxGeometry(Math.max(0.05, b[3] - b[0]), Math.max(0.05, b[4] - b[1]), Math.max(0.05, b[5] - b[2])), '#22d3ee', { transparent: true, opacity: 0.22 });
+      box.position.set((b[0] + b[3]) * 0.5, (b[1] + b[4]) * 0.5, (b[2] + b[5]) * 0.5);
+      debugGroup.add(box);
+    }
+  }
+
+  if (cfg.overlayClearance && pg.portal) {
+    const p = pg.portal;
+    const clr = makePreviewOwnedMesh(new THREE.BoxGeometry(p.width, p.clearanceHeight, 1.4), '#a3e635', { transparent: true, opacity: 0.35 });
+    clr.position.set(p.centerX, pg.dimensions.groundSlabTop + p.clearanceHeight * 0.5, pg.dimensions.depth * 0.5);
+    debugGroup.add(clr);
+  }
+
+  if (cfg.overlayPedestrianRoutes) {
+    for (const el of (pg.elevators || [])) {
+      for (const a of (el.floorAnchors || [])) {
+        const marker = makePreviewOwnedMesh(new THREE.CylinderGeometry(0.32, 0.32, 0.3, 8), '#c084fc', { transparent: true, opacity: 0.8 });
+        marker.position.set(a.lobbyPositionMeters[0], a.lobbyPositionMeters[1] + 0.18, a.lobbyPositionMeters[2]);
+        debugGroup.add(marker);
+      }
+    }
+  }
+
+  if (cfg.overlayBuildingConnections) {
+    for (const conn of (pg.connections || [])) {
+      const col = conn.matched ? '#22c55e' : '#f43f5e';
+      const box = makePreviewOwnedMesh(new THREE.BoxGeometry(1.2, conn.openingHeightMeters, 1.2), col, { transparent: true, opacity: 0.6 });
+      box.position.set(conn.localPositionMeters[0], conn.localPositionMeters[1] + conn.openingHeightMeters * 0.5, conn.localPositionMeters[2]);
+      debugGroup.add(box);
+    }
+  }
+
+  if (cfg.overlayGameplayMarkers && pg.gameplayMarkers) {
+    const allPts = [
+      ...(pg.gameplayMarkers.patrolNodes || []),
+      ...(pg.gameplayMarkers.encounterSpots || []),
+      ...(pg.gameplayMarkers.objectiveAnchors || [])
+    ];
+    for (const pt of allPts) {
+      const m = makePreviewOwnedMesh(new THREE.OctahedronGeometry(0.35, 0), '#f472b6', { transparent: true, opacity: 0.85 });
+      m.position.set(pt.positionMeters[0], pt.positionMeters[1] + 0.5, pt.positionMeters[2]);
+      debugGroup.add(m);
+    }
   }
 }
 
@@ -248,6 +366,14 @@ export function createSpecialtyPreview(canvasEl) {
     modelRoot.add(buildingGroup);
 
     applyLightingPreset(cfg?.lightingTime || 'day');
+    const isoFloor = Number(cfg?.isolatedFloor ?? -1);
+    if (isoFloor >= 0) {
+      buildingGroup.traverse((child) => {
+        if (typeof child.userData?.floorLevel === 'number') {
+          child.visible = child.userData.floorLevel <= isoFloor;
+        }
+      });
+    }
     applyRenderModes();
 
     // Update scale human beside main entrance sidewalk
@@ -259,7 +385,7 @@ export function createSpecialtyPreview(canvasEl) {
       scaleHumanGroup.add(makeScaleHumanFigure(hx, 0.08, hz));
     }
 
-    rebuildBlueprintDebugOverlay(debugGizmoGroup, buildingGroup, showGizmos);
+    rebuildBlueprintDebugOverlay(debugGizmoGroup, buildingGroup, showGizmos, cfg || {});
   }
 
   function frameCamera(mode = 'full') {
@@ -338,6 +464,9 @@ export function createSpecialtyPreview(canvasEl) {
     setGridVisible(v) {
       showGrid = Boolean(v);
       gridHelper.visible = showGrid;
+    },
+    setGroundVisible(v) {
+      groundMesh.visible = Boolean(v);
     },
     setScaleHumanVisible(v) {
       showScaleHuman = Boolean(v);

@@ -44,6 +44,17 @@ export function buildScopedExportRoot(buildingGroup, state = {}) {
     }
   }
 
+  // Exclude preview-only nodes from export
+  const previewOnlyNodes = [];
+  wrap.traverse((obj) => {
+    if (obj.name === 'PreviewVehiclesOnly' || obj.userData?.previewOnly) {
+      previewOnlyNodes.push(obj);
+    }
+  });
+  for (const node of previewOnlyNodes) {
+    if (node.parent) node.parent.remove(node);
+  }
+
   // Optional coordinate & scale transforms for B Remastered vs standard metric Y-up
   if (state.exportUnits === 'b_units') {
     wrap.scale.setScalar(B_UNITS_PER_METER);

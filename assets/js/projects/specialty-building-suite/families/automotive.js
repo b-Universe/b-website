@@ -36,8 +36,10 @@ function buildGasStationStructure(ctx) {
   if (cfg.includeWindowAds && adDensity > 0.02) {
     const leftSpan = Math.max(1.2, w * 0.34);
     const rightSpan = Math.max(1.2, w * 0.34);
-    addWindowAdDecals(mainBuildingGroup, -w * 0.28, 1.45, d * 0.5 + 0.08, leftSpan, 1.4, cfg, adDensity, cfg.seed + 11);
-    addWindowAdDecals(mainBuildingGroup, w * 0.28, 1.45, d * 0.5 + 0.08, rightSpan, 1.4, cfg, adDensity, cfg.seed + 29);
+    addWindowAdDecals(mainBuildingGroup, -w * 0.28, 1.45, d * 0.5 + 0.08, leftSpan, 1.4, cfg, adDensity, cfg.seed + 11,
+      { slotPrefix: 'left-window', slotName: 'Left window graphic' });
+    addWindowAdDecals(mainBuildingGroup, w * 0.28, 1.45, d * 0.5 + 0.08, rightSpan, 1.4, cfg, adDensity, cfg.seed + 29,
+      { slotPrefix: 'right-window', slotName: 'Right window graphic' });
   }
 
   // Optional Attached Repair Garage Wing on Right Side
@@ -87,7 +89,8 @@ function buildGasStationStructure(ctx) {
     addBox(attachedGroup, cx, ch + 0.15, cz, cw + 0.2, 0.3, cd + 0.2, solidMaterial(cfg.accentColor));
     addRollUpGarageDoor(attachedGroup, cx, 0, cz + cd * 0.5, 3.1, 2.85, cfg, { openRatio: 0.78 });
     addRollUpGarageDoor(attachedGroup, cx, 0, cz - cd * 0.5, 3.1, 2.85, cfg, { rotY: Math.PI, openRatio: 0.78 });
-    addSignboardUnit(attachedGroup, cx, ch - 0.35, cz + cd * 0.5 + 0.12, 3.4, 0.68, 'CAR WASH', cfg.secondaryColor, '#ffffff', cfg);
+    addSignboardUnit(attachedGroup, cx, ch - 0.35, cz + cd * 0.5 + 0.12, 3.4, 0.68, 'CAR WASH', cfg.secondaryColor, '#ffffff', cfg,
+      { slotId: 'car-wash', slotName: 'Car wash fascia' });
     registerBuildingFootprint(placementCtx, {
       id: 'car_wash_tunnel',
       minX: cx - cw * 0.5,
@@ -129,7 +132,8 @@ function buildGasStationStructure(ctx) {
   addBox(attachedGroup, canopyX + canopyW * 0.5 + 0.04, canopyH + 0.28, canopyZ, 0.08, 0.42, canopyD + 0.08, fasciaMat);
 
   if (cfg.includeIlluminatedSigns !== false) {
-    addSignboardUnit(attachedGroup, canopyX, canopyH + 0.28, canopyZ + canopyD * 0.5 + 0.14, Math.min(canopyW * 0.52, 5.4), 0.46, cfg.signText || 'STARFUEL', cfg.secondaryColor, '#ffffff', cfg);
+    addSignboardUnit(attachedGroup, canopyX, canopyH + 0.28, canopyZ + canopyD * 0.5 + 0.14, Math.min(canopyW * 0.52, 5.4), 0.46, cfg.signText || 'STARFUEL', cfg.secondaryColor, '#ffffff', cfg,
+      { slotId: 'fuel-canopy', slotName: 'Fuel canopy identification' });
   }
 
   // Structural canopy columns + recessed LED panels + pump islands
@@ -394,7 +398,8 @@ function buildAutoRepairGarageStructure(ctx) {
   }
 
   // Overhead shop sign
-  addSignboardUnit(mainBuildingGroup, 0, shopH - 0.45, shopD * 0.5 + 0.1, Math.min(shopW * 0.72, 9.5), 0.85, cfg.signText || 'METRO AUTO REPAIR', cfg.secondaryColor, '#ffffff', cfg);
+  addSignboardUnit(mainBuildingGroup, 0, shopH - 0.45, shopD * 0.5 + 0.1, Math.min(shopW * 0.72, 9.5), 0.85, cfg.signText || 'METRO AUTO REPAIR', cfg.secondaryColor, '#ffffff', cfg,
+    { slotId: 'fascia-1', slotName: 'Repair shop fascia' });
 
   // Exhaust ventilation stacks on roof
   for (let i = 0; i < Math.min(3, bays); i++) {

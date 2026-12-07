@@ -60,7 +60,8 @@ function buildRestaurantStructure(ctx) {
 
   // Front window menu/promo decals
   if (cfg.includeWindowAds && (cfg.windowAdDensity || 0) > 0.05 && !isKiosk) {
-    addWindowAdDecals(mainBuildingGroup, -w * 0.28, 1.5, d * 0.5 + 0.09, Math.max(1.2, w * 0.32), 1.2, cfg, cfg.windowAdDensity, cfg.seed + 71);
+    addWindowAdDecals(mainBuildingGroup, -w * 0.28, 1.5, d * 0.5 + 0.09, Math.max(1.2, w * 0.32), 1.2, cfg, cfg.windowAdDensity, cfg.seed + 71,
+      { slotPrefix: 'storefront-window' });
   }
 
   // Kitchen exhaust hood & duct stack

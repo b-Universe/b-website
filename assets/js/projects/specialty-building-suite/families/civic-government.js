@@ -4,7 +4,8 @@ import {
   registerAnchor,
   registerBuildingFootprint,
   registerEntranceClearance,
-  registerLaneClearance
+  registerLaneClearance,
+  registerRoofBound
 } from '../core/placement-anchors.js';
 import { solidMaterial, surfaceMaterial, emissiveMaterial } from '../materials/materials.js';
 import {
@@ -193,18 +194,27 @@ function buildBankFinancialStructure(ctx) {
   const floors = cfg.floors || 1;
   const fh = Math.max(cfg.floorHeight || 4.0, 3.6);
 
+  const vaultW = 1.7;
+  const vaultH = 4.2;
+  const vaultD = d * 0.55;
+  const vaultZ = -d * 0.1;
+  const vaultX = -w * 0.5 - vaultW * 0.5;
+  const vaultTopY = vaultH + 0.22;
+
   const shell = addStandardBuildingShell(mainBuildingGroup, ctx, {
     width: w,
     depth: d,
     floors,
     floorHeight: fh,
     entranceAwning: false,
-    signY: floors * fh - 0.35
+    signY: floors * fh - 0.35,
+    extraLeftSkips: [[vaultZ - vaultD * 0.5 - 0.35, vaultZ + vaultD * 0.5 + 0.35]]
   });
   ctx.entrances.push(...shell.entrances);
   ctx.roofTopY = shell.roofTopY;
 
   const stoneMat = solidMaterial(cfg.secondaryColor || '#dfd8cc');
+  const trimMat = solidMaterial(cfg.trimColor || '#2a333d');
   // Classical temple columns & pediment or Deco fins
   if (cfg.bankStyle === 'classical_stone') {
     const colCount = 4;
@@ -216,14 +226,52 @@ function buildBankFinancialStructure(ctx) {
     addBox(attachedGroup, 0, 0.14, d * 0.5 + 0.75, w * 0.84, 0.28, 1.5, stoneMat);
   }
 
-  // Heavy Reinforced Concrete Vault Wing projecting out side/rear
-  addBox(attachedGroup, -w * 0.5 - 0.85, 2.2, -d * 0.1, 1.7, 4.2, d * 0.55, solidMaterial('#7d858c'));
+  // Grounded Reinforced Concrete Vault Wing projecting out left side
+  const vaultWallMat = surfaceMaterial('concrete', cfg.secondaryColor || '#b9b4a8', cfg.condition, (cfg.seed || 2108) + 41, 2, 1);
+  addBox(attachedGroup, vaultX, 0.15, vaultZ, vaultW + 0.08, 0.3, vaultD + 0.08, trimMat);
+  addBox(attachedGroup, vaultX, vaultH * 0.5, vaultZ, vaultW, vaultH, vaultD, vaultWallMat);
+  addBox(attachedGroup, vaultX, vaultH + 0.11, vaultZ, vaultW + 0.14, 0.22, vaultD + 0.14, trimMat);
+  for (const rz of [-0.34, 0, 0.34]) {
+    addBox(attachedGroup, -w * 0.5 - vaultW - 0.04, vaultH * 0.5, vaultZ + vaultD * rz, 0.12, vaultH - 0.12, 0.28, stoneMat);
+  }
+
+  registerBuildingFootprint(placementCtx, {
+    id: 'main_building',
+    minX: -w * 0.5,
+    maxX: w * 0.5,
+    minZ: -d * 0.5,
+    maxZ: d * 0.5,
+    maxY: shell.roofTopY
+  });
+  registerBuildingFootprint(placementCtx, {
+    id: 'bank_vault_wing',
+    minX: -w * 0.5 - vaultW,
+    maxX: -w * 0.5,
+    minZ: vaultZ - vaultD * 0.5,
+    maxZ: vaultZ + vaultD * 0.5,
+    maxY: vaultTopY
+  });
+  registerRoofBound(placementCtx, {
+    id: 'main_roof',
+    minX: -w * 0.5,
+    maxX: w * 0.5,
+    minZ: -d * 0.5,
+    maxZ: d * 0.5,
+    y: shell.roofTopY
+  });
+  ctx.attachedStructures.push({
+    id: 'bank_vault_wing',
+    type: 'vault_wing',
+    width: vaultW,
+    depth: vaultD,
+    height: vaultTopY
+  });
 
   let rightExtra = 0;
   if (cfg.includeDriveThru) {
     const cw = 3.4;
     const ch = 3.4;
-    addBox(attachedGroup, w * 0.5 + cw * 0.5, ch, 0, cw, 0.34, d * 0.88, solidMaterial(cfg.trimColor || '#26323e'));
+    addBox(attachedGroup, w * 0.5 + cw * 0.5, ch, 0, cw, 0.34, d * 0.88, trimMat);
     addBox(attachedGroup, w * 0.5 + cw - 0.2, ch * 0.5, d * 0.3, 0.24, ch, 0.24, stoneMat);
     addBox(attachedGroup, w * 0.5 + cw - 0.2, ch * 0.5, -d * 0.3, 0.24, ch, 0.24, stoneMat);
     registerLaneClearance(placementCtx, {
@@ -237,7 +285,7 @@ function buildBankFinancialStructure(ctx) {
     rightExtra = cw;
   }
 
-  ctx.buildingBounds = { width: w + rightExtra + 1.8, depth: d + 1.4, height: shell.roofTopY + 0.5 };
+  ctx.buildingBounds = { width: w + rightExtra + vaultW + 0.1, depth: d + 1.4, height: shell.roofTopY + 0.5 };
   ctx.lotOptions = { rearMargin: 4.0 };
 }
 

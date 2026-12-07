@@ -166,7 +166,10 @@ export function generateSpecialtyBlueprint(rawCfg, assemblyData = {}) {
       accentColor: settings.accentColor,
       trimColor: settings.trimColor,
       glassColor: settings.glassColor
-    }
+    },
+    ...(assemblyData.collision ? { collision: assemblyData.collision } : {}),
+    ...(assemblyData.proxyBoxesMeters ? { proxyBoxesMeters: assemblyData.proxyBoxesMeters } : {}),
+    ...(assemblyData.parkingGarage ? { parkingGarage: assemblyData.parkingGarage } : {})
   };
 
   return blueprint;

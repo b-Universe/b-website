@@ -55,6 +55,7 @@ export function createSpecialtyControls(studioApi) {
   let activeEnvTag = '';
   let searchQuery = '';
   let activeTab = 'structure';
+  const openGroups = new Set(['Primary Dimensions', 'Era & Style', 'General Structure', 'Floors And Dimensions', 'Ramps And Vehicle Navigation', 'Entrances And Exits', 'Rooftop Configuration']);
 
   const categorySelectEl = $('#spec-category-select');
   const envSelectEl = $('#spec-env-select');
@@ -202,9 +203,13 @@ export function createSpecialtyControls(studioApi) {
     const isLocked = locks.has(field.key);
     const lockBtn = `<button type="button" class="spec-lock-btn ${isLocked ? 'is-locked' : ''}" data-lock-key="${escapeHtml(field.key)}" title="Lock Parameter Across Presets"><i class="fas ${isLocked ? 'fa-lock' : 'fa-unlock'}"></i></button>`;
 
+    const labelHtml = field.tooltip
+      ? `<label title="${escapeHtml(field.tooltip)}">${escapeHtml(field.label)} <i class="fas fa-circle-info spec-tip-icon"></i></label>`
+      : `<label>${escapeHtml(field.label)}</label>`;
+
     if (field.type === 'boolean') {
       return `
-        <div class="spec-field-row spec-field-check">
+        <div class="spec-field-row spec-field-check" ${field.tooltip ? `title="${escapeHtml(field.tooltip)}"` : ''}>
           <label class="spec-check-label">
             <input type="checkbox" data-field-key="${escapeHtml(field.key)}" data-field-type="boolean" ${val ? 'checked' : ''} />
             <span>${escapeHtml(field.label)}</span>
@@ -218,12 +223,12 @@ export function createSpecialtyControls(studioApi) {
       const opts = (field.options || []).map((opt) => {
         const optId = Array.isArray(opt) ? opt[0] : opt.id;
         const optLabel = Array.isArray(opt) ? opt[1] : opt.label;
-        return `<option value="${escapeHtml(optId)}" ${val === optId ? 'selected' : ''}>${escapeHtml(optLabel)}</option>`;
+        return `<option value="${escapeHtml(optId)}" ${String(val) === String(optId) ? 'selected' : ''}>${escapeHtml(optLabel)}</option>`;
       }).join('');
       return `
         <div class="spec-field-row">
           <div class="spec-field-head">
-            <label>${escapeHtml(field.label)}</label>
+            ${labelHtml}
             ${lockBtn}
           </div>
           <select class="spec-input" data-field-key="${escapeHtml(field.key)}" data-field-type="select">${opts}</select>
@@ -234,7 +239,7 @@ export function createSpecialtyControls(studioApi) {
     if (field.type === 'color') {
       return `
         <div class="spec-field-row spec-field-inline">
-          <label>${escapeHtml(field.label)}</label>
+          ${labelHtml}
           <div class="spec-inline-right">
             <input type="color" class="spec-color-input" data-field-key="${escapeHtml(field.key)}" data-field-type="color" value="${escapeHtml(val || '#ffffff')}" />
             ${lockBtn}
@@ -247,7 +252,7 @@ export function createSpecialtyControls(studioApi) {
       return `
         <div class="spec-field-row">
           <div class="spec-field-head">
-            <label>${escapeHtml(field.label)}</label>
+            ${labelHtml}
             ${lockBtn}
           </div>
           <input type="text" class="spec-input" data-field-key="${escapeHtml(field.key)}" data-field-type="text" value="${escapeHtml(val || '')}" />
@@ -261,7 +266,7 @@ export function createSpecialtyControls(studioApi) {
     return `
       <div class="spec-field-row">
         <div class="spec-field-head">
-          <label>${escapeHtml(field.label)}</label>
+          ${labelHtml}
           <div class="spec-head-right">
             <span class="spec-val-readout" data-readout-key="${escapeHtml(field.key)}">${escapeHtml(numVal)}${escapeHtml(unit)}</span>
             ${lockBtn}
@@ -343,26 +348,88 @@ export function createSpecialtyControls(studioApi) {
     `;
   }
 
+  function renderGarageValidationBanner(blueprint) {
+    const pg = blueprint?.parkingGarage;
+    if (!pg) return '';
+    const stalls = pg.parkingSpaces || [];
+    const warns = pg.validationWarnings || [];
+    const summaryHtml = `
+      <div class="spec-summary-grid">
+        <div class="spec-summary-chip">Stalls: <strong>${stalls.length}</strong></div>
+        <div class="spec-summary-chip">Ramps: <strong>${pg.ramps?.length || 0}</strong></div>
+        <div class="spec-summary-chip">Clearance: <strong>${pg.dimensions?.clearUnderBeam ?? 0}m</strong></div>
+        <div class="spec-summary-chip">Levels: <strong>${pg.dimensions?.levels ?? 0}</strong></div>
+      </div>
+    `;
+    const warnHtml = warns.map((w) => {
+      const cls = w.severity === 'info' ? 'spec-info-box' : 'spec-warning-box';
+      return `<div class="${cls}">${escapeHtml(w.message)}</div>`;
+    }).join('');
+    return summaryHtml + warnHtml;
+  }
+
   function renderTabBody(latestBlueprint = null) {
     if (!tabContentEl) return;
+    const prevScroll = tabContentEl.parentElement?.scrollTop || 0;
+    const bp = latestBlueprint || studioApi.getLatestBlueprint();
     const schema = getSchemaForFamily(state.familyId);
     const fields = schema.filter((f) => f.tab === activeTab);
 
-    let lastGroup = '';
-    const fieldHtml = fields.map((f) => {
-      let hdr = '';
-      if (f.group && f.group !== lastGroup) {
-        lastGroup = f.group;
-        hdr = `<div class="spec-section-subtitle">${escapeHtml(f.group)}</div>`;
+    const groups = [];
+    let currentGroup = { title: '', defaultOpen: true, items: [] };
+    for (const f of fields) {
+      if (f.group && !f.key) {
+        if (currentGroup.items.length || currentGroup.title) groups.push(currentGroup);
+        currentGroup = { title: f.group, defaultOpen: Boolean(f.defaultOpen), items: [] };
+        continue;
       }
-      return hdr + buildFieldHtml(f);
+      if (f.group && f.group !== currentGroup.title) {
+        if (currentGroup.items.length || currentGroup.title) groups.push(currentGroup);
+        currentGroup = { title: f.group, defaultOpen: f.defaultOpen !== false, items: [] };
+      }
+      if (f.key) currentGroup.items.push(f);
+    }
+    if (currentGroup.items.length) groups.push(currentGroup);
+
+    const fieldHtml = groups.map((grp) => {
+      const body = grp.items.map((item) => buildFieldHtml(item)).join('');
+      if (!grp.title) return body;
+      const isOpen = openGroups.has(grp.title) || (grp.defaultOpen && !openGroups.has(`__closed:${grp.title}`));
+      return `
+        <details class="spec-group-accordion" data-group-title="${escapeHtml(grp.title)}" ${isOpen ? 'open' : ''}>
+          <summary class="spec-section-subtitle">${escapeHtml(grp.title)}</summary>
+          <div class="spec-group-body">${body}</div>
+        </details>
+      `;
     }).join('');
 
+    let bannerHtml = '';
+    if (activeTab === 'features' && state.familyId === 'parking_garage') {
+      bannerHtml = renderGarageValidationBanner(bp);
+    }
+
     let extraHtml = '';
-    if (activeTab === 'objects') extraHtml = renderObjectsTabExtras(latestBlueprint || studioApi.getLatestBlueprint());
+    if (activeTab === 'objects') extraHtml = renderObjectsTabExtras(bp);
     if (activeTab === 'export') extraHtml = renderExportTabExtras();
 
-    tabContentEl.innerHTML = (fieldHtml || '<div class="spec-empty-note">No additional controls in this tab.</div>') + extraHtml;
+    tabContentEl.innerHTML = bannerHtml + (fieldHtml || '<div class="spec-empty-note">No additional controls in this tab.</div>') + extraHtml;
+
+    $$('.spec-group-accordion', tabContentEl).forEach((det) => {
+      det.addEventListener('toggle', () => {
+        const title = det.dataset.groupTitle;
+        if (det.open) {
+          openGroups.add(title);
+          openGroups.delete(`__closed:${title}`);
+        } else {
+          openGroups.delete(title);
+          openGroups.add(`__closed:${title}`);
+        }
+      });
+    });
+
+    if (tabContentEl.parentElement) {
+      tabContentEl.parentElement.scrollTop = prevScroll;
+    }
 
     // Bind input listeners
     $$('[data-field-key]', tabContentEl).forEach((el) => {

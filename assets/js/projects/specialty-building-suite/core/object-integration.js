@@ -162,7 +162,8 @@ export function buildLayerCObjects(objectSpecs, placementCtx, cfg, options = {})
       anchorId: spec.anchorId || null,
       sourceFamilyId: spec.familyId,
       sourcePresetId: objCfg.presetId || spec.presetId || null,
-      seed: objCfg.seed
+      seed: objCfg.seed,
+      ...(spec.keepInStructure ? { keepInStructure: true } : {})
     };
 
     // Group into named subgroups per groupKey

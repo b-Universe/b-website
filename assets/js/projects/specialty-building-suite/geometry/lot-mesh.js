@@ -3,12 +3,12 @@ import { addBox, addCylinder } from './arch-primitives.js';
 
 export function addParkingStallMarkings(parent, stall, surfaceY = 0) {
   const group = new THREE.Group();
-  group.position.set(stall.x, surfaceY + 0.012, stall.z);
+  group.position.set(stall.x, surfaceY + 0.014, stall.z);
   group.rotation.y = stall.rotationY || 0;
   const stripeMat = solidMaterial('#e8ecf0');
   const stopMat = solidMaterial('#b0b6bc');
   for (const edge of [-0.48, 0.48]) {
-    addBox(group, stall.width * edge, 0, 0, 0.08, 0.015, stall.depth, stripeMat, { cast: false });
+    addBox(group, stall.width * edge, 0, 0, 0.08, 0.016, stall.depth, stripeMat, { cast: false });
   }
   addBox(group, 0, 0.06, -stall.depth * 0.36, stall.width * 0.65, 0.11, 0.16, stopMat);
   parent.add(group);
@@ -57,12 +57,12 @@ export function buildLotLayerMesh(lotLayout, cfg) {
 
   // Service yard concrete pad
   if (serviceYard) {
-    addBox(group, serviceYard.x, 0.02, serviceYard.z, serviceYard.width, 0.04, serviceYard.depth, sidewalkMat, { cast: false });
+    addBox(group, serviceYard.x, 0.025, serviceYard.z, serviceYard.width, 0.04, serviceYard.depth, sidewalkMat, { cast: false });
   }
 
   // Loading apron slab
   if (loadingApron) {
-    addBox(group, loadingApron.x, 0.025, loadingApron.z, loadingApron.width, 0.05, loadingApron.depth, sidewalkMat, { cast: false });
+    addBox(group, loadingApron.x, 0.03, loadingApron.z, loadingApron.width, 0.05, loadingApron.depth, sidewalkMat, { cast: false });
   }
 
   // Patio deck

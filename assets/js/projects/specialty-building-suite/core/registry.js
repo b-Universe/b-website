@@ -214,8 +214,9 @@ export function sanitiseSpecialtyConfig(rawCfg = {}) {
         merged[field.key] = Boolean(merged[field.key]);
       } else if (field.type === 'select' && Array.isArray(field.options)) {
         const optId = (opt) => (Array.isArray(opt) ? opt[0] : opt?.id);
-        const valid = field.options.some((opt) => optId(opt) === merged[field.key]);
-        if (!valid) merged[field.key] = field.default ?? optId(field.options[0]);
+        const match = field.options.find((opt) => String(optId(opt)) === String(merged[field.key]));
+        if (match) merged[field.key] = optId(match);
+        else merged[field.key] = field.default ?? optId(field.options[0]);
       }
     }
   }
